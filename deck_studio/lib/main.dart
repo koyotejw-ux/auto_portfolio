@@ -19,6 +19,7 @@ import 'widgets/version_history_modal.dart';
 import 'widgets/ai_agent_panel.dart';
 import 'widgets/figma_import_modal.dart';
 import 'widgets/figma_shortcuts_modal.dart';
+import 'widgets/store_mockup_screenshot_modal.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
@@ -303,6 +304,16 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _openStoreMockupModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => StoreMockupScreenshotModal(
+        activeSlide: _currentSlide,
+        projectRoot: _loadedFlutterProjectPath,
       ),
     );
   }
@@ -2202,6 +2213,22 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 ),
               ),
               onPressed: _recaptureCurrentSlide,
+            ),
+            const SizedBox(width: 6),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.camera_alt_rounded, size: 14, color: Color(0xFF22D3EE)),
+              label: const Text('목업 캡처', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF083344),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: const BorderSide(color: Color(0xFF06B6D4)),
+                ),
+              ),
+              onPressed: _openStoreMockupModal,
             ),
             const SizedBox(width: 6),
             ElevatedButton.icon(
