@@ -1,0 +1,91 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:deck_studio/models/deck_model.dart';
+import 'package:deck_studio/utils/design_system_sync_service.dart';
+
+void main() {
+  test('Auto Design System Extract, Global Token Apply with Individual Override, and Independent DS History Rollback', () {
+    final tempDir = Directory.systemTemp.createTempSync('deck_studio_ds_test_');
+    try {
+      final btn1 = DeckElement(
+        id: 'b1',
+        type: ElementType.shape,
+        name: '버튼 1',
+        x: 20,
+        y: 100,
+        width: 200,
+        height: 48,
+        boxStyle: DeckBoxStyle(backgroundColor: const Color(0xFF0051FF), borderRadius: 12),
+        props: {'isButton': true, 'title': '확인'},
+      );
+      final btn2 = DeckElement(
+        id: 'b2',
+        type: ElementType.shape,
+        name: '버튼 2 (개별 수정 보호)',
+        x: 20,
+        y: 180,
+        width: 200,
+        height: 48,
+        boxStyle: DeckBoxStyle(backgroundColor: const Color(0xFFFF0055), borderRadius: 24),
+        props: {'isButton': true, 'title': '삭제', 'overrideToken': true},
+      );
+      final btn3 = DeckElement(
+        id: 'b3',
+        type: ElementType.shape,
+        name: '버튼 3',
+        x: 20,
+        y: 260,
+        width: 200,
+        height: 48,
+        boxStyle: DeckBoxStyle(backgroundColor: const Color(0xFF0051FF), borderRadius: 12),
+        props: {'isButton': true, 'title': '다음'},
+      );
+
+      final project = PortfolioProject(
+        title: 'DS Test',
+        author: 'Tester',
+        slides: [
+          DeckSlide(id: 's1', title: 'Screen 1', pageNumber: 1, elements: [btn1, btn2, btn3]),
+        ],
+      );
+
+      // 1. One-click Auto Extract & Component Registration
+      final extractRes = DesignSystemSyncService.autoExtractAndRegister(project, projectRoot: tempDir.path);
+      expect(extractRes.masterComponentsCount, equals(1));
+      expect(extractRes.linkedInstancesCount, equals(2));
+      expect(btn1.isComponent, isTrue);
+      expect(btn3.componentId, equals(btn1.id));
+
+      // 2. Modify Design Tokens & Apply Globally
+      final tokens = extractRes.tokens;
+      tokens.primaryColor = const Color(0xFF10B981);
+      tokens.buttonBorderRadius = 20.0;
+      tokens.fontFamily = 'Inter';
+
+      final applyRes = DesignSystemSyncService.applyTokensToProject(
+        project: project,
+        tokens: tokens,
+        projectRoot: tempDir.path,
+        syncToFlutterCode: false,
+      );
+
+      expect(applyRes.updatedElementsCount, equals(2)); // btn1 & btn3 updated
+      expect(applyRes.skippedOverridesCount, equals(1)); // btn2 protected!
+      expect(btn1.boxStyle.backgroundColor, equals(const Color(0xFF10B981)));
+      expect(btn3.boxStyle.borderRadius, equals(20.0));
+      expect(btn2.boxStyle.backgroundColor, equals(const Color(0xFFFF0055))); // untouched!
+
+      // 3. Independent Design System History Rollback
+      final dsSnaps = DesignSystemSyncService.listDesignSystemSnapshots(projectRoot: tempDir.path);
+      expect(dsSnaps.length, equals(1));
+
+      final restored = DesignSystemSyncService.restoreDesignSystemSnapshot(dsSnaps.first);
+      final restoredProj = restored['project'] as PortfolioProject?;
+      expect(restoredProj, isNotNull);
+      expect(restoredProj!.slides.first.elements.first.boxStyle.backgroundColor, equals(const Color(0xFF0051FF)));
+    } finally {
+      tempDir.deleteSync(recursive: true);
+    }
+  });
+}

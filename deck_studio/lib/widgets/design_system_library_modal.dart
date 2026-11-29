@@ -1,246 +1,135 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
-import '../utils/figma_design_system_exporter.dart';
-
-class DesignSystemVariable {
-  String name;
-  String group; // 'Colors', 'Spacing', 'Typography', 'Radius'
-  String type;  // 'COLOR', 'FLOAT', 'STRING'
-  dynamic value;
-  String description;
-
-  DesignSystemVariable({
-    required this.name,
-    required this.group,
-    required this.type,
-    required this.value,
-    this.description = '',
-  });
-}
+import '../models/deck_model.dart';
+import '../utils/design_system_sync_service.dart';
+import '../utils/version_history_service.dart';
 
 class DesignSystemLibraryModal extends StatefulWidget {
-  const DesignSystemLibraryModal({super.key});
+  final PortfolioProject? currentProject;
+  final String? projectRoot;
+  final ValueChanged<PortfolioProject>? onProjectUpdated;
+
+  const DesignSystemLibraryModal({
+    super.key,
+    this.currentProject,
+    this.projectRoot,
+    this.onProjectUpdated,
+  });
 
   @override
   State<DesignSystemLibraryModal> createState() => _DesignSystemLibraryModalState();
 }
 
-class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-  String _selectedGroup = 'All';
-  String _searchQuery = '';
+class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
+  int _tabIndex = 0; // 0: 디자인 토큰, 1: 자동 컴포넌트, 2: 디자인 시스템 전용 히스토리
+  DesignTokenSet _tokens = DesignTokenSet();
+  Map<String, int> _componentCounts = {};
+  List<VersionSnapshot> _dsSnapshots = [];
+  bool _syncToFlutterCode = true;
+  String _statusBanner = '상단 [자동 분석 & 등록] 버튼을 누르면 모든 화면의 동일 컴포넌트를 디자인 시스템에 자동 등록합니다.';
 
-  // Figma Local Variables State (동적 수정 및 관리 가능)
-  final List<DesignSystemVariable> _variables = [
-    DesignSystemVariable(name: 'brand.primary', group: 'Colors', type: 'COLOR', value: const Color(0xFF0052FF), description: '시그니처 일렉트릭 블루 (WCAG AAA 12.8:1)'),
-    DesignSystemVariable(name: 'brand.primary-light', group: 'Colors', type: 'COLOR', value: const Color(0xFFEFF6FF), description: '블루 연무 서피스'),
-    DesignSystemVariable(name: 'brand.primary-border', group: 'Colors', type: 'COLOR', value: const Color(0xFFBFDBFE), description: '포커스 테두리 라인'),
-    DesignSystemVariable(name: 'accent.cyber-cyan', group: 'Colors', type: 'COLOR', value: const Color(0xFF0891B2), description: '키오스크 & 프로 하이라이트'),
-    DesignSystemVariable(name: 'semantic.success', group: 'Colors', type: 'COLOR', value: const Color(0xFF10B981), description: '출결 완료 및 완납 그린'),
-    DesignSystemVariable(name: 'semantic.warning', group: 'Colors', type: 'COLOR', value: const Color(0xFFF59E0B), description: 'D-Day 만료 임박 경고 앰버'),
-    DesignSystemVariable(name: 'semantic.danger', group: 'Colors', type: 'COLOR', value: const Color(0xFFEF4444), description: '미수금 연체 독촉 레드'),
-    DesignSystemVariable(name: 'surface.obsidian', group: 'Colors', type: 'COLOR', value: const Color(0xFF0F172A), description: '옵시디언 다크 헤더 서피스'),
-    DesignSystemVariable(name: 'surface.card', group: 'Colors', type: 'COLOR', value: const Color(0xFFFFFFFF), description: '퓨어 화이트 카드 서피스'),
-    DesignSystemVariable(name: 'surface.bg', group: 'Colors', type: 'COLOR', value: const Color(0xFFF8FAFC), description: '뉴트럴 캔버스 배경'),
-    DesignSystemVariable(name: 'border.hairline', group: 'Colors', type: 'COLOR', value: const Color(0xFFE2E8F0), description: '헤어라인 보더 컬러'),
-    DesignSystemVariable(name: 'text.primary', group: 'Colors', type: 'COLOR', value: const Color(0xFF0F172A), description: '본문 및 타이틀 블랙'),
-    DesignSystemVariable(name: 'text.muted', group: 'Colors', type: 'COLOR', value: const Color(0xFF64748B), description: '보조 설명 슬레이트 그레이'),
-
-    DesignSystemVariable(name: 'spacing.xs', group: 'Spacing', type: 'FLOAT', value: 4.0, description: '4pt 극소 간격'),
-    DesignSystemVariable(name: 'spacing.sm', group: 'Spacing', type: 'FLOAT', value: 8.0, description: '8pt 기본 간격'),
-    DesignSystemVariable(name: 'spacing.md', group: 'Spacing', type: 'FLOAT', value: 16.0, description: '16pt 카드 내부 패딩'),
-    DesignSystemVariable(name: 'spacing.lg', group: 'Spacing', type: 'FLOAT', value: 24.0, description: '24pt 섹션 간격'),
-    DesignSystemVariable(name: 'spacing.xl', group: 'Spacing', type: 'FLOAT', value: 32.0, description: '32pt 대형 그리드 갭'),
-
-    DesignSystemVariable(name: 'radius.sm', group: 'Radius', type: 'FLOAT', value: 8.0, description: '태그, 뱃지, 다이얼 서브박스'),
-    DesignSystemVariable(name: 'radius.md', group: 'Radius', type: 'FLOAT', value: 12.0, description: '버튼, 인풋 필드, 다이얼로그'),
-    DesignSystemVariable(name: 'radius.lg', group: 'Radius', type: 'FLOAT', value: 16.0, description: '메인 카드, 수납 장부 서피스'),
-    DesignSystemVariable(name: 'radius.xl', group: 'Radius', type: 'FLOAT', value: 24.0, description: '바텀시트, 키오스크 패드'),
-
-    DesignSystemVariable(name: 'font.family', group: 'Typography', type: 'STRING', value: 'Pretendard', description: '글로벌 디스플레이 폰트'),
-    DesignSystemVariable(name: 'font.hero.size', group: 'Typography', type: 'FLOAT', value: 56.0, description: '히어로 헤드라인 크기'),
-    DesignSystemVariable(name: 'font.title1.size', group: 'Typography', type: 'FLOAT', value: 32.0, description: '타이틀 1 크기'),
-    DesignSystemVariable(name: 'font.title2.size', group: 'Typography', type: 'FLOAT', value: 24.0, description: '타이틀 2 크기'),
-    DesignSystemVariable(name: 'font.body.size', group: 'Typography', type: 'FLOAT', value: 14.0, description: '본문 텍스트 크기'),
+  final List<String> _fontFamilies = [
+    'Pretendard',
+    'Inter',
+    'Roboto',
+    'Montserrat',
+    'Noto Sans KR',
+    'SF Pro Display',
   ];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _loadExistingComponents();
+    _refreshSnapshots();
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+  void _loadExistingComponents() {
+    if (widget.currentProject == null) return;
+    final counts = <String, int>{};
+    for (final slide in widget.currentProject!.slides) {
+      for (final el in slide.elements) {
+        final pattern = el.props['dsPattern'] as String?;
+        if (pattern != null) {
+          counts[pattern] = (counts[pattern] ?? 0) + 1;
+        }
+      }
+    }
+    _componentCounts = counts;
   }
 
-  void _copy(String text, String label) {
-    Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$label 규격이 클립보드에 복사되었습니다! Figma에 바로 붙여넣으세요.'),
-        backgroundColor: const Color(0xFF0052FF),
-        duration: const Duration(seconds: 2),
-      ),
+  void _refreshSnapshots() {
+    setState(() {
+      _dsSnapshots = DesignSystemSyncService.listDesignSystemSnapshots(
+        projectRoot: widget.projectRoot,
+      );
+    });
+  }
+
+  void _runAutoExtract() {
+    if (widget.currentProject == null) return;
+    final res = DesignSystemSyncService.autoExtractAndRegister(
+      widget.currentProject!,
+      projectRoot: widget.projectRoot,
     );
+    setState(() {
+      _tokens = res.tokens;
+      _componentCounts = res.categoryCounts;
+      _statusBanner =
+          '⚡ 자동 등록 완료! 마스터 컴포넌트 ${res.masterComponentsCount}종 등록 · 인스턴스 ${res.linkedInstancesCount}개 자동 연결됨';
+    });
+    widget.onProjectUpdated?.call(widget.currentProject!);
   }
 
-  void _addNewVariableDialog() {
-    String varName = '';
-    String varGroup = 'Colors';
-    String varType = 'COLOR';
-    dynamic varValue = const Color(0xFF0052FF);
-    String varDesc = '';
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          backgroundColor: Colors.white,
-          title: const Row(
-            children: [
-              Icon(Icons.add_circle_outline, color: Color(0xFF0052FF), size: 20),
-              SizedBox(width: 8),
-              Text('새 Figma 변수 (Variable) 생성', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-            ],
-          ),
-          content: SingleChildScrollView(
-            child: SizedBox(
-              width: 400,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('변수 이름 (예: brand.accent)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
-                  const SizedBox(height: 6),
-                  TextFormField(
-                    decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), hintText: 'component.button.bg'),
-                    style: const TextStyle(fontSize: 12),
-                    onChanged: (v) => varName = v,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('컬렉션 / 그룹', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
-                            const SizedBox(height: 6),
-                            DropdownButtonFormField<String>(
-                              initialValue: varGroup,
-                              isExpanded: true,
-                              decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-                              items: ['Colors', 'Spacing', 'Radius', 'Typography']
-                                  .map((g) => DropdownMenuItem(value: g, child: Text(g, style: const TextStyle(fontSize: 12))))
-                                  .toList(),
-                              onChanged: (v) {
-                                if (v != null) {
-                                  setDialogState(() {
-                                    varGroup = v;
-                                    if (v == 'Colors') {
-                                      varType = 'COLOR';
-                                      varValue = const Color(0xFF0052FF);
-                                    } else if (v == 'Spacing' || v == 'Radius') {
-                                      varType = 'FLOAT';
-                                      varValue = 16.0;
-                                    } else {
-                                      varType = 'STRING';
-                                      varValue = 'Pretendard';
-                                    }
-                                  });
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('타입', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
-                            const SizedBox(height: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF1F5F9),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(color: const Color(0xFFCBD5E1)),
-                              ),
-                              child: Text(varType, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A))),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text('설명 (Description)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF475569))),
-                  const SizedBox(height: 6),
-                  TextFormField(
-                    decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), hintText: '용도 및 적용 가이드 서술'),
-                    style: const TextStyle(fontSize: 12),
-                    onChanged: (v) => varDesc = v,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('취소'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0052FF), foregroundColor: Colors.white),
-              onPressed: () {
-                if (varName.trim().isEmpty) return;
-                setState(() {
-                  _variables.add(DesignSystemVariable(
-                    name: varName.trim(),
-                    group: varGroup,
-                    type: varType,
-                    value: varValue,
-                    description: varDesc.trim(),
-                  ));
-                });
-                Navigator.pop(ctx);
-              },
-              child: const Text('생성 완료'),
-            ),
-          ],
-        ),
-      ),
+  void _applyTokensGlobally() {
+    if (widget.currentProject == null) return;
+    final res = DesignSystemSyncService.applyTokensToProject(
+      project: widget.currentProject!,
+      tokens: _tokens,
+      projectRoot: widget.projectRoot,
+      syncToFlutterCode: _syncToFlutterCode,
     );
+    _refreshSnapshots();
+    widget.onProjectUpdated?.call(widget.currentProject!);
+
+    setState(() {
+      _statusBanner =
+          '✅ 일괄 적용 완료! ${res.updatedElementsCount}개 요소 업데이트 (개별 오버라이드 ${res.skippedOverridesCount}개 보호 · 원본 코드 ${res.syncedSourceFilesCount}개 동기화 · 전용 히스토리 백업됨)';
+    });
   }
 
-  void _editColorVariable(DesignSystemVariable variable) {
-    Color pickerColor = variable.value is Color ? variable.value as Color : const Color(0xFF0052FF);
+  void _restoreDsSnapshot(VersionSnapshot snap) {
+    final restored = DesignSystemSyncService.restoreDesignSystemSnapshot(snap);
+    final proj = restored['project'] as PortfolioProject?;
+    final tok = restored['tokens'] as DesignTokenSet?;
+    if (tok != null) {
+      setState(() => _tokens = tok);
+    }
+    if (proj != null) {
+      widget.onProjectUpdated?.call(proj);
+    }
+    setState(() {
+      _statusBanner = '⏪ [${snap.label}] 디자인 시스템 버전으로 원복되었습니다!';
+    });
+  }
+
+  void _pickColor(String title, Color current, ValueChanged<Color> onPicked) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${variable.name} 컬러 수정', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+        backgroundColor: const Color(0xFF18181B),
+        title: Text(title, style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
         content: SingleChildScrollView(
           child: ColorPicker(
-            pickerColor: pickerColor,
-            onColorChanged: (c) => pickerColor = c,
+            pickerColor: current,
+            onColorChanged: onPicked,
             enableAlpha: false,
-            displayThumbColor: true,
           ),
         ),
         actions: [
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0052FF), foregroundColor: Colors.white),
-            child: const Text('적용 완료'),
-            onPressed: () {
-              setState(() => variable.value = pickerColor);
-              Navigator.pop(ctx);
-            },
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('완료'),
           ),
         ],
       ),
@@ -249,507 +138,433 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> wit
 
   @override
   Widget build(BuildContext context) {
-    final fullCss = FigmaDesignSystemExporter.generateFullFigmaDesignSystem();
-    final jsonTokens = FigmaDesignSystemExporter.generateFigmaTokensJson();
-
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: Container(
-        width: 980,
-        height: 700,
-        padding: const EdgeInsets.all(24),
+      backgroundColor: const Color(0xFF18181B),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0xFF27272A), width: 1.5),
+      ),
+      child: SizedBox(
+        width: 820,
+        height: 640,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Modal Top Header
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Icon(Icons.tune, color: Color(0xFF38BDF8), size: 20),
-                ),
-                const SizedBox(width: 12),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Figma Local Variables & 디자인 시스템 관리자',
-                        style: TextStyle(
-                          color: Color(0xFF0F172A),
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        '피그마 표준 로컬 변수(Local Variables), 색상 토큰, 간격, 곡률, 타이포그래피 실시간 직접 입력 및 수정 관리',
-                        style: TextStyle(color: Color(0xFF64748B), fontSize: 11),
-                      ),
-                    ],
-                  ),
-                ),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.add, size: 14),
-                  label: const Text('새 변수 추가 (Create Variable)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0052FF),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  onPressed: _addNewVariableDialog,
-                ),
-                const SizedBox(width: 8),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Tab Bar
+            // Header
             Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(8),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              decoration: const BoxDecoration(
+                color: Color(0xFF111114),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(17)),
+                border: Border(bottom: BorderSide(color: Color(0xFF27272A))),
               ),
-              child: TabBar(
-                controller: _tabController,
-                labelColor: const Color(0xFF0052FF),
-                unselectedLabelColor: const Color(0xFF64748B),
-                indicatorColor: const Color(0xFF0052FF),
-                indicatorSize: TabBarIndicatorSize.tab,
-                tabs: const [
-                  Tab(icon: Icon(Icons.tune, size: 16), text: 'Figma Local Variables (변수 관리)'),
-                  Tab(icon: Icon(Icons.view_quilt, size: 16), text: '컴포넌트 라이브러리 뷰'),
-                  Tab(icon: Icon(Icons.css, size: 18), text: 'Figma / CSS 변수 토큰'),
-                  Tab(icon: Icon(Icons.data_object, size: 16), text: 'Figma Tokens JSON'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Tab Views
-            Expanded(
-              child: TabBarView(
-                controller: _tabController,
+              child: Row(
                 children: [
-                  _buildFigmaVariablesManager(),
-                  _buildVisualComponentViewer(),
-                  _buildCodePane(fullCss, 'Figma / CSS 디자인 시스템'),
-                  _buildCodePane(jsonTokens, 'Figma Tokens JSON'),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF7C3AED).withOpacity(0.18),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.tune_rounded, color: Color(0xFFA78BFA), size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '디자인 시스템 · 토큰 & 자동 컴포넌트 허브 (Variables)',
+                          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          '동일 구조 컴포넌트를 원클릭 등록하고 색상·폰트·크기·라운딩·패딩을 일관되게 일괄 변경 및 전용 히스토리로 원복합니다.',
+                          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: widget.currentProject == null ? null : _runAutoExtract,
+                    icon: const Icon(Icons.auto_awesome_rounded, size: 15),
+                    label: const Text('자동 분석 & 컴포넌트 일괄 등록', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7C3AED),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, color: Color(0xFF94A3B8), size: 20),
+                    onPressed: () => Navigator.pop(context),
+                  ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
 
-  Widget _buildFigmaVariablesManager() {
-    final filtered = _variables.where((v) {
-      final matchesGroup = _selectedGroup == 'All' || v.group == _selectedGroup;
-      final matchesQuery = _searchQuery.isEmpty ||
-          v.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          v.description.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesGroup && matchesQuery;
-    }).toList();
-
-    return Column(
-      children: [
-        // Filter toolbar
-        Row(
-          children: [
-            // Group chips
-            ...['All', 'Colors', 'Spacing', 'Radius', 'Typography'].map((g) {
-              final isSel = _selectedGroup == g;
-              return Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: Text(g, style: TextStyle(fontSize: 11, fontWeight: isSel ? FontWeight.bold : FontWeight.normal)),
-                  selected: isSel,
-                  selectedColor: const Color(0xFFEFF6FF),
-                  backgroundColor: const Color(0xFFF8FAFC),
-                  onSelected: (val) {
-                    if (val) setState(() => _selectedGroup = g);
-                  },
-                ),
-              );
-            }),
-            const Spacer(),
-            SizedBox(
-              width: 220,
-              height: 34,
-              child: TextField(
-                decoration: InputDecoration(
-                  hintText: '변수 검색 (Search tokens)...',
-                  hintStyle: const TextStyle(fontSize: 11),
-                  prefixIcon: const Icon(Icons.search, size: 16),
-                  contentPadding: EdgeInsets.zero,
-                  isDense: true,
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                ),
-                style: const TextStyle(fontSize: 11),
-                onChanged: (q) => setState(() => _searchQuery = q),
+            // Status Banner
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              color: const Color(0xFF141821),
+              child: Text(
+                _statusBanner,
+                style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11.5, fontWeight: FontWeight.w600),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
 
-        // Variable Table Header
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: const Color(0xFF0F172A),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: const Row(
-            children: [
-              SizedBox(width: 200, child: Text('변수 이름 (Variable)', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-              SizedBox(width: 100, child: Text('타입', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.bold))),
-              SizedBox(width: 180, child: Text('현재 값 (Value / Color)', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-              Expanded(child: Text('용도 설명 (Description)', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.bold))),
-              SizedBox(width: 50, child: Text('삭제', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.bold))),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
+            // Tabs
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              decoration: const BoxDecoration(
+                color: Color(0xFF141418),
+                border: Border(bottom: BorderSide(color: Color(0xFF27272A))),
+              ),
+              child: Row(
+                children: [
+                  _buildTab(0, '🎨 디자인 토큰 (Colors / Type / Spacing)'),
+                  const SizedBox(width: 8),
+                  _buildTab(1, '🧩 등록된 컴포넌트 (${_componentCounts.length}종)'),
+                  const SizedBox(width: 8),
+                  _buildTab(2, '🕒 디자인 시스템 히스토리 (${_dsSnapshots.length})'),
+                ],
+              ),
+            ),
 
-        // Variable Table Body
-        Expanded(
-          child: ListView.separated(
-            itemCount: filtered.length,
-            separatorBuilder: (ctx, i) => const Divider(height: 1, color: Color(0xFFE2E8F0)),
-            itemBuilder: (ctx, i) {
-              final v = filtered[i];
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: i % 2 == 0 ? Colors.white : const Color(0xFFF8FAFC),
+            // Tab Body
+            Expanded(
+              child: _tabIndex == 0
+                  ? _buildTokensTab()
+                  : (_tabIndex == 1 ? _buildComponentsTab() : _buildHistoryTab()),
+            ),
+
+            // Footer
+            if (_tabIndex == 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF111114),
+                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(17)),
+                  border: Border(top: BorderSide(color: Color(0xFF27272A))),
+                ),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    SizedBox(
-                      width: 200,
-                      child: Row(
-                        children: [
-                          Icon(
-                            v.type == 'COLOR'
-                                ? Icons.circle
-                                : (v.type == 'FLOAT' ? Icons.straighten : Icons.text_fields),
-                            size: 14,
-                            color: const Color(0xFF0052FF),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              v.name,
-                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 100,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(4),
+                    Row(
+                      children: [
+                        Checkbox(
+                          value: _syncToFlutterCode,
+                          activeColor: const Color(0xFF10B981),
+                          onChanged: (v) => setState(() => _syncToFlutterCode = v ?? true),
                         ),
-                        child: Text(v.type, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF0052FF))),
-                      ),
+                        const Text(
+                          '원본 Flutter 코드(app_colors.dart / .dart)에도 토큰 변경 사항 동시 반영',
+                          style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 11.5),
+                        ),
+                      ],
                     ),
-                    SizedBox(
-                      width: 180,
-                      child: v.type == 'COLOR' && v.value is Color
-                          ? InkWell(
-                              onTap: () => _editColorVariable(v),
-                              borderRadius: BorderRadius.circular(4),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 22,
-                                    height: 22,
-                                    decoration: BoxDecoration(
-                                      color: v.value as Color,
-                                      borderRadius: BorderRadius.circular(4),
-                                      border: Border.all(color: Colors.black26),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '#${(v.value as Color).toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}',
-                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(Icons.edit, size: 12, color: Color(0xFF64748B)),
-                                ],
-                              ),
-                            )
-                          : TextFormField(
-                              initialValue: v.value.toString(),
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                              decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 4), border: OutlineInputBorder()),
-                              onChanged: (text) {
-                                if (v.type == 'FLOAT') {
-                                  final parsed = double.tryParse(text);
-                                  if (parsed != null) v.value = parsed;
-                                } else {
-                                  v.value = text;
-                                }
-                              },
-                            ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        v.description,
-                        style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 50,
-                      child: IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 16),
-                        onPressed: () {
-                          setState(() => _variables.remove(v));
-                        },
+                    ElevatedButton.icon(
+                      onPressed: widget.currentProject == null ? null : _applyTokensGlobally,
+                      icon: const Icon(Icons.bolt_rounded, size: 16),
+                      label: const Text('전체 화면에 토큰 일괄 적용 (자동 백업)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF10B981),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                       ),
                     ),
                   ],
                 ),
-              );
-            },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTab(int idx, String label) {
+    final active = _tabIndex == idx;
+    return GestureDetector(
+      onTap: () => setState(() => _tabIndex = idx),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFF0052FF) : const Color(0xFF1F2229),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: active ? const Color(0xFF38BDF8) : const Color(0xFF2E333D)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active ? Colors.white : const Color(0xFF94A3B8),
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
           ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildVisualComponentViewer() {
+  Widget _buildTokensTab() {
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.all(20),
       children: [
-        // 1. Color Palette Swatches
-        _buildSectionHeader('1. 브랜드 & 시맨틱 컬러 팔레트 (WCAG AAA 12.8:1)'),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            _buildColorSwatch('Primary Blue', '#0052FF', const Color(0xFF0052FF)),
-            _buildColorSwatch('Cyber Cyan', '#0891B2', const Color(0xFF0891B2)),
-            _buildColorSwatch('Success', '#10B981', const Color(0xFF10B981)),
-            _buildColorSwatch('Warning', '#F59E0B', const Color(0xFFF59E0B)),
-            _buildColorSwatch('Overdue Red', '#EF4444', const Color(0xFFEF4444)),
-            _buildColorSwatch('Obsidian Dark', '#0F172A', const Color(0xFF0F172A)),
-          ],
-        ),
-        const SizedBox(height: 20),
-
-        // 2. Buttons & CTAs
-        _buildSectionHeader('2. 아토믹 인터랙티브 컴포넌트 (Buttons & Badges)'),
-        const SizedBox(height: 12),
+        const Text('1. 브랜드 & 서피스 컬러 토큰 (Color Tokens)', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
         Wrap(
-          spacing: 12,
+          spacing: 10,
           runSpacing: 10,
-          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            ElevatedButton.icon(
-              icon: const Icon(Icons.check_circle_outline, size: 16),
-              label: const Text('0.8초 등원 인증 (Primary)'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0052FF),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            _buildColorTokenChip('Primary (버튼/강조)', _tokens.primaryColor, (c) => setState(() => _tokens.primaryColor = c)),
+            _buildColorTokenChip('Accent (배지/포인트)', _tokens.accentColor, (c) => setState(() => _tokens.accentColor = c)),
+            _buildColorTokenChip('Surface (카드 배경)', _tokens.surfaceColor, (c) => setState(() => _tokens.surfaceColor = c)),
+            _buildColorTokenChip('Background (화면 배경)', _tokens.backgroundColor, (c) => setState(() => _tokens.backgroundColor = c)),
+            _buildColorTokenChip('Text Primary (메인 글자)', _tokens.textPrimaryColor, (c) => setState(() => _tokens.textPrimaryColor = c)),
+          ],
+        ),
+        const SizedBox(height: 20),
+
+        const Text('2. 타이포그래피 토큰 (Typography Tokens)', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: DropdownButtonFormField<String>(
+                value: _fontFamilies.contains(_tokens.fontFamily) ? _tokens.fontFamily : _fontFamilies.first,
+                dropdownColor: const Color(0xFF1F2229),
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+                decoration: InputDecoration(
+                  labelText: '공통 폰트 패밀리',
+                  labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                  filled: true,
+                  fillColor: const Color(0xFF1F2229),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                items: _fontFamilies.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
+                onChanged: (v) {
+                  if (v != null) setState(() => _tokens.fontFamily = v);
+                },
               ),
-              onPressed: () {},
             ),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.send_outlined, size: 16),
-              label: const Text('원클릭 카톡 청구서 (Secondary)'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF0052FF),
-                side: const BorderSide(color: Color(0xFF0052FF)),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () {},
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildSliderToken('헤딩 크기 (Heading)', _tokens.headingFontSize, 14, 36, (v) => setState(() => _tokens.headingFontSize = v)),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFFBEB),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFFDE68A)),
-              ),
-              child: const Text('D-7 만료 임박', style: TextStyle(color: Color(0xFFF59E0B), fontSize: 11, fontWeight: FontWeight.bold)),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF5),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFA7F3D0)),
-              ),
-              child: const Text('출결 완료 (12회 완납)', style: TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.bold)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildSliderToken('본문 크기 (Body)', _tokens.bodyFontSize, 10, 22, (v) => setState(() => _tokens.bodyFontSize = v)),
             ),
           ],
         ),
         const SizedBox(height: 20),
 
-        // 3. Kiosk Tenkey Dial Key
-        _buildSectionHeader('3. 10인치 태블릿 키오스크 116dp 텐키 다이얼 버튼'),
-        const SizedBox(height: 12),
+        const Text('3. 모서리 라운딩 & 여백 토큰 (Radius & Spacing Tokens)', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
         Row(
           children: [
-            _buildDialKey('1'),
+            Expanded(
+              child: _buildSliderToken('카드 라운딩 (Card R)', _tokens.cardBorderRadius, 0, 32, (v) => setState(() => _tokens.cardBorderRadius = v)),
+            ),
             const SizedBox(width: 12),
-            _buildDialKey('2'),
-            const SizedBox(width: 12),
-            _buildDialKey('3'),
-            const SizedBox(width: 20),
-            const Expanded(
-              child: Text(
-                '• 116dp 그리드로 유아/저학년도 오터치 원천 차단\n• 10ms 인덱싱 및 네온 글로우 햅틱 피드백\n• 다크 옵시디언 고대비 테마(시인성 100%)',
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 12, height: 1.5),
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        color: Color(0xFF0F172A),
-        fontSize: 13,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-  }
-
-  Widget _buildColorSwatch(String name, String hex, Color color) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.black12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              name,
-              style: TextStyle(
-                color: color.computeLuminance() > 0.5 ? Colors.black87 : Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-              ),
-              maxLines: 1,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              hex,
-              style: TextStyle(
-                color: color.computeLuminance() > 0.5 ? Colors.black54 : Colors.white70,
-                fontSize: 9,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDialKey(String num) {
-    return Container(
-      width: 60,
-      height: 60,
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white24),
-        boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 4)),
-        ],
-      ),
-      child: Center(
-        child: Text(
-          num,
-          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCodePane(String code, String type) {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '$type 전체 코드 (Ready to Paste)',
-              style: const TextStyle(color: Color(0xFF475569), fontSize: 12, fontWeight: FontWeight.bold),
-            ),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.content_copy, size: 14),
-              label: Text('$type 복사', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0052FF),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-              onPressed: () => _copy(code, type),
+            Expanded(
+              child: _buildSliderToken('버튼 라운딩 (Btn R)', _tokens.buttonBorderRadius, 0, 32, (v) => setState(() => _tokens.buttonBorderRadius = v)),
             ),
           ],
         ),
         const SizedBox(height: 10),
-        Expanded(
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF0F172A),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF1E293B)),
+        Row(
+          children: [
+            Expanded(
+              child: _buildSliderToken('기본 패딩 (Padding)', _tokens.basePadding, 4, 32, (v) => setState(() => _tokens.basePadding = v)),
             ),
-            child: SingleChildScrollView(
-              child: SelectableText(
-                code,
-                style: const TextStyle(
-                  fontFamily: 'Consolas',
-                  fontSize: 11.5,
-                  color: Color(0xFFE2E8F0),
-                  height: 1.45,
-                ),
-              ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildSliderToken('요소 간격 (Gap/Margin)', _tokens.autoLayoutSpacing, 4, 32, (v) => setState(() => _tokens.autoLayoutSpacing = v)),
             ),
-          ),
+          ],
         ),
       ],
     );
   }
+
+  Widget _buildColorTokenChip(String label, Color color, ValueChanged<Color> onPicked) {
+    final hex = '#${color.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+    return GestureDetector(
+      onTap: () => _pickColor(label, color, onPicked),
+      child: Container(
+        width: 146,
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1F2229),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFF2E333D)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.white24),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700), overflow: TextOverflow.ellipsis),
+                  Text(hex, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10, fontFamily: 'monospace')),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSliderToken(String label, double value, double min, double max, ValueChanged<double> onChanged) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1F2229),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF2E333D)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(label, style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 11, fontWeight: FontWeight.w600)),
+              Text('${value.toStringAsFixed(0)} px', style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 11, fontWeight: FontWeight.w800, fontFamily: 'monospace')),
+            ],
+          ),
+          Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            activeColor: const Color(0xFF0052FF),
+            inactiveColor: const Color(0xFF334155),
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildComponentsTab() {
+    if (_componentCounts.isEmpty) {
+      return const Center(
+        child: Text(
+          '상단 [자동 분석 & 컴포넌트 일괄 등록] 버튼을 누르면\n동일 구조의 버튼·카드·타이틀·앱바가 자동으로 컴포넌트화되어 표시됩니다.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, height: 1.5),
+        ),
+      );
+    }
+
+    final entries = _componentCounts.entries.toList();
+    return ListView.separated(
+      padding: const EdgeInsets.all(20),
+      itemCount: entries.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, idx) {
+        final e = entries[idx];
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1F2229),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF7C3AED).withOpacity(0.45)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.auto_awesome_rounded, color: Color(0xFFA78BFA), size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(e.key, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                    Text(
+                      '마스터 1개 + 연결된 인스턴스 ${(e.value - 1).clamp(0, 999)}개 (총 ${e.value}개 일괄 동기화 대상)',
+                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF7C3AED).withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text('${e.value}개 연결됨', style: const TextStyle(color: Color(0xFFC4B5FD), fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHistoryTab() {
+    if (_dsSnapshots.isEmpty) {
+      return const Center(
+        child: Text(
+          '아직 디자인 시스템 전용 히스토리가 없습니다.\n토큰을 일괄 적용할 때마다 일반 화면 히스토리와 별도로 자동 백업됩니다.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, height: 1.5),
+        ),
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(20),
+      itemCount: _dsSnapshots.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 10),
+      itemBuilder: (context, idx) {
+        final snap = _dsSnapshots[idx];
+        return Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1F2229),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF2E333D)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.history_rounded, color: Color(0xFF60A5FA), size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(snap.label, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(snap.summary, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                  ],
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => _restoreDsSnapshot(snap),
+                icon: const Icon(Icons.restore_rounded, size: 15),
+                label: const Text('이 토큰 버전으로 원복', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF60A5FA),
+                  side: const BorderSide(color: Color(0xFF3B82F6)),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
-
-

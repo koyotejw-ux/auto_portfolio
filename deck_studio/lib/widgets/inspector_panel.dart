@@ -341,6 +341,53 @@ class _InspectorPanelState extends State<InspectorPanel> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                // Individual Override Toggle (Protect from Global Design System Token Updates)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: elem.props['overrideToken'] == true
+                        ? const Color(0xFF451A03).withOpacity(0.55)
+                        : const Color(0xFF141418),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: elem.props['overrideToken'] == true
+                          ? const Color(0xFFF59E0B)
+                          : const Color(0xFF2C2C32),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        elem.props['overrideToken'] == true ? Icons.lock_rounded : Icons.sync_rounded,
+                        size: 14,
+                        color: elem.props['overrideToken'] == true ? const Color(0xFFF59E0B) : const Color(0xFF38BDF8),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          elem.props['overrideToken'] == true
+                              ? '개별 수정 모드 (전역 토큰 변경 시 제외됨)'
+                              : '디자인 시스템 토큰 자동 연동 중',
+                          style: TextStyle(
+                            color: elem.props['overrideToken'] == true ? const Color(0xFFFDE68A) : const Color(0xFF94A3B8),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      Switch(
+                        value: elem.props['overrideToken'] == true,
+                        activeColor: const Color(0xFFF59E0B),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (v) {
+                          setState(() => elem.props['overrideToken'] = v);
+                          widget.onElementUpdated();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
                 // Figma Constraints (Anchor) Panel
                 _buildAnchorSection(
                   hAnchor: elem.horizontalAnchor,

@@ -1706,7 +1706,14 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                               onOpenDesignSystem: () {
                                 showDialog(
                                   context: context,
-                                  builder: (ctx) => const DesignSystemLibraryModal(),
+                                  builder: (ctx) => DesignSystemLibraryModal(
+                                    currentProject: _project,
+                                    projectRoot: _loadedFlutterProjectPath,
+                                    onProjectUpdated: (updated) {
+                                      _recordUndoState();
+                                      setState(() => _project = updated);
+                                    },
+                                  ),
                                 );
                               },
                               onDuplicateSelected: _duplicateSelected,
@@ -2046,7 +2053,14 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               onPressed: () {
                 showDialog(
                   context: context,
-                  builder: (ctx) => const DesignSystemLibraryModal(),
+                  builder: (ctx) => DesignSystemLibraryModal(
+                    currentProject: _project,
+                    projectRoot: _loadedFlutterProjectPath,
+                    onProjectUpdated: (updated) {
+                      _recordUndoState();
+                      setState(() => _project = updated);
+                    },
+                  ),
                 );
               },
             ),

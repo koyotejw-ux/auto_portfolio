@@ -1,0 +1,374 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import '../models/deck_model.dart';
+import 'flutter_project_parser.dart';
+import 'version_history_service.dart';
+
+class DesignTokenSet {
+  Color primaryColor;
+  Color accentColor;
+  Color surfaceColor;
+  Color backgroundColor;
+  Color textPrimaryColor;
+  String fontFamily;
+  double headingFontSize;
+  double bodyFontSize;
+  double cardBorderRadius;
+  double buttonBorderRadius;
+  double basePadding;
+  double autoLayoutSpacing;
+
+  DesignTokenSet({
+    this.primaryColor = const Color(0xFF0051FF),
+    this.accentColor = const Color(0xFF00D2FF),
+    this.surfaceColor = const Color(0xFF1A212E),
+    this.backgroundColor = const Color(0xFF0F141C),
+    this.textPrimaryColor = const Color(0xFFF8FAFC),
+    this.fontFamily = 'Pretendard',
+    this.headingFontSize = 18.0,
+    this.bodyFontSize = 13.5,
+    this.cardBorderRadius = 18.0,
+    this.buttonBorderRadius = 14.0,
+    this.basePadding = 14.0,
+    this.autoLayoutSpacing = 12.0,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'primaryColor': primaryColor.value,
+        'accentColor': accentColor.value,
+        'surfaceColor': surfaceColor.value,
+        'backgroundColor': backgroundColor.value,
+        'textPrimaryColor': textPrimaryColor.value,
+        'fontFamily': fontFamily,
+        'headingFontSize': headingFontSize,
+        'bodyFontSize': bodyFontSize,
+        'cardBorderRadius': cardBorderRadius,
+        'buttonBorderRadius': buttonBorderRadius,
+        'basePadding': basePadding,
+        'autoLayoutSpacing': autoLayoutSpacing,
+      };
+
+  factory DesignTokenSet.fromJson(Map<String, dynamic> json) {
+    return DesignTokenSet(
+      primaryColor: Color(json['primaryColor'] as int? ?? 0xFF0051FF),
+      accentColor: Color(json['accentColor'] as int? ?? 0xFF00D2FF),
+      surfaceColor: Color(json['surfaceColor'] as int? ?? 0xFF1A212E),
+      backgroundColor: Color(json['backgroundColor'] as int? ?? 0xFF0F141C),
+      textPrimaryColor: Color(json['textPrimaryColor'] as int? ?? 0xFFF8FAFC),
+      fontFamily: json['fontFamily'] as String? ?? 'Pretendard',
+      headingFontSize: (json['headingFontSize'] as num?)?.toDouble() ?? 18.0,
+      bodyFontSize: (json['bodyFontSize'] as num?)?.toDouble() ?? 13.5,
+      cardBorderRadius: (json['cardBorderRadius'] as num?)?.toDouble() ?? 18.0,
+      buttonBorderRadius: (json['buttonBorderRadius'] as num?)?.toDouble() ?? 14.0,
+      basePadding: (json['basePadding'] as num?)?.toDouble() ?? 14.0,
+      autoLayoutSpacing: (json['autoLayoutSpacing'] as num?)?.toDouble() ?? 12.0,
+    );
+  }
+}
+
+class DesignSystemExtractResult {
+  final DesignTokenSet tokens;
+  final int masterComponentsCount;
+  final int linkedInstancesCount;
+  final Map<String, int> categoryCounts;
+
+  DesignSystemExtractResult({
+    required this.tokens,
+    required this.masterComponentsCount,
+    required this.linkedInstancesCount,
+    required this.categoryCounts,
+  });
+}
+
+class DesignSystemApplyResult {
+  final int updatedElementsCount;
+  final int skippedOverridesCount;
+  final int syncedSourceFilesCount;
+
+  DesignSystemApplyResult({
+    required this.updatedElementsCount,
+    required this.skippedOverridesCount,
+    required this.syncedSourceFilesCount,
+  });
+}
+
+/// Manages one-click Auto Design System Extraction, Component Auto-Linking,
+/// Global Token Propagation (respecting per-element overrides),
+/// and Independent Local Design System Version History.
+class DesignSystemSyncService {
+  static String _getDsHistoryRoot(String? projectRoot) {
+    final base = VersionHistoryService.getHistoryRoot(projectRoot);
+    return '$base/design_system';
+  }
+
+  /// Classify an element into a structural component pattern key
+  static String? _detectPatternKey(DeckElement el) {
+    if (el.props['isFlutterFrame'] == true || el.type == ElementType.designTokens) {
+      return null;
+    }
+    if (el.props['isButton'] == true || el.type == ElementType.button) {
+      return 'CTA 버튼 (Button)';
+    }
+    if (el.props['isCard'] == true || el.type == ElementType.statCard) {
+      return '정보 카드 (Card)';
+    }
+    if (el.props['isHeaderBar'] == true || el.type == ElementType.header) {
+      return '모바일 앱바 (Header)';
+    }
+    if (el.props['isBottomBar'] == true) {
+      return '하단 탭바 (BottomBar)';
+    }
+    if (el.type == ElementType.badge) {
+      return '상태 배지 (Badge)';
+    }
+    if (el.type == ElementType.text) {
+      return el.textStyle.fontSize >= 16.0 ? '헤딩 타이틀 (Heading)' : '본문 텍스트 (Body)';
+    }
+    if (el.type == ElementType.group) {
+      return 'Auto Layout 그룹';
+    }
+    return null;
+  }
+
+  /// One-click scan across all slides:
+  /// 1. Groups structurally identical UI elements into Master Components & Instances
+  /// 2. Extracts current project's real Design Tokens (Colors, Typography, Radius, Spacing)
+  static DesignSystemExtractResult autoExtractAndRegister(
+    PortfolioProject project, {
+    String? projectRoot,
+  }) {
+    final mastersByPattern = <String, DeckElement>{};
+    final countsByPattern = <String, int>{};
+    int linkedInstances = 0;
+
+    // Extract project theme colors if Flutter project root is available
+    final tokens = DesignTokenSet();
+    if (projectRoot != null && Directory(projectRoot).existsSync()) {
+      final ctx = FlutterProjectParser.getProjectContext(projectRoot);
+      tokens.primaryColor = ctx.primaryColor;
+      tokens.accentColor = ctx.accentColor;
+      tokens.surfaceColor = ctx.darkSurface;
+      tokens.backgroundColor = ctx.darkBg;
+    }
+
+    for (final slide in project.slides) {
+      for (final el in slide.elements) {
+        final pattern = _detectPatternKey(el);
+        if (pattern == null) continue;
+
+        countsByPattern[pattern] = (countsByPattern[pattern] ?? 0) + 1;
+
+        if (!mastersByPattern.containsKey(pattern)) {
+          // Promote first occurrence as Master Component
+          el.isComponent = true;
+          el.componentId = null;
+          el.props['dsPattern'] = pattern;
+          mastersByPattern[pattern] = el;
+
+          // Seed token defaults from real discovered components
+          if (pattern == 'CTA 버튼 (Button)') {
+            if (el.boxStyle.backgroundColor != Colors.transparent) {
+              tokens.primaryColor = el.boxStyle.backgroundColor;
+            }
+            if (el.boxStyle.borderRadius > 0) {
+              tokens.buttonBorderRadius = el.boxStyle.borderRadius;
+            }
+          } else if (pattern == '정보 카드 (Card)') {
+            if (el.boxStyle.backgroundColor != Colors.transparent) {
+              tokens.surfaceColor = el.boxStyle.backgroundColor;
+            }
+            if (el.boxStyle.borderRadius > 0) {
+              tokens.cardBorderRadius = el.boxStyle.borderRadius;
+            }
+            if (el.boxStyle.padding > 0) {
+              tokens.basePadding = el.boxStyle.padding;
+            }
+          } else if (pattern == '헤딩 타이틀 (Heading)') {
+            tokens.headingFontSize = el.textStyle.fontSize;
+            tokens.fontFamily = el.textStyle.fontFamily;
+          } else if (pattern == '본문 텍스트 (Body)') {
+            tokens.bodyFontSize = el.textStyle.fontSize;
+          }
+        } else {
+          // Link all structurally identical elements as instances of the master component
+          final master = mastersByPattern[pattern]!;
+          el.isComponent = false;
+          el.componentId = master.id;
+          el.props['dsPattern'] = pattern;
+          linkedInstances++;
+        }
+      }
+    }
+
+    return DesignSystemExtractResult(
+      tokens: tokens,
+      masterComponentsCount: mastersByPattern.length,
+      linkedInstancesCount: linkedInstances,
+      categoryCounts: countsByPattern,
+    );
+  }
+
+  /// Apply DesignTokenSet consistently across the entire project (respecting per-element overrides),
+  /// while automatically saving an independent Design System History snapshot first!
+  static DesignSystemApplyResult applyTokensToProject({
+    required PortfolioProject project,
+    required DesignTokenSet tokens,
+    String? projectRoot,
+    bool syncToFlutterCode = false,
+  }) {
+    // 1. Auto-save independent Design System History snapshot before applying
+    createDesignSystemSnapshot(
+      project: project,
+      tokens: tokens,
+      projectRoot: projectRoot,
+      label: '디자인 토큰 일괄 적용 전 백업',
+      summary:
+          '폰트:${tokens.fontFamily} · 헤딩:${tokens.headingFontSize.round()} · 카드R:${tokens.cardBorderRadius.round()} · 버튼R:${tokens.buttonBorderRadius.round()} · 패딩:${tokens.basePadding.round()}',
+    );
+
+    int updated = 0;
+    int skipped = 0;
+
+    void applyToElement(DeckElement el) {
+      if (el.props['isFlutterFrame'] == true || el.type == ElementType.designTokens) {
+        return;
+      }
+      // Respect individual override flag!
+      if (el.props['overrideToken'] == true) {
+        skipped++;
+        return;
+      }
+
+      final pattern = el.props['dsPattern'] as String? ?? _detectPatternKey(el);
+
+      if (pattern == 'CTA 버튼 (Button)') {
+        el.boxStyle.backgroundColor = tokens.primaryColor;
+        el.boxStyle.borderRadius = tokens.buttonBorderRadius;
+        el.boxStyle.padding = tokens.basePadding;
+        el.textStyle.fontFamily = tokens.fontFamily;
+        updated++;
+      } else if (pattern == '정보 카드 (Card)') {
+        el.boxStyle.backgroundColor = tokens.surfaceColor;
+        el.boxStyle.borderRadius = tokens.cardBorderRadius;
+        el.boxStyle.padding = tokens.basePadding;
+        el.textStyle.fontFamily = tokens.fontFamily;
+        updated++;
+      } else if (pattern == '헤딩 타이틀 (Heading)') {
+        el.textStyle.fontFamily = tokens.fontFamily;
+        el.textStyle.fontSize = tokens.headingFontSize;
+        el.textStyle.color = tokens.textPrimaryColor;
+        updated++;
+      } else if (pattern == '본문 텍스트 (Body)') {
+        el.textStyle.fontFamily = tokens.fontFamily;
+        el.textStyle.fontSize = tokens.bodyFontSize;
+        updated++;
+      } else if (pattern == '상태 배지 (Badge)') {
+        el.boxStyle.backgroundColor = tokens.accentColor;
+        el.textStyle.fontFamily = tokens.fontFamily;
+        updated++;
+      } else if (el.type == ElementType.group) {
+        el.autoLayoutSpacing = tokens.autoLayoutSpacing;
+        el.autoLayoutPadding = tokens.basePadding;
+        el.boxStyle.borderRadius = tokens.cardBorderRadius;
+        el.applyAutoLayout();
+        updated++;
+      }
+
+      for (final child in el.children) {
+        applyToElement(child);
+      }
+    }
+
+    for (final slide in project.slides) {
+      for (final el in slide.elements) {
+        applyToElement(el);
+      }
+    }
+
+    int syncedFiles = 0;
+    if (syncToFlutterCode) {
+      syncedFiles = FlutterProjectParser.saveChangesToFlutterProject(project);
+    }
+
+    return DesignSystemApplyResult(
+      updatedElementsCount: updated,
+      skippedOverridesCount: skipped,
+      syncedSourceFilesCount: syncedFiles,
+    );
+  }
+
+  /// Create an independent Design System snapshot in `.deck_studio_history/design_system/`
+  static VersionSnapshot createDesignSystemSnapshot({
+    required PortfolioProject project,
+    required DesignTokenSet tokens,
+    String? projectRoot,
+    required String label,
+    String summary = '',
+  }) {
+    final now = DateTime.now();
+    final id = 'ds_${now.millisecondsSinceEpoch}';
+    final dsRoot = _getDsHistoryRoot(projectRoot);
+    final dirPath = '$dsRoot/$id';
+    Directory(dirPath).createSync(recursive: true);
+
+    File('$dirPath/deck_state.json').writeAsStringSync(jsonEncode(project.toJson()));
+    File('$dirPath/tokens.json').writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(tokens.toJson()),
+    );
+
+    final snap = VersionSnapshot(
+      id: id,
+      timestamp: now,
+      label: label,
+      summary: summary,
+      projectRoot: projectRoot,
+      snapshotDirPath: dirPath,
+      backedUpFiles: const {},
+    );
+    File('$dirPath/meta.json').writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(snap.toJson()),
+    );
+    return snap;
+  }
+
+  /// List independent Design System history snapshots (newest first)
+  static List<VersionSnapshot> listDesignSystemSnapshots({String? projectRoot}) {
+    final rootDir = Directory(_getDsHistoryRoot(projectRoot));
+    if (!rootDir.existsSync()) return [];
+
+    final list = <VersionSnapshot>[];
+    for (final entity in rootDir.listSync(followLinks: false)) {
+      if (entity is Directory) {
+        final metaFile = File('${entity.path}/meta.json');
+        if (!metaFile.existsSync()) continue;
+        try {
+          final decoded = jsonDecode(metaFile.readAsStringSync()) as Map<String, dynamic>;
+          list.add(VersionSnapshot.fromJson(decoded, entity.path.replaceAll(r'\', '/')));
+        } catch (_) {}
+      }
+    }
+    list.sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    return list;
+  }
+
+  /// Restore a previous Design System snapshot (restores both canvas state & tokens)
+  static Map<String, dynamic> restoreDesignSystemSnapshot(VersionSnapshot snapshot) {
+    PortfolioProject? restoredProject;
+    DesignTokenSet? restoredTokens;
+
+    final deckFile = File('${snapshot.snapshotDirPath}/deck_state.json');
+    if (deckFile.existsSync()) {
+      restoredProject = PortfolioProject.fromJson(
+        jsonDecode(deckFile.readAsStringSync()) as Map<String, dynamic>,
+      );
+    }
+    final tokFile = File('${snapshot.snapshotDirPath}/tokens.json');
+    if (tokFile.existsSync()) {
+      restoredTokens = DesignTokenSet.fromJson(
+        jsonDecode(tokFile.readAsStringSync()) as Map<String, dynamic>,
+      );
+    }
+    return {'project': restoredProject, 'tokens': restoredTokens};
+  }
+}
