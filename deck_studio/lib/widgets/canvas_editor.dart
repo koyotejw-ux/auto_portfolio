@@ -862,54 +862,80 @@ class _CanvasEditorState extends State<CanvasEditor> {
   }
 
   IconData _resolveIconData(String val) {
-    final lower = val.toLowerCase();
-    switch (lower) {
+    final lower = val.toLowerCase().trim();
+    final base = lower.replaceAll(RegExp(r'_(rounded|outlined|sharp|filled)$'), '');
+    switch (base) {
       case 'check_circle':
       case 'check_circle_outline':
       case 'check':
-        return Icons.check_circle_outline;
+        return Icons.check_circle_rounded;
       case 'fact_check':
-        return Icons.fact_check_outlined;
+        return Icons.fact_check_rounded;
       case 'phone_android':
       case 'phone':
-        return Icons.phone_android;
+      case 'smartphone':
+        return Icons.phone_android_rounded;
       case 'tablet_mac':
       case 'tablet':
-        return Icons.tablet_mac;
+        return Icons.tablet_mac_rounded;
       case 'receipt_long':
       case 'receipt':
-        return Icons.receipt_long;
+        return Icons.receipt_long_rounded;
       case 'history_edu':
-        return Icons.history_edu;
+      case 'history':
+        return Icons.history_rounded;
       case 'analytics':
-        return Icons.analytics_outlined;
+      case 'bar_chart':
+      case 'insert_chart':
+        return Icons.analytics_rounded;
+      case 'pie_chart':
+      case 'donut_large':
+        return Icons.pie_chart_rounded;
+      case 'trending_up':
+      case 'show_chart':
+      case 'auto_graph':
+        return Icons.trending_up_rounded;
+      case 'trending_down':
+        return Icons.trending_down_rounded;
       case 'brush':
-        return Icons.brush_outlined;
+        return Icons.brush_rounded;
       case 'verified':
-        return Icons.verified;
+      case 'verified_user':
+        return Icons.verified_rounded;
+      case 'security':
+      case 'shield':
+      case 'lock':
+        return Icons.security_rounded;
       case 'bookmark':
       case 'bookmark_outline':
-        return Icons.bookmark_outline;
+        return Icons.bookmark_rounded;
       case 'star':
       case 'star_outline':
-      case 'star_rounded':
         return Icons.star_rounded;
       case 'favorite':
       case 'favorite_border':
-      case 'favorite_rounded':
       case 'heart':
         return Icons.favorite_rounded;
       case 'tune':
+        return Icons.tune_rounded;
       case 'settings':
-        return Icons.tune;
+        return Icons.settings_rounded;
+      case 'help':
+      case 'help_outline':
+        return Icons.help_outline_rounded;
+      case 'info':
+      case 'info_outline':
+        return Icons.info_outline_rounded;
       case 'play_arrow':
-      case 'play_arrow_rounded':
+      case 'play_circle':
         return Icons.play_arrow_rounded;
       case 'arrow_forward_ios':
-      case 'arrow_forward_ios_rounded':
       case 'chevron_right':
-      case 'chevron_right_rounded':
+      case 'arrow_forward':
         return Icons.arrow_forward_ios_rounded;
+      case 'arrow_back':
+      case 'arrow_back_ios':
+        return Icons.arrow_back_ios_new_rounded;
       case 'refresh':
       case 'sync':
         return Icons.refresh_rounded;
@@ -920,19 +946,72 @@ class _CanvasEditorState extends State<CanvasEditor> {
         return Icons.close_rounded;
       case 'add':
       case 'add_circle':
-      case 'add_circle_outline_rounded':
-        return Icons.add_circle_outline_rounded;
+      case 'add_circle_outline':
+        return Icons.add_circle_rounded;
+      case 'mic':
+      case 'keyboard_voice':
+        return Icons.mic_rounded;
+      case 'share':
+      case 'ios_share':
+        return Icons.share_rounded;
+      case 'calculate':
+        return Icons.calculate_rounded;
+      case 'account_balance_wallet':
+      case 'wallet':
+        return Icons.account_balance_wallet_rounded;
       case 'monetization_on':
-      case 'monetization_on_rounded':
+      case 'attach_money':
+      case 'currency_exchange':
         return Icons.monetization_on_rounded;
       case 'diamond':
-      case 'diamond_rounded':
-        return Icons.diamond_rounded;
+      case 'workspace_premium':
+        return Icons.workspace_premium_rounded;
       case 'terrain':
-      case 'terrain_rounded':
         return Icons.terrain_rounded;
+      case 'local_fire_department':
+      case 'whatshot':
+        return Icons.local_fire_department_rounded;
+      case 'bolt':
+      case 'flash_on':
+        return Icons.bolt_rounded;
+      case 'auto_awesome':
+      case 'sparkles':
+        return Icons.auto_awesome_rounded;
+      case 'home':
+        return Icons.home_rounded;
+      case 'person':
+      case 'account_circle':
+        return Icons.person_rounded;
+      case 'notifications':
+      case 'notifications_active':
+        return Icons.notifications_rounded;
+      case 'shopping_bag':
+      case 'shopping_cart':
+      case 'store':
+        return Icons.shopping_bag_rounded;
+      case 'inventory':
+      case 'inventory_2':
+        return Icons.inventory_2_rounded;
+      case 'menu_book':
+      case 'book':
+        return Icons.menu_book_rounded;
+      case 'music_note':
+      case 'queue_music':
+        return Icons.music_note_rounded;
+      case 'map':
+      case 'public':
+        return Icons.map_rounded;
+      case 'qr_code_scanner':
+      case 'camera_alt':
+        return Icons.qr_code_scanner_rounded;
+      case 'assessment':
+      case 'description':
+        return Icons.assessment_rounded;
+      case 'flag':
+      case 'track_changes':
+        return Icons.track_changes_rounded;
       default:
-        return Icons.interests_rounded;
+        return Icons.widgets_rounded;
     }
   }
 
@@ -1609,21 +1688,540 @@ class _CanvasEditorState extends State<CanvasEditor> {
     );
   }
 
+  Color _parseHexColor(String? hex, Color fallback) {
+    if (hex == null || hex.isEmpty) return fallback;
+    try {
+      final clean = hex.replaceFirst('#', '');
+      final full = clean.length == 6 ? 'FF$clean' : clean;
+      return Color(int.parse(full, radix: 16));
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  Gradient? _parseGradientFromProps(Map<String, dynamic> props, Color fallbackStart) {
+    final rawColors = props['gradientColors'] as List?;
+    if (rawColors != null && rawColors.length >= 2) {
+      final colors = rawColors
+          .map((e) => _parseHexColor(e.toString(), fallbackStart))
+          .toList();
+      return LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: colors,
+      );
+    }
+    final gradEnd = props['gradientEnd'] as String?;
+    if (gradEnd != null && gradEnd.isNotEmpty) {
+      return LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [fallbackStart, _parseHexColor(gradEnd, fallbackStart)],
+      );
+    }
+    return null;
+  }
+
   Widget _buildShape(DeckElement elem) {
+    // 1. Mobile Device Frame (Flutter Page / Modal / BottomSheet)
+    if (elem.props['isFlutterFrame'] == true) {
+      final gradient = _parseGradientFromProps(elem.props, elem.boxStyle.backgroundColor);
+      final screenshotPath = elem.props['screenshotPath'] as String?;
+      final category = elem.props['category'] as String? ?? 'page';
+
+      return Container(
+        width: elem.width,
+        height: elem.height,
+        decoration: BoxDecoration(
+          color: gradient == null ? elem.boxStyle.backgroundColor : null,
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(elem.boxStyle.borderRadius),
+          border: Border.all(
+            color: elem.boxStyle.borderColor,
+            width: elem.boxStyle.borderWidth > 0 ? elem.boxStyle.borderWidth : 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.45),
+              blurRadius: 28,
+              offset: const Offset(0, 14),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular((elem.boxStyle.borderRadius - 1.5).clamp(0, 60)),
+          child: Stack(
+            children: [
+              if (screenshotPath != null && File(screenshotPath).existsSync())
+                Positioned.fill(
+                  child: Opacity(
+                    opacity: 0.92,
+                    child: Image.file(File(screenshotPath), fit: BoxFit.cover),
+                  ),
+                ),
+              // Subtle Dynamic Island pill for mobile pages
+              if (category == 'page')
+                Positioned(
+                  top: 10,
+                  left: (elem.width - 96) / 2,
+                  child: Container(
+                    width: 96,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    // 2. Mobile Status Bar (9:41 + signal/wifi/battery)
+    if (elem.props['isStatusBar'] == true) {
+      final textColor = elem.textStyle.color;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              elem.props['title'] as String? ?? '9:41',
+              style: TextStyle(color: textColor, fontSize: 12, fontWeight: FontWeight.w700),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.signal_cellular_alt_rounded, size: 13, color: textColor),
+                const SizedBox(width: 4),
+                Icon(Icons.wifi_rounded, size: 13, color: textColor),
+                const SizedBox(width: 4),
+                Icon(Icons.battery_full_rounded, size: 15, color: textColor),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 3. Mobile App Bar / Header Bar
+    if (elem.props['isHeaderBar'] == true) {
+      final title = elem.props['title'] as String? ?? '';
+      final subtitle = elem.props['subtitle'] as String? ?? '';
+      final assetImagePath = elem.props['assetImagePath'] as String?;
+      final leadingIcon = elem.props['leadingIcon'] as String?;
+      final actions = (elem.props['actions'] as List? ?? []).map((e) => e.toString()).toList();
+      final textColor = elem.textStyle.color;
+      final isDarkBg = elem.boxStyle.backgroundColor.computeLuminance() < 0.5 &&
+          elem.boxStyle.backgroundColor != Colors.transparent;
+      final subColor = textColor.withOpacity(0.65);
+
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: elem.boxStyle.backgroundColor,
+          borderRadius: BorderRadius.circular(elem.boxStyle.borderRadius),
+          border: elem.boxStyle.borderWidth > 0
+              ? Border.all(color: elem.boxStyle.borderColor, width: elem.boxStyle.borderWidth)
+              : null,
+        ),
+        child: Row(
+          children: [
+            if (assetImagePath != null && File(assetImagePath).existsSync()) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: Image.file(
+                  File(assetImagePath),
+                  width: 32,
+                  height: 32,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 10),
+            ] else if (leadingIcon != null && leadingIcon.isNotEmpty) ...[
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0051FF).withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(_resolveIconData(leadingIcon), size: 18, color: const Color(0xFF00D2FF)),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
+                      style: TextStyle(color: subColor, fontSize: 10, fontWeight: FontWeight.w500),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            ),
+            ...actions.take(3).map(
+              (act) => Container(
+                margin: const EdgeInsets.only(left: 6),
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: isDarkBg ? Colors.white.withOpacity(0.07) : textColor.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(_resolveIconData(act), size: 16, color: textColor.withOpacity(0.85)),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 4. Mobile UI Card (Hero Gradient Card, Stat Card, Key-Value Preview Card, Quick Action Tile)
+    if (elem.props['isCard'] == true) {
+      final gradient = _parseGradientFromProps(elem.props, elem.boxStyle.backgroundColor);
+      final title = elem.props['title'] as String? ?? '';
+      final subtitle = elem.props['subtitle'] as String? ?? '';
+      final badge = elem.props['badge'] as String? ?? '';
+      final cardIcon = elem.props['cardIcon'] as String?;
+      final accentColor = _parseHexColor(elem.props['accentColor'] as String?, const Color(0xFF0051FF));
+      final rows = (elem.props['rows'] as List? ?? []);
+      final highlightLabel = elem.props['highlightLabel'] as String? ?? '';
+      final highlightValue = elem.props['highlightValue'] as String? ?? '';
+      final isCompactTile = elem.props['isCompactTile'] == true;
+      final textColor = elem.textStyle.color;
+
+      return Container(
+        padding: EdgeInsets.all(elem.boxStyle.padding > 0 ? elem.boxStyle.padding : 14),
+        decoration: BoxDecoration(
+          color: gradient == null ? elem.boxStyle.backgroundColor : null,
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(elem.boxStyle.borderRadius > 0 ? elem.boxStyle.borderRadius : 18),
+          border: elem.boxStyle.borderWidth > 0
+              ? Border.all(color: elem.boxStyle.borderColor, width: elem.boxStyle.borderWidth)
+              : null,
+          boxShadow: elem.boxStyle.hasShadow
+              ? [
+                  BoxShadow(
+                    color: (gradient != null ? accentColor : Colors.black).withOpacity(0.22),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
+        ),
+        child: isCompactTile
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  if (cardIcon != null && cardIcon.isNotEmpty)
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: accentColor.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Icon(_resolveIconData(cardIcon), size: 18, color: accentColor),
+                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(color: textColor, fontSize: 12.5, fontWeight: FontWeight.w800),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: TextStyle(color: textColor.withOpacity(0.65), fontSize: 10),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      if (cardIcon != null && cardIcon.isNotEmpty) ...[
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: gradient != null
+                                ? Colors.white.withOpacity(0.2)
+                                : accentColor.withOpacity(0.18),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            _resolveIconData(cardIcon),
+                            size: 18,
+                            color: gradient != null ? Colors.white : accentColor,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (badge.isNotEmpty)
+                              Container(
+                                margin: const EdgeInsets.only(bottom: 3),
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: gradient != null
+                                      ? Colors.white.withOpacity(0.22)
+                                      : accentColor.withOpacity(0.18),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  badge,
+                                  style: TextStyle(
+                                    color: gradient != null ? Colors.white : accentColor,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            if (title.isNotEmpty)
+                              Text(
+                                title,
+                                style: TextStyle(
+                                  color: textColor,
+                                  fontSize: elem.textStyle.fontSize > 0 ? elem.textStyle.fontSize : 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: textColor.withOpacity(0.75),
+                        fontSize: 11,
+                        height: 1.35,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (rows.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: gradient != null
+                            ? Colors.black.withOpacity(0.18)
+                            : Colors.black.withOpacity(0.16),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: rows.take(4).map<Widget>((r) {
+                          final map = Map<String, dynamic>.from(r as Map);
+                          final label = map['label']?.toString() ?? '';
+                          final val = map['value']?.toString() ?? '';
+                          final valColor = _parseHexColor(map['valueColor']?.toString(), textColor);
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      color: textColor.withOpacity(0.7),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  val,
+                                  style: TextStyle(
+                                    color: valColor,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                  if (highlightLabel.isNotEmpty || highlightValue.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: accentColor.withOpacity(0.16),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: accentColor.withOpacity(0.35)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            highlightLabel,
+                            style: TextStyle(color: accentColor, fontSize: 11, fontWeight: FontWeight.w800),
+                          ),
+                          Text(
+                            highlightValue,
+                            style: TextStyle(color: accentColor, fontSize: 12, fontWeight: FontWeight.w900),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+      );
+    }
+
+    // 5. Mobile CTA Button / FAB / Pill Button
+    if (elem.props['isButton'] == true) {
+      final gradient = _parseGradientFromProps(elem.props, elem.boxStyle.backgroundColor);
+      final title = elem.props['title'] as String? ?? elem.name;
+      final btnIcon = elem.props['btnIcon'] as String?;
+
+      return Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: elem.boxStyle.padding > 0 ? elem.boxStyle.padding : 14,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: gradient == null ? elem.boxStyle.backgroundColor : null,
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(elem.boxStyle.borderRadius > 0 ? elem.boxStyle.borderRadius : 14),
+          border: elem.boxStyle.borderWidth > 0
+              ? Border.all(color: elem.boxStyle.borderColor, width: elem.boxStyle.borderWidth)
+              : null,
+          boxShadow: elem.boxStyle.hasShadow
+              ? [
+                  BoxShadow(
+                    color: elem.boxStyle.backgroundColor.withOpacity(0.35),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.max,
+          children: [
+            if (btnIcon != null && btnIcon.isNotEmpty) ...[
+              Icon(_resolveIconData(btnIcon), size: 17, color: elem.textStyle.color),
+              const SizedBox(width: 7),
+            ],
+            Flexible(
+              child: Text(
+                title,
+                style: TextStyle(
+                  color: elem.textStyle.color,
+                  fontSize: elem.textStyle.fontSize > 0 ? elem.textStyle.fontSize : 13,
+                  fontWeight: FontWeight.w800,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // 6. Mobile Bottom Navigation Bar
+    if (elem.props['isBottomBar'] == true) {
+      final tabs = (elem.props['tabs'] as List? ?? []);
+      final accent = _parseHexColor(elem.props['accentColor'] as String?, const Color(0xFF0051FF));
+      final textColor = elem.textStyle.color;
+
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: elem.boxStyle.backgroundColor,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(elem.boxStyle.borderRadius)),
+          border: Border(top: BorderSide(color: elem.boxStyle.borderColor, width: 1)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: List.generate(tabs.length, (i) {
+            final t = Map<String, dynamic>.from(tabs[i] as Map);
+            final active = i == 0;
+            final color = active ? accent : textColor.withOpacity(0.5);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(_resolveIconData(t['icon']?.toString() ?? 'home'), size: 19, color: color),
+                const SizedBox(height: 2),
+                Text(
+                  t['label']?.toString() ?? '',
+                  style: TextStyle(color: color, fontSize: 9.5, fontWeight: active ? FontWeight.w800 : FontWeight.w500),
+                ),
+              ],
+            );
+          }),
+        ),
+      );
+    }
+
+    // 7. Standalone Icon Shape
     final iconVal = elem.props['icon'] as String? ?? (elem.iconName.isNotEmpty ? elem.iconName : null);
     if (iconVal != null && iconVal.isNotEmpty) {
       final iconData = _resolveIconData(iconVal);
+      final showBox = elem.props['transparentBg'] != true &&
+          (elem.boxStyle.backgroundColor != Colors.transparent || elem.boxStyle.borderWidth > 0);
       return Container(
         width: elem.width,
         height: elem.height,
         padding: EdgeInsets.all(elem.boxStyle.padding),
-        decoration: elem.boxStyle.backgroundColor != Colors.transparent || elem.boxStyle.borderWidth > 0
-            ? elem.boxStyle.toDecoration()
-            : null,
+        decoration: showBox ? elem.boxStyle.toDecoration() : null,
         child: Center(
           child: Icon(
             iconData,
-            size: elem.textStyle.fontSize > 0 ? elem.textStyle.fontSize : (elem.height * 0.7).clamp(16.0, 120.0),
+            size: elem.textStyle.fontSize > 0 ? elem.textStyle.fontSize : (elem.height * 0.65).clamp(16.0, 120.0),
             color: elem.textStyle.color,
           ),
         ),
