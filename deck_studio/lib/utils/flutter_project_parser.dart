@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/deck_model.dart';
 import 'flutter_live_capture_service.dart';
+import 'version_history_service.dart';
 
 enum FlutterComponentCategory {
   page,        // Full Screens / Pages (Scaffold)
@@ -686,6 +687,10 @@ class FlutterProjectParser {
           'isLiveCaptured': liveCapture != null,
           'category': category.name,
           'sourceFilePath': file.path,
+          'originalBgColorHex': screenBg.value.toRadixString(16).padLeft(8, '0').toUpperCase(),
+          'originalBorderRadius': category == FlutterComponentCategory.bottomSheet
+              ? 28.0
+              : (category == FlutterComponentCategory.modal ? 22.0 : 28.0),
           if (screenshotPath != null) 'screenshotPath': screenshotPath,
           if (frameGradient != null) 'gradientColors': frameGradient,
         },
@@ -733,6 +738,8 @@ class FlutterProjectParser {
               'sourceFilePath': file.path,
               'projectRoot': projectRoot,
               'originalCodeText': textStr,
+              'originalFontSize': fSize,
+              'originalColorHex': colorVal.toRadixString(16).padLeft(8, '0').toUpperCase(),
               'patchBgColor': FlutterProjectContext.colorToHex(screenBg),
             },
           ),
@@ -1362,57 +1369,171 @@ class FlutterProjectParser {
     );
   }
 
-  /// Two-way Sync: Write canvas modifications back into actual Flutter .dart & l10n/.arb source files!
+  /// Two-way Sync: Write canvas modifications (Text, L10n, Colors, FontSize, BorderRadius)
+  /// back into actual Flutter source files, automatically creating a local Version History snapshot first!
   static int saveChangesToFlutterProject(PortfolioProject project) {
     int modifiedFilesCount = 0;
-    final fileModifications = <String, Map<String, String>>{};
+    final textModsByFile = <String, Map<String, String>>{};
+    final colorModsByFile = <String, Map<String, String>>{}; // oldHex8 -> newHex8
+    final fontSizeModsByFile = <String, List<Map<String, dynamic>>>{};
+    final radiusModsByFile = <String, Map<double, double>>{};
     final projectRoots = <String>{};
+    final changeSummaries = <String>[];
 
     for (final slide in project.slides) {
       for (final elem in slide.elements) {
         final filePath = elem.props['sourceFilePath'] as String?;
-        final original = elem.props['originalCodeText'] as String?;
-        final current = (elem.props['title'] ?? elem.props['meta'] ?? elem.name).toString().trim();
+        if (filePath == null || !File(filePath).existsSync()) continue;
+        projectRoots.add(findProjectRoot(File(filePath)));
 
-        if (filePath != null &&
-            original != null &&
-            original.isNotEmpty &&
-            current.isNotEmpty &&
-            original != current) {
-          final cleanCurrent = current.replaceFirst(RegExp(r'^[▶\s]+'), '');
-          fileModifications.putIfAbsent(filePath, () => {})[original] = cleanCurrent;
-          projectRoots.add(findProjectRoot(File(filePath)));
+        // 1. Text modifications
+        final originalText = elem.props['originalCodeText'] as String?;
+        final currentText = (elem.props['title'] ?? elem.props['meta'] ?? elem.name).toString().trim();
+        if (originalText != null &&
+            originalText.isNotEmpty &&
+            currentText.isNotEmpty &&
+            originalText != currentText) {
+          final cleanCurrent = currentText.replaceFirst(RegExp(r'^[▶\s]+'), '');
+          textModsByFile.putIfAbsent(filePath, () => {})[originalText] = cleanCurrent;
+          changeSummaries.add('텍스트 "$originalText" → "$cleanCurrent"');
+        }
+
+        // 2. FontSize modifications
+        final origFontSize = (elem.props['originalFontSize'] as num?)?.toDouble();
+        if (origFontSize != null && (elem.textStyle.fontSize - origFontSize).abs() >= 0.5) {
+          fontSizeModsByFile.putIfAbsent(filePath, () => []).add({
+            'anchor': originalText ?? currentText,
+            'from': origFontSize,
+            'to': elem.textStyle.fontSize,
+          });
+          changeSummaries.add('폰트크기 ${origFontSize.toStringAsFixed(0)} → ${elem.textStyle.fontSize.toStringAsFixed(0)}');
+        }
+
+        // 3. Text color modifications
+        final origColorHex = elem.props['originalColorHex'] as String?;
+        final curColorHex = elem.textStyle.color.value.toRadixString(16).padLeft(8, '0').toUpperCase();
+        if (origColorHex != null && origColorHex != curColorHex) {
+          colorModsByFile.putIfAbsent(filePath, () => {})[origColorHex] = curColorHex;
+          changeSummaries.add('텍스트색 #$origColorHex → #$curColorHex');
+        }
+
+        // 4. Frame / Card Background Color modifications
+        final origBgHex = elem.props['originalBgColorHex'] as String?;
+        final curBgHex = elem.boxStyle.backgroundColor.value.toRadixString(16).padLeft(8, '0').toUpperCase();
+        if (origBgHex != null && origBgHex != curBgHex) {
+          colorModsByFile.putIfAbsent(filePath, () => {})[origBgHex] = curBgHex;
+          changeSummaries.add('배경색 #$origBgHex → #$curBgHex');
+        }
+
+        // 5. BorderRadius modifications
+        final origRadius = (elem.props['originalBorderRadius'] as num?)?.toDouble();
+        if (origRadius != null && (elem.boxStyle.borderRadius - origRadius).abs() >= 0.5) {
+          radiusModsByFile.putIfAbsent(filePath, () => {})[origRadius] = elem.boxStyle.borderRadius;
+          changeSummaries.add('모서리 ${origRadius.toStringAsFixed(0)} → ${elem.boxStyle.borderRadius.toStringAsFixed(0)}');
         }
       }
     }
 
-    // 1. Replace directly in each screen's Dart file, and also collect unmatched changes for L10n files
-    final globalL10nMods = <String, String>{};
+    if (changeSummaries.isEmpty) return 0;
 
-    for (final entry in fileModifications.entries) {
-      final filePath = entry.key;
+    // Collect all candidate files to back up BEFORE writing any change (auto local Version History!)
+    final candidateFiles = <String>{
+      ...textModsByFile.keys,
+      ...colorModsByFile.keys,
+      ...fontSizeModsByFile.keys,
+      ...radiusModsByFile.keys,
+    };
+
+    for (final root in projectRoots) {
+      final libDir = Directory('$root/lib');
+      if (!libDir.existsSync()) continue;
+      for (final entity in libDir.listSync(recursive: true, followLinks: false)) {
+        if (entity is File) {
+          final lp = entity.path.replaceAll(r'\', '/').toLowerCase();
+          if (lp.contains('l10n') ||
+              lp.contains('localization') ||
+              lp.endsWith('.arb') ||
+              lp.contains('app_colors') ||
+              lp.contains('colors.dart')) {
+            candidateFiles.add(entity.path);
+          }
+        }
+      }
+    }
+
+    // Create automatic pre-save local snapshot in `.deck_studio_history/`
+    final primaryRoot = projectRoots.isNotEmpty ? projectRoots.first : null;
+    VersionHistoryService.createSnapshot(
+      project: project,
+      projectRoot: primaryRoot,
+      label: '저장 전 자동 백업',
+      summary: changeSummaries.take(4).join(', '),
+      filesToBackup: candidateFiles.toList(),
+    );
+
+    // Apply modifications to each target Dart file
+    final globalL10nMods = <String, String>{};
+    final globalThemeColorMods = <String, String>{};
+
+    final allTargetFiles = <String>{
+      ...textModsByFile.keys,
+      ...colorModsByFile.keys,
+      ...fontSizeModsByFile.keys,
+      ...radiusModsByFile.keys,
+    };
+
+    for (final filePath in allTargetFiles) {
       final file = File(filePath);
       if (!file.existsSync()) continue;
 
       String code = file.readAsStringSync();
       bool fileChanged = false;
 
-      for (final mod in entry.value.entries) {
-        final fromText = mod.key;
-        final toText = mod.value;
-
-        final targetSingle = "'$fromText'";
-        final targetDouble = '"$fromText"';
-
-        if (code.contains(targetSingle)) {
-          code = code.replaceAll(targetSingle, "'$toText'");
+      // Apply text replacements
+      for (final mod in (textModsByFile[filePath] ?? {}).entries) {
+        final s1 = "'${mod.key}'";
+        final s2 = '"${mod.key}"';
+        if (code.contains(s1)) {
+          code = code.replaceAll(s1, "'${mod.value}'");
           fileChanged = true;
-        } else if (code.contains(targetDouble)) {
-          code = code.replaceAll(targetDouble, '"$toText"');
+        } else if (code.contains(s2)) {
+          code = code.replaceAll(s2, '"${mod.value}"');
           fileChanged = true;
         } else {
-          // Probably defined inside l10n.dart or *.arb
-          globalL10nMods[fromText] = toText;
+          globalL10nMods[mod.key] = mod.value;
+        }
+      }
+
+      // Apply fontSize replacements near anchor text
+      for (final fs in (fontSizeModsByFile[filePath] ?? [])) {
+        final fromStr = (fs['from'] as double).toStringAsFixed(0);
+        final toStr = (fs['to'] as double).toStringAsFixed(1);
+        final fsRegex = RegExp('fontSize\\s*:\\s*$fromStr(?:\\.0)?\\b');
+        if (fsRegex.hasMatch(code)) {
+          code = code.replaceFirst(fsRegex, 'fontSize: $toStr');
+          fileChanged = true;
+        }
+      }
+
+      // Apply color replacements
+      for (final cm in (colorModsByFile[filePath] ?? {}).entries) {
+        final hexPattern = RegExp('0x${cm.key}', caseSensitive: false);
+        if (hexPattern.hasMatch(code)) {
+          code = code.replaceAll(hexPattern, '0x${cm.value}');
+          fileChanged = true;
+        } else {
+          globalThemeColorMods[cm.key] = cm.value;
+        }
+      }
+
+      // Apply borderRadius replacements
+      for (final rm in (radiusModsByFile[filePath] ?? {}).entries) {
+        final fromStr = rm.key.toStringAsFixed(0);
+        final toStr = rm.value.toStringAsFixed(1);
+        final brRegex = RegExp('BorderRadius\\.circular\\(\\s*$fromStr(?:\\.0)?\\s*\\)');
+        if (brRegex.hasMatch(code)) {
+          code = code.replaceFirst(brRegex, 'BorderRadius.circular($toStr)');
+          fileChanged = true;
         }
       }
 
@@ -1422,31 +1543,46 @@ class FlutterProjectParser {
       }
     }
 
-    // 2. Sync remaining text modifications into project's l10n.dart / *.arb files
-    if (globalL10nMods.isNotEmpty) {
+    // Apply unmatched text changes to l10n.dart / *.arb & unmatched colors to app_colors.dart / theme/*.dart
+    if (globalL10nMods.isNotEmpty || globalThemeColorMods.isNotEmpty) {
       for (final root in projectRoots) {
         final libDir = Directory('$root/lib');
         if (!libDir.existsSync()) continue;
         for (final entity in libDir.listSync(recursive: true, followLinks: false)) {
           if (entity is! File) continue;
           final lp = entity.path.replaceAll(r'\', '/').toLowerCase();
-          if (!lp.contains('l10n') && !lp.contains('localization') && !lp.endsWith('.arb') && !lp.contains('strings')) {
-            continue;
-          }
+          final isL10n = lp.contains('l10n') || lp.contains('localization') || lp.endsWith('.arb') || lp.contains('strings');
+          final isTheme = lp.contains('color') || lp.contains('theme');
+          if (!isL10n && !isTheme) continue;
+
           try {
             String code = entity.readAsStringSync();
             bool changed = false;
-            for (final mod in globalL10nMods.entries) {
-              final s1 = "'${mod.key}'";
-              final s2 = '"${mod.key}"';
-              if (code.contains(s1)) {
-                code = code.replaceAll(s1, "'${mod.value}'");
-                changed = true;
-              } else if (code.contains(s2)) {
-                code = code.replaceAll(s2, '"${mod.value}"');
-                changed = true;
+
+            if (isL10n && globalL10nMods.isNotEmpty) {
+              for (final mod in globalL10nMods.entries) {
+                final s1 = "'${mod.key}'";
+                final s2 = '"${mod.key}"';
+                if (code.contains(s1)) {
+                  code = code.replaceAll(s1, "'${mod.value}'");
+                  changed = true;
+                } else if (code.contains(s2)) {
+                  code = code.replaceAll(s2, '"${mod.value}"');
+                  changed = true;
+                }
               }
             }
+
+            if (isTheme && globalThemeColorMods.isNotEmpty) {
+              for (final cm in globalThemeColorMods.entries) {
+                final hexPattern = RegExp('0x${cm.key}', caseSensitive: false);
+                if (hexPattern.hasMatch(code)) {
+                  code = code.replaceAll(hexPattern, '0x${cm.value}');
+                  changed = true;
+                }
+              }
+            }
+
             if (changed) {
               entity.writeAsStringSync(code);
               modifiedFilesCount++;

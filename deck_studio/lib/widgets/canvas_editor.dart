@@ -683,7 +683,12 @@ class _CanvasEditorState extends State<CanvasEditor> {
     // If it's a live-captured interactive overlay text sitting on top of 100% real Flutter render
     if (elem.props['isLiveOverlay'] == true && plainTitle != null) {
       final orig = elem.props['originalCodeText'] as String? ?? plainTitle;
-      final isModified = plainTitle.trim() != orig.trim();
+      final origSize = (elem.props['originalFontSize'] as num?)?.toDouble();
+      final origColorHex = elem.props['originalColorHex'] as String?;
+      final curColorHex = ts.color.value.toRadixString(16).padLeft(8, '0').toUpperCase();
+      final isModified = plainTitle.trim() != orig.trim() ||
+          (origSize != null && (ts.fontSize - origSize).abs() >= 0.5) ||
+          (origColorHex != null && origColorHex != curColorHex);
       if (!isModified) {
         // Transparent hit-testable overlay so the 100% pixel-perfect real screenshot shines through crisply
         return Container(

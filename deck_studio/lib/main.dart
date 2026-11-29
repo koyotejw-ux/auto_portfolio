@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -14,7 +15,9 @@ import 'widgets/figma_assets_panel.dart';
 import 'widgets/icon_drawing_modal.dart';
 import 'widgets/flutter_project_loader_modal.dart';
 import 'widgets/flutter_build_modal.dart';
+import 'widgets/version_history_modal.dart';
 import 'utils/flutter_project_parser.dart';
+import 'utils/flutter_live_capture_service.dart';
 
 void main() {
   runApp(const DeckStudioApp());
@@ -247,6 +250,75 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
         initialProjectPath: _loadedFlutterProjectPath,
       ),
     );
+  }
+
+  void _openVersionHistoryModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => VersionHistoryModal(
+        currentProject: _project,
+        projectRoot: _loadedFlutterProjectPath,
+        onRestored: (restoredProject) {
+          _recordUndoState();
+          setState(() {
+            _project = restoredProject;
+            if (_activeSlideIndex >= _project.slides.length) {
+              _activeSlideIndex = 0;
+            }
+            _selectedElement = null;
+            _selectedElementIds.clear();
+          });
+        },
+      ),
+    );
+  }
+
+  Future<void> _recaptureCurrentSlide() async {
+    String? sourceFilePath;
+    for (final el in _currentSlide.elements) {
+      final fp = el.props['sourceFilePath'] as String?;
+      if (fp != null && File(fp).existsSync()) {
+        sourceFilePath = fp;
+        break;
+      }
+    }
+    if (sourceFilePath == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('현재 슬라이드에 연결된 Flutter 원본 파일이 없습니다.')),
+      );
+      return;
+    }
+
+    final file = File(sourceFilePath);
+    final root = _loadedFlutterProjectPath ?? FlutterProjectParser.findProjectRoot(file);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('🔄 수정된 원본 코드로 실제 Flutter 화면을 다시 렌더링 캡처 중...'),
+        backgroundColor: Color(0xFF0052FF),
+        duration: Duration(seconds: 3),
+      ),
+    );
+
+    await FlutterLiveCaptureService.captureScreens(
+      projectRoot: root,
+      screenFiles: [file],
+    );
+
+    final refreshed = FlutterProjectParser.parseDartFile(file);
+    if (refreshed != null && mounted) {
+      setState(() {
+        _project.slides[_activeSlideIndex] = refreshed.toDeckSlide(_activeSlideIndex + 1);
+        _selectedElement = null;
+        _selectedElementIds.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('✅ 최신 원본 코드 기준으로 실제 화면이 즉시 갱신되었습니다!'),
+          backgroundColor: Color(0xFF10B981),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   void _showProjectSwitchDialog() {
@@ -1645,6 +1717,38 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 ),
               ),
               onPressed: _saveChangesToFlutterFiles,
+            ),
+            const SizedBox(width: 6),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.history_rounded, size: 14, color: Color(0xFF60A5FA)),
+              label: const Text('히스토리', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF172554),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: const BorderSide(color: Color(0xFF3B82F6)),
+                ),
+              ),
+              onPressed: _openVersionHistoryModal,
+            ),
+            const SizedBox(width: 6),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.refresh_rounded, size: 14, color: Color(0xFF38BDF8)),
+              label: const Text('화면 갱신', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1E293B),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: const BorderSide(color: Color(0xFF38BDF8)),
+                ),
+              ),
+              onPressed: _recaptureCurrentSlide,
             ),
             const SizedBox(width: 6),
             ElevatedButton.icon(
