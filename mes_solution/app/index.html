@@ -155,32 +155,46 @@
         .dark .bg-amber-100 { background-color: rgba(249, 115, 22, 0.2) !important; }
         .dark .bg-red-50,
         .dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.2) !important; }
+        /* Cohesive Enterprise Dark Mode surfaces (unified Obsidian Slate tone & manner) */
+        .dark .bg-muted {
+          background-color: rgba(30, 41, 59, 0.58) !important;
+          border: 1px solid rgba(148, 163, 184, 0.12) !important;
+        }
         .dark .bg-gray-50,
-        .dark .bg-slate-50 { background-color: rgba(30, 41, 59, 0.72) !important; }
+        .dark .bg-slate-50 {
+          background-color: rgba(30, 41, 59, 0.58) !important;
+          border: 1px solid rgba(148, 163, 184, 0.12) !important;
+        }
 
-        /* Dark Mode overrides for hardcoded light pastel gradient summary cards (생산/품질/재고 현황 등) */
+        /* Restrained Dark Mode glass gradients for summary cards (생산/품질/재고 현황) */
         .dark .from-blue-50 {
-          background-image: linear-gradient(135deg, rgba(30, 58, 138, 0.42) 0%, rgba(37, 99, 235, 0.22) 100%) !important;
-          border: 1px solid rgba(96, 165, 250, 0.28) !important;
+          background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, rgba(30, 58, 138, 0.08) 100%) !important;
+          border: 1px solid rgba(96, 165, 250, 0.22) !important;
         }
         .dark .from-green-50 {
-          background-image: linear-gradient(135deg, rgba(6, 78, 59, 0.46) 0%, rgba(16, 185, 129, 0.22) 100%) !important;
-          border: 1px solid rgba(52, 211, 153, 0.28) !important;
+          background-image: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 78, 59, 0.08) 100%) !important;
+          border: 1px solid rgba(52, 211, 153, 0.22) !important;
         }
         .dark .from-orange-50,
         .dark .from-amber-50 {
-          background-image: linear-gradient(135deg, rgba(124, 45, 18, 0.46) 0%, rgba(234, 88, 12, 0.22) 100%) !important;
-          border: 1px solid rgba(251, 146, 60, 0.3) !important;
+          background-image: linear-gradient(135deg, rgba(249, 115, 22, 0.16) 0%, rgba(124, 45, 18, 0.08) 100%) !important;
+          border: 1px solid rgba(251, 146, 60, 0.24) !important;
         }
         .dark .from-purple-50,
         .dark .from-indigo-50 {
-          background-image: linear-gradient(135deg, rgba(88, 28, 135, 0.42) 0%, rgba(124, 58, 237, 0.22) 100%) !important;
-          border: 1px solid rgba(192, 132, 252, 0.28) !important;
+          background-image: linear-gradient(135deg, rgba(124, 58, 237, 0.14) 0%, rgba(88, 28, 135, 0.06) 100%) !important;
+          border: 1px solid rgba(192, 132, 252, 0.2) !important;
         }
         .dark .from-red-50,
         .dark .from-pink-50 {
-          background-image: linear-gradient(135deg, rgba(127, 29, 29, 0.42) 0%, rgba(220, 38, 38, 0.22) 100%) !important;
-          border: 1px solid rgba(248, 113, 113, 0.28) !important;
+          background-image: linear-gradient(135deg, rgba(239, 68, 68, 0.16) 0%, rgba(127, 29, 29, 0.08) 100%) !important;
+          border: 1px solid rgba(248, 113, 113, 0.22) !important;
+        }
+        /* Keep '모든 프로세스 현황' CardHeader ultra-subtle & borderless to match Obsidian Slate cards */
+        .dark [data-slot="card-header"].from-purple-50 {
+          background-image: linear-gradient(90deg, rgba(99, 102, 241, 0.09) 0%, rgba(59, 130, 246, 0.05) 55%, rgba(16, 185, 129, 0.04) 100%) !important;
+          border: none !important;
+          border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
         }
         /* Ensure gradient headings (e.g. 모든 프로세스 현황) stay luminous in Dark Mode */
         .dark .bg-clip-text.from-purple-600 {
