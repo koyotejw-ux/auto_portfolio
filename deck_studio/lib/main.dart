@@ -17,8 +17,11 @@ import 'widgets/flutter_project_loader_modal.dart';
 import 'widgets/flutter_build_modal.dart';
 import 'widgets/version_history_modal.dart';
 import 'widgets/ai_agent_panel.dart';
+import 'widgets/figma_import_modal.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
+import 'utils/auto_recovery_service.dart';
+import 'utils/design_system_sync_service.dart';
 
 void main() {
   runApp(const DeckStudioApp());
@@ -94,8 +97,31 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Default load Smart DCA (물타기 계산기) 12-slide full portfolio deck
-    _project = MultagiProjectTemplate.createSmartDcaProject();
+    // Power-loss / Crash Auto-Recovery: restore latest local editing session automatically if present!
+    final recovered = AutoRecoveryService.loadLatestSession();
+    if (recovered != null) {
+      _project = recovered.project;
+      _activeSlideIndex = recovered.activeSlideIndex;
+      _loadedFlutterProjectPath = recovered.loadedFlutterProjectPath;
+      if (recovered.tokens != null) {
+        DesignSystemSyncService.activeTokens = recovered.tokens!;
+      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final t = recovered.savedAt;
+        final timeStr = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('⚡ 이전 편집 세션이 자동 복구되었습니다! (마지막 자동저장: $timeStr)'),
+            backgroundColor: const Color(0xFF0052FF),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      });
+    } else {
+      // Default load Smart DCA (물타기 계산기) 12-slide full portfolio deck
+      _project = MultagiProjectTemplate.createSmartDcaProject();
+    }
   }
 
   DeckSlide get _currentSlide => _project.slides[_activeSlideIndex];
@@ -108,6 +134,12 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
         _undoStack.removeAt(0);
       }
       _redoStack.clear();
+      // Continuously persist active session locally for crash/power-loss resilience
+      AutoRecoveryService.scheduleAutoSave(
+        project: _project,
+        activeSlideIndex: _activeSlideIndex,
+        loadedFlutterProjectPath: _loadedFlutterProjectPath,
+      );
     } catch (_) {}
   }
 
@@ -235,6 +267,35 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
             SnackBar(
               content: Text('Flutter 프로젝트 [${loadedProject.title}] 실제 UI를 캔버스에 불러왔습니다! (${loadedProject.slides.length}개 화면)'),
               backgroundColor: const Color(0xFF10B981),
+              duration: const Duration(seconds: 3),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openFigmaImportModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => FigmaImportModal(
+        onImported: (figmaProject) {
+          _recordUndoState();
+          setState(() {
+            _project = figmaProject;
+            _activeSlideIndex = 0;
+            _selectedElement = null;
+            _selectedElementIds.clear();
+          });
+          AutoRecoveryService.saveNow(
+            project: _project,
+            activeSlideIndex: _activeSlideIndex,
+            loadedFlutterProjectPath: _loadedFlutterProjectPath,
+          );
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('🎨 [${figmaProject.title}] Figma 레이어를 성공적으로 가져왔습니다! (${figmaProject.slides.length}개 프레임)'),
+              backgroundColor: const Color(0xFFA259FF),
               duration: const Duration(seconds: 3),
             ),
           );
@@ -1955,6 +2016,22 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 ),
               ),
               onPressed: _openFlutterProjectLoader,
+            ),
+            const SizedBox(width: 6),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.design_services_rounded, size: 14, color: Color(0xFFC084FC)),
+              label: const Text('Figma URL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2E1065),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: const BorderSide(color: Color(0xFFA259FF)),
+                ),
+              ),
+              onPressed: _openFigmaImportModal,
             ),
             const SizedBox(width: 6),
             ElevatedButton.icon(
