@@ -1,16 +1,17 @@
 
   <!DOCTYPE html>
-  <html lang="ko" class="dark">
+  <html lang="ko">
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       <title>MES Solution Website Structure 251030</title>
       <script>
         try {
-          if (!localStorage.getItem('designTheme')) {
-            localStorage.setItem('designTheme', 'dark');
-          }
-          if (localStorage.getItem('designTheme') === 'dark') {
+          var params = new URLSearchParams(window.location.search);
+          var view = params.get('view') || 'landing';
+          var useDark = (view === 'dashboard' || view === 'leads');
+          localStorage.setItem('designTheme', useDark ? 'dark' : 'light');
+          if (useDark) {
             document.documentElement.classList.add('dark');
           } else {
             document.documentElement.classList.remove('dark');
@@ -96,10 +97,45 @@
         .dark header select {
           background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
         }
+        /* 4. Dark Mode icon brightness, saturation & contrast polish */
+        .dark header svg {
+          color: #e2e8f0 !important;
+        }
+        .dark header input[placeholder*="검색"] ~ svg,
+        .dark header .relative > svg {
+          color: #94a3b8 !important;
+        }
+        .dark aside svg,
+        .dark nav svg {
+          color: #93c5fd !important;
+          opacity: 0.95;
+        }
+        .dark .text-green-600 { color: #34d399 !important; }
+        .dark .text-blue-600 { color: #60a5fa !important; }
+        .dark .text-purple-600 { color: #c084fc !important; }
+        .dark .text-amber-600,
+        .dark .text-orange-600 { color: #fbbf24 !important; }
+        .dark .text-red-600 { color: #f87171 !important; }
+        .dark .bg-green-100 { background-color: rgba(16, 185, 129, 0.22) !important; }
+        .dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.22) !important; }
+        .dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.22) !important; }
+        .dark .bg-orange-100,
+        .dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.22) !important; }
+        .dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.22) !important; }
+        /* Strategically dim locked sidebar menus to signal curated demo scope */
+        aside button[data-demo-locked="true"],
+        nav button[data-demo-locked="true"] {
+          opacity: 0.58;
+          transition: opacity 0.2s ease;
+        }
+        aside button[data-demo-locked="true"]:hover,
+        nav button[data-demo-locked="true"]:hover {
+          opacity: 0.85;
+        }
       </style>
     </head>
 
-    <body class="dark">
+    <body>
       <div id="root"></div>
       <script>
         (function () {
@@ -128,6 +164,19 @@
               window.alert(MSG);
             }
           }, true);
+          function markLockedMenus() {
+            var btns = document.querySelectorAll('aside button, nav button');
+            for (var i = 0; i < btns.length; i++) {
+              var txt = (btns[i].textContent || '').replace(/\s+/g, ' ').trim();
+              if (txt && txt.indexOf('대시보드') === -1) {
+                btns[i].setAttribute('data-demo-locked', 'true');
+                btns[i].setAttribute('title', '포트폴리오 데모 버전에서는 접근이 제한된 메뉴입니다.');
+              }
+            }
+          }
+          var obs = new MutationObserver(markLockedMenus);
+          obs.observe(document.documentElement, { childList: true, subtree: true });
+          window.addEventListener('load', markLockedMenus);
         })();
       </script>
     </body>

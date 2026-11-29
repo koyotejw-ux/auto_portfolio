@@ -352,11 +352,17 @@
       pendingMode = mode;
       setActiveBtn(mode);
 
+      // Landing & Demo Request are light-only pages; Dashboard & Leads default to Dark Mode
+      const supportsDark = (mode === 'dashboard' || mode === 'leads');
+      isDark = supportsDark;
+      updateThemeButtonUI(supportsDark);
+
       // If already on landing page, navigate immediately without full reload
       try {
         const doc = frame.contentDocument || frame.contentWindow.document;
         const isLanding = Boolean(findButtonByText(doc, '대시보드로 이동'));
         if (isLanding && mode !== 'landing') {
+          applyThemeToIframe();
           applyModeInIframe(mode);
           return;
         }
@@ -370,7 +376,19 @@
       loadScreen(pendingMode);
     }
 
-    let isDark = true;
+    let isDark = false;
+    function updateThemeButtonUI(supportsDark) {
+      const btn = document.getElementById('btn-theme-toggle');
+      const themeText = document.getElementById('theme-btn-text');
+      if (btn) {
+        btn.style.display = supportsDark ? 'inline-flex' : 'none';
+      }
+      if (themeText) {
+        themeText.textContent = isDark ? '라이트모드' : '다크모드';
+      }
+    }
+    updateThemeButtonUI(false);
+
     function applyThemeToIframe() {
       try {
         const frameWin = frame.contentWindow;
@@ -392,10 +410,7 @@
 
     function toggleTheme() {
       isDark = !isDark;
-      const themeText = document.getElementById('theme-btn-text');
-      if (themeText) {
-        themeText.textContent = isDark ? '라이트모드' : '다크모드';
-      }
+      updateThemeButtonUI(true);
       applyThemeToIframe();
     }
 
