@@ -203,7 +203,7 @@
       width: 100%;
       height: calc(100% - 52px);
       position: relative;
-      background: #ffffff;
+      background: #0f172a;
     }
     iframe {
       width: 100%;
@@ -241,7 +241,7 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
         </svg>
-        <span id="theme-btn-text">다크모드</span>
+        <span id="theme-btn-text">라이트모드</span>
       </button>
       <a href="MES_Solution_Portfolio.pdf" download="CodeBridgeX_MES_Solution_Portfolio.pdf" class="btn-tool">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -370,15 +370,14 @@
       loadScreen(pendingMode);
     }
 
-    let isDark = false;
-    function toggleTheme() {
-      isDark = !isDark;
-      const themeText = document.getElementById('theme-btn-text');
-      if (themeText) {
-        themeText.textContent = isDark ? '라이트모드' : '다크모드';
-      }
+    let isDark = true;
+    function applyThemeToIframe() {
       try {
-        const frameDoc = frame.contentDocument || frame.contentWindow.document;
+        const frameWin = frame.contentWindow;
+        const frameDoc = frame.contentDocument || frameWin.document;
+        if (frameWin && frameWin.localStorage) {
+          frameWin.localStorage.setItem('designTheme', isDark ? 'dark' : 'light');
+        }
         if (isDark) {
           frameDoc.documentElement.classList.add('dark');
           frameDoc.body.classList.add('dark');
@@ -391,14 +390,17 @@
       }
     }
 
-    frame.addEventListener('load', () => {
-      if (isDark) {
-        try {
-          const frameDoc = frame.contentDocument || frame.contentWindow.document;
-          frameDoc.documentElement.classList.add('dark');
-          frameDoc.body.classList.add('dark');
-        } catch (e) {}
+    function toggleTheme() {
+      isDark = !isDark;
+      const themeText = document.getElementById('theme-btn-text');
+      if (themeText) {
+        themeText.textContent = isDark ? '라이트모드' : '다크모드';
       }
+      applyThemeToIframe();
+    }
+
+    frame.addEventListener('load', () => {
+      applyThemeToIframe();
       if (pendingMode && pendingMode !== 'landing') {
         applyModeInIframe(pendingMode, 0);
       }

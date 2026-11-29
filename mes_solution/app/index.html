@@ -1,10 +1,22 @@
 
   <!DOCTYPE html>
-  <html lang="en">
+  <html lang="ko" class="dark">
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       <title>MES Solution Website Structure 251030</title>
+      <script>
+        try {
+          if (!localStorage.getItem('designTheme')) {
+            localStorage.setItem('designTheme', 'dark');
+          }
+          if (localStorage.getItem('designTheme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      </script>
       <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
       <script type="module" crossorigin src="./assets/index-BAHDSFq9.js"></script>
       <link rel="stylesheet" crossorigin href="./assets/index-BHcW5vWY.css">
