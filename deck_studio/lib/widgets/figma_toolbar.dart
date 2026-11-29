@@ -46,6 +46,7 @@ class FigmaToolbar extends StatelessWidget {
   final VoidCallback onZoomFit;
   final VoidCallback? onOpenAiAgent;
   final VoidCallback? onOpenPlayConsole;
+  final VoidCallback? onOpenFigJam;
 
   const FigmaToolbar({
     super.key,
@@ -83,6 +84,7 @@ class FigmaToolbar extends StatelessWidget {
     required this.onZoomFit,
     this.onOpenAiAgent,
     this.onOpenPlayConsole,
+    this.onOpenFigJam,
   });
 
   static const Color _surface = Color(0xFF2C2C2C);
@@ -206,13 +208,23 @@ class FigmaToolbar extends StatelessWidget {
 
           _buildDivider(),
 
-          // Figma UI3 Actions / Variables / AI Pill
+          // Figma UI3 Actions / Variables / FigJam / AI Pill
           _buildActionChip(
             icon: Icons.tune_rounded,
             label: 'Variables',
             tooltip: 'Local Variables & Design System',
             onPressed: onOpenDesignSystem,
           ),
+          if (onOpenFigJam != null) ...[
+            const SizedBox(width: 4),
+            _buildActionChip(
+              icon: Icons.account_tree_rounded,
+              label: 'FigJam',
+              tooltip: 'FigJam Flowchart / IA / Charts',
+              accentColor: const Color(0xFF10B981),
+              onPressed: onOpenFigJam!,
+            ),
+          ],
           if (onOpenAiAgent != null) ...[
             const SizedBox(width: 4),
             _buildActionChip(

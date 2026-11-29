@@ -21,6 +21,7 @@ import 'widgets/figma_import_modal.dart';
 import 'widgets/figma_shortcuts_modal.dart';
 import 'widgets/store_mockup_screenshot_modal.dart';
 import 'widgets/google_play_console_studio_modal.dart';
+import 'widgets/figjam_studio_modal.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
@@ -270,9 +271,14 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Flutter 프로젝트 [${loadedProject.title}] 실제 UI를 캔버스에 불러왔습니다! (${loadedProject.slides.length}개 화면)'),
+              content: Text('Flutter 프로젝트 [${loadedProject.title}] 불러오기 완료! (${loadedProject.slides.length}개 화면) — UX Flowchart/IA 자동 분석 준비됨'),
               backgroundColor: const Color(0xFF10B981),
-              duration: const Duration(seconds: 3),
+              duration: const Duration(seconds: 6),
+              action: SnackBarAction(
+                label: 'IA / Flowchart 열기',
+                textColor: Colors.white,
+                onPressed: () => _openFigJamStudioModal(initialMode: 'flowchart'),
+              ),
             ),
           );
         },
@@ -325,6 +331,30 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
       builder: (ctx) => GooglePlayConsoleStudioModal(
         activeSlide: _currentSlide,
         projectRoot: _loadedFlutterProjectPath,
+      ),
+    );
+  }
+
+  void _openFigJamStudioModal({String initialMode = 'flowchart'}) {
+    showDialog(
+      context: context,
+      builder: (ctx) => FigJamStudioModal(
+        projectRoot: _loadedFlutterProjectPath,
+        initialMode: initialMode,
+        onInsertToCanvas: (diagramElem) {
+          _recordUndoState();
+          setState(() {
+            _currentSlide.elements.add(diagramElem);
+            _selectedElement = diagramElem;
+            _selectedElementIds = {diagramElem.id};
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('FigJam 다이어그램 [${diagramElem.name}]을 현재 슬라이드에 삽입했습니다!'),
+              backgroundColor: const Color(0xFF0C8CE9),
+            ),
+          );
+        },
       ),
     );
   }
@@ -1994,6 +2024,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   onAddFrame: _addNewSlide,
                   onOpenComponentLibrary: _openElementLibrary,
                   onOpenDesignSystem: _openDesignSystemModal,
+                  onOpenFigJam: () => _openFigJamStudioModal(initialMode: 'flowchart'),
                   onOpenAiAgent: () {
                     setState(() {
                       _showUiPanels = true;
@@ -2161,6 +2192,15 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 case 'variables':
                   _openDesignSystemModal();
                   break;
+                case 'figjam_flow':
+                  _openFigJamStudioModal(initialMode: 'flowchart');
+                  break;
+                case 'figjam_ia':
+                  _openFigJamStudioModal(initialMode: 'ia');
+                  break;
+                case 'figjam_chart':
+                  _openFigJamStudioModal(initialMode: 'chart');
+                  break;
                 case 'components':
                   _openElementLibrary();
                   break;
@@ -2188,6 +2228,10 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               _figmaMenuItem('history', Icons.history_rounded, '버전 히스토리 / 복원', ''),
               _figmaMenuItem('refresh', Icons.refresh_rounded, '실제 화면 다시 캡처', ''),
               _figmaMenuItem('switch_project', Icons.swap_horiz_rounded, '프로젝트 전환', ''),
+              const PopupMenuDivider(height: 8),
+              _figmaMenuItem('figjam_flow', Icons.alt_route_rounded, 'FigJam: UX/UI Flowchart 자동 분석', ''),
+              _figmaMenuItem('figjam_ia', Icons.account_tree_outlined, 'FigJam: IA (정보구조도) 트리', ''),
+              _figmaMenuItem('figjam_chart', Icons.bar_chart_rounded, 'FigJam: 차트 & 그래프 보드', ''),
               const PopupMenuDivider(height: 8),
               _figmaMenuItem('variables', Icons.tune_rounded, 'Local Variables (디자인 시스템)', ''),
               _figmaMenuItem('components', Icons.grid_view_rounded, '컴포넌트 라이브러리', 'Shift+I'),
