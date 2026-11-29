@@ -679,6 +679,41 @@ class _CanvasEditorState extends State<CanvasEditor> {
             ? CrossAxisAlignment.end
             : CrossAxisAlignment.start);
 
+    // If it's a live-captured interactive overlay text sitting on top of 100% real Flutter render
+    if (elem.props['isLiveOverlay'] == true && plainTitle != null) {
+      final orig = elem.props['originalCodeText'] as String? ?? plainTitle;
+      final isModified = plainTitle.trim() != orig.trim();
+      if (!isModified) {
+        // Transparent hit-testable overlay so the 100% pixel-perfect real screenshot shines through crisply
+        return Container(
+          color: Colors.transparent,
+          width: elem.width,
+          height: elem.height,
+        );
+      }
+      // User modified this text -> live patch over the screenshot with updated text!
+      final patchBg = _parseHexColor(elem.props['patchBgColor'] as String?, const Color(0xFF0F141C));
+      return Container(
+        width: elem.width,
+        height: elem.height,
+        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+        decoration: BoxDecoration(
+          color: patchBg.withOpacity(0.95),
+          borderRadius: BorderRadius.circular(4),
+          border: Border.all(color: const Color(0xFF10B981).withOpacity(0.7), width: 1),
+        ),
+        child: Align(
+          alignment: ts.flutterAlignment,
+          child: Text(
+            plainTitle,
+            textAlign: align,
+            style: ts.toTextStyle(),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      );
+    }
+
     // If it's a decomposed title component or pure single text element
     if (plainTitle != null && category == null && titleBlack.isEmpty && titleBlue.isEmpty) {
       return Align(
@@ -1754,13 +1789,14 @@ class _CanvasEditorState extends State<CanvasEditor> {
             children: [
               if (screenshotPath != null && File(screenshotPath).existsSync())
                 Positioned.fill(
-                  child: Opacity(
-                    opacity: 0.92,
-                    child: Image.file(File(screenshotPath), fit: BoxFit.cover),
+                  child: Image.file(
+                    File(screenshotPath),
+                    fit: BoxFit.fill,
+                    filterQuality: FilterQuality.high,
                   ),
                 ),
-              // Subtle Dynamic Island pill for mobile pages
-              if (category == 'page')
+              // Subtle Dynamic Island pill for synthetic mobile pages only (do not obscure live-captured app bar)
+              if (category == 'page' && elem.props['isLiveCaptured'] != true)
                 Positioned(
                   top: 10,
                   left: (elem.width - 96) / 2,

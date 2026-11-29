@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/deck_model.dart';
+import 'flutter_live_capture_service.dart';
 
 enum FlutterComponentCategory {
   page,        // Full Screens / Pages (Scaffold)
@@ -634,20 +635,23 @@ class FlutterProjectParser {
       curY = frameY + 24.0;
     }
 
-    // Optional real screenshot lookup
-    String? screenshotPath;
-    final cleanScreenLower =
-        fileName.toLowerCase().replaceAll('_screen.dart', '').replaceAll('.dart', '');
-    final screenSpecificCandidates = [
-      '$projectRoot/screenshot_mobile_$cleanScreenLower.png',
-      '$projectRoot/screenshot_$cleanScreenLower.png',
-      if (cleanScreenLower.contains('verse')) '$projectRoot/screenshot_mobile_verse.png',
-      if (cleanScreenLower.contains('settings')) '$projectRoot/screenshot_mobile_settings.png',
-    ];
-    for (final c in screenSpecificCandidates) {
-      if (File(c).existsSync()) {
-        screenshotPath = c;
-        break;
+    // Optional real screenshot lookup: prioritize LiveCapturedScreen (100% real Flutter engine render!)
+    final liveCapture = FlutterLiveCaptureService.loadCachedCapture(projectRoot, screenName);
+    String? screenshotPath = liveCapture?.imagePath;
+    if (screenshotPath == null) {
+      final cleanScreenLower =
+          fileName.toLowerCase().replaceAll('_screen.dart', '').replaceAll('.dart', '');
+      final screenSpecificCandidates = [
+        '$projectRoot/screenshot_mobile_$cleanScreenLower.png',
+        '$projectRoot/screenshot_$cleanScreenLower.png',
+        if (cleanScreenLower.contains('verse')) '$projectRoot/screenshot_mobile_verse.png',
+        if (cleanScreenLower.contains('settings')) '$projectRoot/screenshot_mobile_settings.png',
+      ];
+      for (final c in screenSpecificCandidates) {
+        if (File(c).existsSync()) {
+          screenshotPath = c;
+          break;
+        }
       }
     }
 
@@ -657,14 +661,18 @@ class FlutterProjectParser {
       DeckElement(
         id: 'frame_${now}_0',
         type: ElementType.shape,
-        name: '[$screenName] ${category.name.toUpperCase()} 프레임',
+        name: liveCapture != null
+            ? '[$screenName] 실제 앱 렌더링 프레임 (100% Live)'
+            : '[$screenName] ${category.name.toUpperCase()} 프레임',
         x: frameX,
         y: frameY,
         width: frameWidth,
         height: frameHeight,
         boxStyle: DeckBoxStyle(
           backgroundColor: screenBg,
-          borderColor: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+          borderColor: liveCapture != null
+              ? const Color(0xFF10B981)
+              : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
           borderWidth: 2.0,
           borderRadius: category == FlutterComponentCategory.bottomSheet
               ? 32.0
@@ -675,15 +683,100 @@ class FlutterProjectParser {
         props: {
           'title': '',
           'isFlutterFrame': true,
+          'isLiveCaptured': liveCapture != null,
           'category': category.name,
           'sourceFilePath': file.path,
-          if (screenshotPath != null && category == FlutterComponentCategory.page)
-            'screenshotPath': screenshotPath,
+          if (screenshotPath != null) 'screenshotPath': screenshotPath,
           if (frameGradient != null) 'gradientColors': frameGradient,
         },
         isComponent: true,
       ),
     );
+
+    // If 100% Live Capture succeeded, mount exact RenderBox interactive editable overlays on top!
+    if (liveCapture != null) {
+      for (int i = 0; i < liveCapture.widgets.length && i < 60; i++) {
+        final w = liveCapture.widgets[i];
+        final textStr = (w['text'] ?? '').toString();
+        if (textStr.isEmpty) continue;
+        final wx = (w['x'] as num?)?.toDouble() ?? 0.0;
+        final wy = (w['y'] as num?)?.toDouble() ?? 0.0;
+        final ww = ((w['width'] as num?)?.toDouble() ?? 80.0).clamp(24.0, frameWidth - 8);
+        final wh = ((w['height'] as num?)?.toDouble() ?? 24.0).clamp(18.0, 200.0);
+        final fSize = (w['fontSize'] as num?)?.toDouble() ?? 14.0;
+        final colorVal = (w['color'] as num?)?.toInt() ?? 0xFFFFFFFF;
+        final fwIdx = ((w['fontWeight'] as num?)?.toInt() ?? 4).clamp(0, FontWeight.values.length - 1);
+
+        elements.add(
+          DeckElement(
+            id: 'live_text_${now}_$i',
+            type: ElementType.text,
+            name: '실제 UI 텍스트: $textStr',
+            x: frameX + wx,
+            y: frameY + wy,
+            width: ww + 6,
+            height: wh + 4,
+            boxStyle: DeckBoxStyle(
+              backgroundColor: Colors.transparent,
+              borderWidth: 0,
+              borderRadius: 4,
+              padding: 0,
+            ),
+            textStyle: DeckTextStyle(
+              fontSize: fSize,
+              fontWeight: FontWeight.values[fwIdx],
+              color: Color(colorVal),
+            ),
+            props: {
+              'isLiveOverlay': true,
+              'title': textStr,
+              'sourceFilePath': file.path,
+              'projectRoot': projectRoot,
+              'originalCodeText': textStr,
+              'patchBgColor': FlutterProjectContext.colorToHex(screenBg),
+            },
+          ),
+        );
+      }
+
+      // Add Right-side Dark Source Code Inspector
+      elements.add(
+        DeckElement(
+          id: 'source_spec_${now}_${elements.length}',
+          type: ElementType.designTokens,
+          name: 'Flutter 원본 소스 ($fileName)',
+          x: 580,
+          y: 40,
+          width: 1200,
+          height: 844,
+          boxStyle: DeckBoxStyle(
+            backgroundColor: const Color(0xFF1E1E1E),
+            borderColor: const Color(0xFF2C2C2C),
+            borderWidth: 1.5,
+            borderRadius: 20.0,
+            padding: 24.0,
+            hasShadow: true,
+          ),
+          props: {
+            'title': '[LIVE 100%] Flutter 소스 동기화: $fileName',
+            'sourceFile': file.path,
+            'lineCount': content.split('\n').length.toString(),
+            'codePreview': content.length > 2500
+                ? '${content.substring(0, 2500)}\n\n// ... (이하 생략)'
+                : content,
+          },
+        ),
+      );
+
+      return ParsedFlutterScreen(
+        filePath: file.path,
+        fileName: fileName,
+        screenName: screenName,
+        category: category,
+        elements: elements,
+        backgroundColor: const Color(0xFF141414),
+      );
+    }
 
     // BottomSheet Drag Handle
     if (category == FlutterComponentCategory.bottomSheet) {
@@ -1269,10 +1362,11 @@ class FlutterProjectParser {
     );
   }
 
-  /// Two-way Sync: Write canvas modifications back into actual Flutter .dart source files!
+  /// Two-way Sync: Write canvas modifications back into actual Flutter .dart & l10n/.arb source files!
   static int saveChangesToFlutterProject(PortfolioProject project) {
     int modifiedFilesCount = 0;
     final fileModifications = <String, Map<String, String>>{};
+    final projectRoots = <String>{};
 
     for (final slide in project.slides) {
       for (final elem in slide.elements) {
@@ -1287,9 +1381,13 @@ class FlutterProjectParser {
             original != current) {
           final cleanCurrent = current.replaceFirst(RegExp(r'^[▶\s]+'), '');
           fileModifications.putIfAbsent(filePath, () => {})[original] = cleanCurrent;
+          projectRoots.add(findProjectRoot(File(filePath)));
         }
       }
     }
+
+    // 1. Replace directly in each screen's Dart file, and also collect unmatched changes for L10n files
+    final globalL10nMods = <String, String>{};
 
     for (final entry in fileModifications.entries) {
       final filePath = entry.key;
@@ -1312,12 +1410,49 @@ class FlutterProjectParser {
         } else if (code.contains(targetDouble)) {
           code = code.replaceAll(targetDouble, '"$toText"');
           fileChanged = true;
+        } else {
+          // Probably defined inside l10n.dart or *.arb
+          globalL10nMods[fromText] = toText;
         }
       }
 
       if (fileChanged) {
         file.writeAsStringSync(code);
         modifiedFilesCount++;
+      }
+    }
+
+    // 2. Sync remaining text modifications into project's l10n.dart / *.arb files
+    if (globalL10nMods.isNotEmpty) {
+      for (final root in projectRoots) {
+        final libDir = Directory('$root/lib');
+        if (!libDir.existsSync()) continue;
+        for (final entity in libDir.listSync(recursive: true, followLinks: false)) {
+          if (entity is! File) continue;
+          final lp = entity.path.replaceAll(r'\', '/').toLowerCase();
+          if (!lp.contains('l10n') && !lp.contains('localization') && !lp.endsWith('.arb') && !lp.contains('strings')) {
+            continue;
+          }
+          try {
+            String code = entity.readAsStringSync();
+            bool changed = false;
+            for (final mod in globalL10nMods.entries) {
+              final s1 = "'${mod.key}'";
+              final s2 = '"${mod.key}"';
+              if (code.contains(s1)) {
+                code = code.replaceAll(s1, "'${mod.value}'");
+                changed = true;
+              } else if (code.contains(s2)) {
+                code = code.replaceAll(s2, '"${mod.value}"');
+                changed = true;
+              }
+            }
+            if (changed) {
+              entity.writeAsStringSync(code);
+              modifiedFilesCount++;
+            }
+          } catch (_) {}
+        }
       }
     }
 

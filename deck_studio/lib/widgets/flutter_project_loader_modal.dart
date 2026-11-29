@@ -2,12 +2,18 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../models/deck_model.dart';
+import '../utils/flutter_live_capture_service.dart';
 import '../utils/flutter_project_parser.dart';
 
 class FlutterProjectLoaderModal extends StatefulWidget {
   final ValueChanged<PortfolioProject> onProjectLoaded;
+  final ValueChanged<String>? onProjectPathSelected;
 
-  const FlutterProjectLoaderModal({super.key, required this.onProjectLoaded});
+  const FlutterProjectLoaderModal({
+    super.key,
+    required this.onProjectLoaded,
+    this.onProjectPathSelected,
+  });
 
   @override
   State<FlutterProjectLoaderModal> createState() => _FlutterProjectLoaderModalState();
@@ -16,6 +22,7 @@ class FlutterProjectLoaderModal extends StatefulWidget {
 class _FlutterProjectLoaderModalState extends State<FlutterProjectLoaderModal> {
   String? _selectedDirectory;
   bool _isLoading = false;
+  bool _enableLiveCapture = true;
   List<ParsedFlutterScreen> _parsedScreens = [];
   Set<String> _selectedFiles = {};
   FlutterComponentCategory? _filterCategory; // null = all
@@ -91,19 +98,46 @@ class _FlutterProjectLoaderModalState extends State<FlutterProjectLoaderModal> {
     }
   }
 
-  void _convertAndImport() {
+  Future<void> _convertAndImport() async {
     if (_selectedFiles.isEmpty) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _statusMessage = _enableLiveCapture
+          ? '🚀 실제 Flutter 앱 렌더링 엔진 실행 중... (화면당 실제 픽셀 + 위젯 좌표 추출)'
+          : 'UI 구조를 캔버스로 변환 중...';
+    });
 
     final selectedScreens = _parsedScreens.where((s) => _selectedFiles.contains(s.filePath)).toList();
-    final slides = <DeckSlide>[];
 
-    for (int i = 0; i < selectedScreens.length; i++) {
-      final s = selectedScreens[i];
-      slides.add(s.toDeckSlide(i + 1));
+    // 1. If Live Capture is enabled, run actual Flutter engine to capture 100% real screenshots & RenderBox bounds
+    if (_enableLiveCapture && _selectedDirectory != null) {
+      try {
+        await FlutterLiveCaptureService.captureScreens(
+          projectRoot: _selectedDirectory!,
+          screenFiles: selectedScreens.map((s) => File(s.filePath)).toList(),
+          onLog: (log) {
+            if (mounted) {
+              setState(() => _statusMessage = log);
+            }
+          },
+        );
+      } catch (e) {
+        if (mounted) {
+          setState(() => _statusMessage = '⚠️ 일부 라이브 캡처 실패(정적 구조로 폴백): $e');
+        }
+      }
     }
 
+    // 2. Re-parse selected files so newly captured 100% live PNG + RenderBox overlays are attached
+    final slides = <DeckSlide>[];
+    for (int i = 0; i < selectedScreens.length; i++) {
+      final s = selectedScreens[i];
+      final refreshed = FlutterProjectParser.parseDartFile(File(s.filePath)) ?? s;
+      slides.add(refreshed.toDeckSlide(i + 1));
+    }
+
+    if (!mounted) return;
     if (slides.isEmpty) {
       setState(() {
         _isLoading = false;
@@ -118,10 +152,13 @@ class _FlutterProjectLoaderModalState extends State<FlutterProjectLoaderModal> {
 
     final project = PortfolioProject(
       title: 'Flutter UI: $projName',
-      author: 'Flutter Two-Way Sync Engine',
+      author: 'Flutter Live Render & Two-Way Sync Engine',
       slides: slides,
     );
 
+    if (_selectedDirectory != null) {
+      widget.onProjectPathSelected?.call(_selectedDirectory!);
+    }
     widget.onProjectLoaded(project);
     Navigator.pop(context);
   }
@@ -423,6 +460,37 @@ class _FlutterProjectLoaderModalState extends State<FlutterProjectLoaderModal> {
             ),
             const SizedBox(height: 16),
 
+            // Live Render Toggle Option
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: _enableLiveCapture ? const Color(0xFF064E3B).withOpacity(0.35) : const Color(0xFF1F2229),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: _enableLiveCapture ? const Color(0xFF10B981) : const Color(0xFF334155),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Checkbox(
+                    value: _enableLiveCapture,
+                    activeColor: const Color(0xFF10B981),
+                    visualDensity: VisualDensity.compact,
+                    onChanged: _isLoading ? null : (v) => setState(() => _enableLiveCapture = v ?? true),
+                  ),
+                  const Icon(Icons.auto_awesome_rounded, color: Color(0xFF10B981), size: 15),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      '실제 Flutter 앱 엔진 실행 → 100% 동일 실물 렌더링 + 정밀 위젯 좌표 자동 캡처 (추천)',
+                      style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Bottom Actions
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -430,25 +498,29 @@ class _FlutterProjectLoaderModalState extends State<FlutterProjectLoaderModal> {
                 Expanded(
                   child: Text(
                     _statusMessage,
-                    style: const TextStyle(color: Color(0xFF888888), fontSize: 11),
+                    style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Row(
                   children: [
                     TextButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: _isLoading ? null : () => Navigator.pop(context),
                       child: const Text('취소', style: TextStyle(color: Colors.white70)),
                     ),
                     const SizedBox(width: 10),
                     ElevatedButton.icon(
-                      icon: const Icon(Icons.sync, size: 16),
+                      icon: Icon(_isLoading ? Icons.hourglass_top_rounded : Icons.sync, size: 16),
                       label: Text(
-                        '선택 화면 캔버스 로드 (${_selectedFiles.length}개 화면)',
+                        _isLoading
+                            ? '실제 화면 렌더링 캡처 중...'
+                            : (_enableLiveCapture
+                                ? '실제 화면 캡처 & 로드 (${_selectedFiles.length}개)'
+                                : '선택 화면 캔버스 로드 (${_selectedFiles.length}개)'),
                         style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0052FF),
+                        backgroundColor: _enableLiveCapture ? const Color(0xFF10B981) : const Color(0xFF0052FF),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

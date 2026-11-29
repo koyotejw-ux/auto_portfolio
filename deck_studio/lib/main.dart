@@ -13,6 +13,7 @@ import 'widgets/figma_layers_panel.dart';
 import 'widgets/figma_assets_panel.dart';
 import 'widgets/icon_drawing_modal.dart';
 import 'widgets/flutter_project_loader_modal.dart';
+import 'widgets/flutter_build_modal.dart';
 import 'utils/flutter_project_parser.dart';
 
 void main() {
@@ -83,6 +84,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
   bool _showLayoutGrid = false;
   int _leftSidebarTabIndex = 0; // 0: Layers, 1: Assets (Design System)
   bool _isPagesExpanded = true; // Figma-style collapsible Pages header in Layers tab
+  String? _loadedFlutterProjectPath;
 
   @override
   void initState() {
@@ -213,6 +215,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
     showDialog(
       context: context,
       builder: (ctx) => FlutterProjectLoaderModal(
+        onProjectPathSelected: (path) {
+          _loadedFlutterProjectPath = path;
+        },
         onProjectLoaded: (loadedProject) {
           _recordUndoState();
           setState(() {
@@ -223,12 +228,23 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Flutter 프로젝트 [${loadedProject.title}] UI를 캔버스에 성공적으로 불러왔습니다! (${loadedProject.slides.length}개 화면 복원됨)'),
-              backgroundColor: const Color(0xFF0052FF),
+              content: Text('Flutter 프로젝트 [${loadedProject.title}] 실제 UI를 캔버스에 불러왔습니다! (${loadedProject.slides.length}개 화면)'),
+              backgroundColor: const Color(0xFF10B981),
               duration: const Duration(seconds: 3),
             ),
           );
         },
+      ),
+    );
+  }
+
+  void _openFlutterBuildModal() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => FlutterBuildModal(
+        currentProject: _project,
+        initialProjectPath: _loadedFlutterProjectPath,
       ),
     );
   }
@@ -1629,6 +1645,22 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 ),
               ),
               onPressed: _saveChangesToFlutterFiles,
+            ),
+            const SizedBox(width: 6),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.rocket_launch_rounded, size: 14, color: Color(0xFFF59E0B)),
+              label: const Text('앱 빌드', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF451A03),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: const BorderSide(color: Color(0xFFF59E0B)),
+                ),
+              ),
+              onPressed: _openFlutterBuildModal,
             ),
             const SizedBox(width: 6),
             ElevatedButton.icon(
