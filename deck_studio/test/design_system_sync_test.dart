@@ -84,6 +84,27 @@ void main() {
       final restoredProj = restored['project'] as PortfolioProject?;
       expect(restoredProj, isNotNull);
       expect(restoredProj!.slides.first.elements.first.boxStyle.backgroundColor, equals(const Color(0xFF0051FF)));
+
+      // 4. Company / Global Figma Token Naming Rules & W3C JSON / Flutter Dart Export
+      tokens.namingRule = TokenNamingRule(preset: TokenNamingPreset.figmaSemantic);
+      expect(DesignSystemSyncService.buildNamedTokensMap(tokens).containsKey('color/brand/primary'), isTrue);
+
+      tokens.namingRule = TokenNamingRule(preset: TokenNamingPreset.material3);
+      expect(DesignSystemSyncService.buildNamedTokensMap(tokens).containsKey('md.sys.color.primary'), isTrue);
+
+      tokens.namingRule = TokenNamingRule(preset: TokenNamingPreset.tossTds);
+      expect(DesignSystemSyncService.buildNamedTokensMap(tokens).containsKey('tds.color.primary'), isTrue);
+
+      tokens.namingRule = TokenNamingRule(preset: TokenNamingPreset.custom, customPrefix: 'acme', separator: '-');
+      expect(DesignSystemSyncService.buildNamedTokensMap(tokens).containsKey('acme-color-primary'), isTrue);
+
+      final w3cJson = DesignSystemSyncService.exportW3cTokensJson(tokens);
+      expect(w3cJson, contains('acme-color-primary'));
+      expect(w3cJson, contains(r'$value'));
+
+      final dartCode = DesignSystemSyncService.exportFlutterTokensDart(tokens);
+      expect(dartCode, contains('class AppDesignTokens'));
+      expect(dartCode, contains('acme-color-primary'));
     } finally {
       tempDir.deleteSync(recursive: true);
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
 import '../models/deck_model.dart';
 import '../utils/design_system_sync_service.dart';
@@ -22,8 +23,9 @@ class DesignSystemLibraryModal extends StatefulWidget {
 
 class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   int _tabIndex = 0; // 0: 디자인 토큰, 1: 자동 컴포넌트, 2: 디자인 시스템 전용 히스토리
-  DesignTokenSet _tokens = DesignTokenSet();
+  DesignTokenSet _tokens = DesignSystemSyncService.activeTokens;
   DesignTokenSet? _baselineTokens;
+  final TextEditingController _customPrefixCtrl = TextEditingController();
   Map<String, int> _componentCounts = {};
   List<VersionSnapshot> _dsSnapshots = [];
   bool _syncToFlutterCode = true;
@@ -41,8 +43,15 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   @override
   void initState() {
     super.initState();
+    _customPrefixCtrl.text = _tokens.namingRule.customPrefix;
     _loadExistingComponents();
     _refreshSnapshots();
+  }
+
+  @override
+  void dispose() {
+    _customPrefixCtrl.dispose();
+    super.dispose();
   }
 
   void _loadExistingComponents() {
@@ -74,7 +83,9 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
       projectRoot: widget.projectRoot,
     );
     setState(() {
+      res.tokens.namingRule = _tokens.namingRule;
       _tokens = res.tokens;
+      DesignSystemSyncService.activeTokens = _tokens;
       _baselineTokens = DesignTokenSet.fromJson(res.tokens.toJson());
       _componentCounts = res.categoryCounts;
       _statusBanner =
@@ -85,6 +96,7 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
 
   void _applyTokensGlobally() {
     if (widget.currentProject == null) return;
+    DesignSystemSyncService.activeTokens = _tokens;
     final res = DesignSystemSyncService.applyTokensToProject(
       project: widget.currentProject!,
       tokens: _tokens,
@@ -311,20 +323,158 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   }
 
   Widget _buildTokensTab() {
+    final r = _tokens.namingRule;
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        // 0. Company / Global Figma Token Naming Convention Selector
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF141821),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: const Color(0xFF3B82F6).withOpacity(0.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.business_rounded, color: Color(0xFF38BDF8), size: 16),
+                      SizedBox(width: 6),
+                      Text(
+                        '회사별 Figma 토큰 네이밍 규칙 프리셋 (AI 에이전트 자동 연동)',
+                        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          final jsonStr = DesignSystemSyncService.exportW3cTokensJson(_tokens);
+                          Clipboard.setData(ClipboardData(text: jsonStr));
+                          setState(() => _statusBanner = '📋 W3C / Figma Variables JSON 복사 완료! (Tokens Studio에 바로 붙여넣기 가능)');
+                        },
+                        icon: const Icon(Icons.data_object_rounded, size: 13, color: Color(0xFF38BDF8)),
+                        label: const Text('Figma JSON 복사', style: TextStyle(fontSize: 10.5, color: Color(0xFF38BDF8))),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFF38BDF8)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      OutlinedButton.icon(
+                        onPressed: () {
+                          final dartStr = DesignSystemSyncService.exportFlutterTokensDart(_tokens);
+                          Clipboard.setData(ClipboardData(text: dartStr));
+                          setState(() => _statusBanner = '📋 Flutter AppDesignTokens Dart 코드 복사 완료!');
+                        },
+                        icon: const Icon(Icons.code_rounded, size: 13, color: Color(0xFFA78BFA)),
+                        label: const Text('Flutter 코드 복사', style: TextStyle(fontSize: 10.5, color: Color(0xFFA78BFA))),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFA78BFA)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: DropdownButtonFormField<TokenNamingPreset>(
+                      value: r.preset,
+                      dropdownColor: const Color(0xFF1F2229),
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF1F2229),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      items: TokenNamingPreset.values
+                          .map((p) => DropdownMenuItem(value: p, child: Text(p.displayName)))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val == null) return;
+                        setState(() {
+                          r.preset = val;
+                          DesignSystemSyncService.activeTokens = _tokens;
+                          _statusBanner = '🏢 [${val.displayName}] 규칙으로 전체 토큰 네이밍 & AI 컨텍스트가 전환되었습니다!';
+                        });
+                      },
+                    ),
+                  ),
+                  if (r.preset == TokenNamingPreset.custom) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _customPrefixCtrl,
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontFamily: 'monospace'),
+                        decoration: InputDecoration(
+                          labelText: '회사 접두사 (Prefix)',
+                          labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
+                          isDense: true,
+                          filled: true,
+                          fillColor: const Color(0xFF1F2229),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onChanged: (v) {
+                          setState(() {
+                            r.customPrefix = v;
+                            DesignSystemSyncService.activeTokens = _tokens;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    DropdownButton<String>(
+                      value: ['/', '.', '-'].contains(r.separator) ? r.separator : '/',
+                      dropdownColor: const Color(0xFF1F2229),
+                      style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 12, fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(value: '/', child: Text(' / ')),
+                        DropdownMenuItem(value: '.', child: Text(' . ')),
+                        DropdownMenuItem(value: '-', child: Text(' - ')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() {
+                            r.separator = v;
+                            DesignSystemSyncService.activeTokens = _tokens;
+                          });
+                        }
+                      },
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
         const Text('1. 브랜드 & 서피스 컬러 토큰 (Color Tokens)', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 10,
           runSpacing: 10,
           children: [
-            _buildColorTokenChip('Primary (버튼/강조)', _tokens.primaryColor, (c) => setState(() => _tokens.primaryColor = c)),
-            _buildColorTokenChip('Accent (배지/포인트)', _tokens.accentColor, (c) => setState(() => _tokens.accentColor = c)),
-            _buildColorTokenChip('Surface (카드 배경)', _tokens.surfaceColor, (c) => setState(() => _tokens.surfaceColor = c)),
-            _buildColorTokenChip('Background (화면 배경)', _tokens.backgroundColor, (c) => setState(() => _tokens.backgroundColor = c)),
-            _buildColorTokenChip('Text Primary (메인 글자)', _tokens.textPrimaryColor, (c) => setState(() => _tokens.textPrimaryColor = c)),
+            _buildColorTokenChip(r.formatToken('color', 'brand', 'primary'), _tokens.primaryColor, (c) => setState(() => _tokens.primaryColor = c)),
+            _buildColorTokenChip(r.formatToken('color', 'brand', 'accent'), _tokens.accentColor, (c) => setState(() => _tokens.accentColor = c)),
+            _buildColorTokenChip(r.formatToken('color', 'surface', 'card'), _tokens.surfaceColor, (c) => setState(() => _tokens.surfaceColor = c)),
+            _buildColorTokenChip(r.formatToken('color', 'bg', 'background'), _tokens.backgroundColor, (c) => setState(() => _tokens.backgroundColor = c)),
+            _buildColorTokenChip(r.formatToken('color', 'text', 'primary'), _tokens.textPrimaryColor, (c) => setState(() => _tokens.textPrimaryColor = c)),
           ],
         ),
         const SizedBox(height: 20),
@@ -339,8 +489,8 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
                 dropdownColor: const Color(0xFF1F2229),
                 style: const TextStyle(color: Colors.white, fontSize: 12),
                 decoration: InputDecoration(
-                  labelText: '공통 폰트 패밀리',
-                  labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                  labelText: r.formatToken('typography', 'font', 'family'),
+                  labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5),
                   filled: true,
                   fillColor: const Color(0xFF1F2229),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
@@ -353,11 +503,11 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildSliderToken('헤딩 크기 (Heading)', _tokens.headingFontSize, 14, 36, (v) => setState(() => _tokens.headingFontSize = v)),
+              child: _buildSliderToken(r.formatToken('typography', 'size', 'headline'), _tokens.headingFontSize, 14, 36, (v) => setState(() => _tokens.headingFontSize = v)),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildSliderToken('본문 크기 (Body)', _tokens.bodyFontSize, 10, 22, (v) => setState(() => _tokens.bodyFontSize = v)),
+              child: _buildSliderToken(r.formatToken('typography', 'size', 'body'), _tokens.bodyFontSize, 10, 22, (v) => setState(() => _tokens.bodyFontSize = v)),
             ),
           ],
         ),
@@ -368,11 +518,11 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
         Row(
           children: [
             Expanded(
-              child: _buildSliderToken('카드 라운딩 (Card R)', _tokens.cardBorderRadius, 0, 32, (v) => setState(() => _tokens.cardBorderRadius = v)),
+              child: _buildSliderToken(r.formatToken('radius', 'shape', 'card'), _tokens.cardBorderRadius, 0, 32, (v) => setState(() => _tokens.cardBorderRadius = v)),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildSliderToken('버튼 라운딩 (Btn R)', _tokens.buttonBorderRadius, 0, 32, (v) => setState(() => _tokens.buttonBorderRadius = v)),
+              child: _buildSliderToken(r.formatToken('radius', 'shape', 'button'), _tokens.buttonBorderRadius, 0, 32, (v) => setState(() => _tokens.buttonBorderRadius = v)),
             ),
           ],
         ),
@@ -380,11 +530,11 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
         Row(
           children: [
             Expanded(
-              child: _buildSliderToken('기본 패딩 (Padding)', _tokens.basePadding, 4, 32, (v) => setState(() => _tokens.basePadding = v)),
+              child: _buildSliderToken(r.formatToken('spacing', 'padding', 'md'), _tokens.basePadding, 4, 32, (v) => setState(() => _tokens.basePadding = v)),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: _buildSliderToken('요소 간격 (Gap/Margin)', _tokens.autoLayoutSpacing, 4, 32, (v) => setState(() => _tokens.autoLayoutSpacing = v)),
+              child: _buildSliderToken(r.formatToken('spacing', 'gap', 'md'), _tokens.autoLayoutSpacing, 4, 32, (v) => setState(() => _tokens.autoLayoutSpacing = v)),
             ),
           ],
         ),

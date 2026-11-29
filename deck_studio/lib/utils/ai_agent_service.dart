@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'design_system_sync_service.dart';
 
 enum AiProvider {
   geminiApi('Gemini API (공식 추천)', 'gemini-2.5-flash'),
@@ -156,6 +157,8 @@ class AiAgentService {
     buf.writeln('1. 한국어로 간결하고 명확하게 설명하세요.');
     buf.writeln('2. 원본 Dart 파일을 수정해야 하는 요청이라면, 기존 import와 구조를 유지한 **완전한 수정본 전체 코드**를 반드시 ```dart ... ``` 블록 하나로 출력하세요. (생략 주석 `// ... 기존 코드 생략` 절대 금지)');
     buf.writeln('3. 사용자가 버튼이나 새 컴포넌트의 기능 연결을 요청하면 실제 동작하는 Flutter 코드(setState, Navigator, showDialog, Riverpod 등)로 완성하세요.');
+    buf.writeln('4. 아래의 현재 회사 Figma 디자인 토큰 네이밍 규칙과 색상·폰트·라운딩·간격 토큰 값을 최우선으로 준수해 일관성 있는 UI 코드를 작성하세요.');
+    buf.writeln('\n${DesignSystemSyncService.buildAiTokenContextSummary()}');
     if (sourceFilePath != null) {
       buf.writeln('\n[현재 활성 화면 파일]: $sourceFilePath');
     }
