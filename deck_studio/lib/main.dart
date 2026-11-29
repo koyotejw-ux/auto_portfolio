@@ -16,6 +16,7 @@ import 'widgets/icon_drawing_modal.dart';
 import 'widgets/flutter_project_loader_modal.dart';
 import 'widgets/flutter_build_modal.dart';
 import 'widgets/version_history_modal.dart';
+import 'widgets/ai_agent_panel.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
 
@@ -86,6 +87,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
   final FocusNode _keyboardFocusNode = FocusNode();
   bool _showLayoutGrid = false;
   int _leftSidebarTabIndex = 0; // 0: Layers, 1: Assets (Design System)
+  int _rightSidebarTabIndex = 0; // 0: Inspector, 1: AI Agent (Gemini/Claude/ChatGPT)
   bool _isPagesExpanded = true; // Figma-style collapsible Pages header in Layers tab
   String? _loadedFlutterProjectPath;
 
@@ -1750,28 +1752,111 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                     ),
                   ),
 
-                  // Right: Inspector Panel (Width: 380)
-                  InspectorPanel(
-                    element: _selectedElement,
-                    selectedElements: _currentSlide.elements
-                        .where((e) => _selectedElementIds.contains(e.id))
-                        .toList(),
-                    onElementUpdated: () {
-                      _recordUndoState();
-                      // If the updated element is a Main Component, automatically sync its instances!
-                      if (_selectedElement != null && _selectedElement!.isComponent) {
-                        _project.syncComponentInstances(_selectedElement!);
-                      }
-                      setState(() {});
-                    },
-                    onElementDeleted: _deleteSelected,
-                    onToggleMainComponent: _toggleMainComponent,
-                    onEditMainComponent: _editMainComponent,
-                    onDetachInstance: _detachInstance,
-                    onPushToComponent: _pushChangesToInstances,
-                    onGroupAutoLayout: _groupSelectedIntoAutoLayout,
-                    onUngroupAutoLayout: _ungroupSelectedElement,
-                    onAlignElements: _alignSelectedBatch,
+                  // Right: Tabbed Sidebar (Width: 380) -> Inspector <-> AI Agent (Gemini)
+                  Container(
+                    width: 380,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF1E1E1E),
+                      border: Border(left: BorderSide(color: Color(0xFF2C2C2C))),
+                    ),
+                    child: Column(
+                      children: [
+                        // Right Sidebar Tab Switcher
+                        Container(
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF141418),
+                            border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _rightSidebarTabIndex = 0),
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: _rightSidebarTabIndex == 0 ? const Color(0xFF26262E) : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: _rightSidebarTabIndex == 0
+                                          ? Border.all(color: const Color(0xFF3F3F46))
+                                          : null,
+                                    ),
+                                    child: Text(
+                                      '🎨 속성 편집',
+                                      style: TextStyle(
+                                        color: _rightSidebarTabIndex == 0 ? Colors.white : const Color(0xFF94A3B8),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() => _rightSidebarTabIndex = 1),
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: _rightSidebarTabIndex == 1
+                                          ? const Color(0xFF0052FF).withOpacity(0.24)
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(6),
+                                      border: _rightSidebarTabIndex == 1
+                                          ? Border.all(color: const Color(0xFF38BDF8))
+                                          : null,
+                                    ),
+                                    child: Text(
+                                      '✨ AI 에이전트',
+                                      style: TextStyle(
+                                        color: _rightSidebarTabIndex == 1 ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Expanded(
+                          child: _rightSidebarTabIndex == 0
+                              ? InspectorPanel(
+                                  element: _selectedElement,
+                                  selectedElements: _currentSlide.elements
+                                      .where((e) => _selectedElementIds.contains(e.id))
+                                      .toList(),
+                                  onElementUpdated: () {
+                                    _recordUndoState();
+                                    // If the updated element is a Main Component, automatically sync its instances!
+                                    if (_selectedElement != null && _selectedElement!.isComponent) {
+                                      _project.syncComponentInstances(_selectedElement!);
+                                    }
+                                    setState(() {});
+                                  },
+                                  onElementDeleted: _deleteSelected,
+                                  onToggleMainComponent: _toggleMainComponent,
+                                  onEditMainComponent: _editMainComponent,
+                                  onDetachInstance: _detachInstance,
+                                  onPushToComponent: _pushChangesToInstances,
+                                  onGroupAutoLayout: _groupSelectedIntoAutoLayout,
+                                  onUngroupAutoLayout: _ungroupSelectedElement,
+                                  onAlignElements: _alignSelectedBatch,
+                                )
+                              : AiAgentPanel(
+                                  currentProject: _project,
+                                  activeSlide: _currentSlide,
+                                  selectedElement: _selectedElement,
+                                  projectRoot: _loadedFlutterProjectPath,
+                                  onRefreshLiveScreen: _recaptureCurrentSlide,
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),

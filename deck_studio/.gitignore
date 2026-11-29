@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets & Local DeckStudio Caches
+.env
+.env.*
+.deck_studio_cache/
+.deck_studio_history/
+.e2e_compare/
