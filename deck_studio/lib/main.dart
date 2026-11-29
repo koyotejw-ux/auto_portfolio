@@ -42,13 +42,13 @@ class DeckStudioApp extends StatelessWidget {
       theme: ThemeData(
         brightness: Brightness.dark,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0052FF),
+          seedColor: const Color(0xFF0C8CE9),
           brightness: Brightness.dark,
-          primary: const Color(0xFF0052FF),
-          surface: const Color(0xFF1E1E1E),
+          primary: const Color(0xFF0C8CE9),
+          surface: const Color(0xFF2C2C2C),
         ),
         fontFamily: 'Pretendard',
-        scaffoldBackgroundColor: const Color(0xFF141414),
+        scaffoldBackgroundColor: const Color(0xFF1E1E1E),
       ),
       home: const DeckStudioHomeScreen(),
     );
@@ -1696,111 +1696,103 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
             }
           }
         },
-        child: Column(
+        child: Stack(
           children: [
-            // 1. Figma UI3 Global App Top Header
-            _buildGlobalAppBar(),
+            // 1. Full-Bleed Authentic Figma Infinite Dark Canvas (#1E1E1E)
+            Positioned.fill(
+              child: CanvasEditor(
+                slide: _currentSlide,
+                selectedElement: _selectedElement,
+                selectedElementIds: _selectedElementIds,
+                showLayoutGrid: _showLayoutGrid,
+                zoomScale: _zoomScale,
+                onZoomScaleChanged: (newScale) {
+                  setState(() => _zoomScale = newScale);
+                },
+                onContextMenuAction: _handleCanvasContextMenuAction,
+                onElementSelected: (elem) {
+                  setState(() {
+                    _selectedElement = elem;
+                    _selectedElementIds = elem != null ? {elem.id} : {};
+                  });
+                },
+                onMultiSelectChanged: (newSet) {
+                  setState(() {
+                    _selectedElementIds = newSet;
+                    if (!newSet.contains(_selectedElement?.id)) {
+                      _selectedElement = newSet.isNotEmpty
+                          ? _currentSlide.elements.firstWhere(
+                              (e) => newSet.contains(e.id),
+                              orElse: () => _currentSlide.elements.first,
+                            )
+                          : null;
+                    }
+                  });
+                },
+                onSlideModified: () {
+                  _recordUndoState();
+                  setState(() {});
+                },
+              ),
+            ),
 
-            // 2. Main Workspace: Slide Thumbnails + Figma Layers + Canvas Editor + Inspector Panel
-            Expanded(
-              child: Row(
-                children: [
-                  // Unified Left Sidebar: Figma UI3 (Tabs: Layers & Pages / Assets)
-                  if (_showUiPanels)
-                  Container(
-                    width: 260,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF1E1E1E),
-                      border: Border(right: BorderSide(color: Color(0xFF2C2C2C))),
-                    ),
+            // 2. Floating Left Figma UI3 Sidebar (File / Assets + Pages + Layers)
+            if (_showUiPanels)
+              Positioned(
+                left: 12,
+                top: 12,
+                bottom: 12,
+                width: 244,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2C2C2C),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF3E3E3E), width: 1),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x55000000),
+                        blurRadius: 20,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(11),
                     child: Column(
                       children: [
-                        // UI3 Left Sidebar Tabs: Layers / Assets
+                        // Figma UI3 Left Header: [Menu ▾] + Project Name + Collapse
+                        _buildFigmaLeftPanelHeader(),
+
+                        // Figma UI3 File / Assets Tab Switcher
                         Container(
-                          height: 38,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          height: 36,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: const BoxDecoration(
-                            border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
+                            border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
                           ),
                           child: Row(
                             children: [
-                              Expanded(
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(4),
-                                  onTap: () => setState(() => _leftSidebarTabIndex = 0),
-                                  child: Container(
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: _leftSidebarTabIndex == 0 ? const Color(0xFF2C2C2C) : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.layers_outlined,
-                                          size: 13,
-                                          color: _leftSidebarTabIndex == 0 ? const Color(0xFF38BDF8) : const Color(0xFFA3A3A3),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          'Layers',
-                                          style: TextStyle(
-                                            color: _leftSidebarTabIndex == 0 ? Colors.white : const Color(0xFFA3A3A3),
-                                            fontSize: 11,
-                                            fontWeight: _leftSidebarTabIndex == 0 ? FontWeight.bold : FontWeight.normal,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                              _buildUi3PanelTab(
+                                label: 'File',
+                                isActive: _leftSidebarTabIndex == 0,
+                                onTap: () => setState(() => _leftSidebarTabIndex = 0),
                               ),
                               const SizedBox(width: 4),
-                              Expanded(
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(4),
-                                  onTap: () => setState(() => _leftSidebarTabIndex = 1),
-                                  child: Container(
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: _leftSidebarTabIndex == 1 ? const Color(0xFF2C2C2C) : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.widgets_outlined,
-                                          size: 13,
-                                          color: _leftSidebarTabIndex == 1 ? const Color(0xFF38BDF8) : const Color(0xFFA3A3A3),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Text(
-                                          'Assets',
-                                          style: TextStyle(
-                                            color: _leftSidebarTabIndex == 1 ? Colors.white : const Color(0xFFA3A3A3),
-                                            fontSize: 11,
-                                            fontWeight: _leftSidebarTabIndex == 1 ? FontWeight.bold : FontWeight.normal,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                              _buildUi3PanelTab(
+                                label: 'Assets',
+                                isActive: _leftSidebarTabIndex == 1,
+                                onTap: () => setState(() => _leftSidebarTabIndex = 1),
                               ),
                             ],
                           ),
                         ),
+
                         // Tab Content Body
                         Expanded(
                           child: _leftSidebarTabIndex == 0
                               ? Column(
                                   children: [
-                                    // 1. Figma Page Dropdown Selector (Compact 1-line bar)
                                     _buildFigmaPageDropdownBar(),
-
-                                    // 2. Figma Objects / Layers Hierarchy Tree
                                     Expanded(
                                       child: FigmaLayersPanel(
                                         slide: _currentSlide,
@@ -1843,7 +1835,6 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                                   onAddElement: (newElem) {
                                     _recordUndoState();
                                     setState(() {
-                                      // Added element from library becomes a Main Component
                                       newElem.isComponent = true;
                                       _currentSlide.elements.add(newElem);
                                       _selectedElement = newElem;
@@ -1854,187 +1845,92 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                       ],
                     ),
                   ),
+                ),
+              ),
 
-                  // Center: 1920x1080 Interactive Canvas with Floating Figma UI3 Bottom Dock Toolbar
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: CanvasEditor(
-                            slide: _currentSlide,
-                            selectedElement: _selectedElement,
-                            selectedElementIds: _selectedElementIds,
-                            showLayoutGrid: _showLayoutGrid,
-                            onElementSelected: (elem) {
-                              setState(() {
-                                _selectedElement = elem;
-                                _selectedElementIds = elem != null ? {elem.id} : {};
-                              });
-                            },
-                            onMultiSelectChanged: (newSet) {
-                              setState(() {
-                                _selectedElementIds = newSet;
-                                if (!newSet.contains(_selectedElement?.id)) {
-                                  _selectedElement = newSet.isNotEmpty
-                                      ? _currentSlide.elements.firstWhere(
-                                          (e) => newSet.contains(e.id),
-                                          orElse: () => _currentSlide.elements.first,
-                                        )
-                                      : null;
-                                }
-                              });
-                            },
-                            onSlideModified: () {
-                              _recordUndoState();
-                              setState(() {});
-                            },
-                          ),
-                        ),
-
-                        // Figma UI3 Floating Pill Bottom Toolbar (Floating Above Canvas)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: 20,
-                          child: Center(
-                            child: FigmaToolbar(
-                              activeMode: _currentToolMode,
-                              onModeChanged: (mode) {
-                                setState(() => _currentToolMode = mode);
-                              },
-                              selectedElement: _selectedElement,
-                              onAddText: () => _insertElement(ElementType.text),
-                              onAddCard: () => _insertElement(ElementType.shape),
-                              onAddFrame: _addNewSlide,
-                              onOpenComponentLibrary: _openElementLibrary,
-                              onOpenDesignSystem: () {
-                                showDialog(
-                                  context: context,
-                                  builder: (ctx) => DesignSystemLibraryModal(
-                                    currentProject: _project,
-                                    projectRoot: _loadedFlutterProjectPath,
-                                    onProjectUpdated: (updated) {
-                                      _recordUndoState();
-                                      setState(() => _project = updated);
-                                    },
-                                  ),
-                                );
-                              },
-                              onDuplicateSelected: _duplicateSelected,
-                              onCutSelected: _cutSelected,
-                              onCopySelected: _copySelected,
-                              onPasteSelected: _pasteClipboard,
-                              canPaste: _clipboardElement != null,
-                              onCopyProperties: _copyProperties,
-                              onPasteProperties: _pasteProperties,
-                              canPasteProperties: _clipboardTextStyle != null || _clipboardBoxStyle != null,
-                              onDeleteSelected: _deleteSelected,
-                              onBringToFront: _bringToFront,
-                              onSendToBack: _sendToBack,
-                              onGroupSelected: _groupSelected,
-                              onUngroupSelected: _ungroupSelected,
-                              onToggleAutoLayout: _toggleAutoLayout,
-                              onAlignSelected: _alignSelected,
-                              onToggleMainComponent: _toggleMainComponent,
-                              onUndo: _undo,
-                              onRedo: _redo,
-                              canUndo: _undoStack.isNotEmpty,
-                              canRedo: _redoStack.isNotEmpty,
-                              zoomScale: _zoomScale,
-                              onZoomIn: () {
-                                setState(() {
-                                  if (_zoomScale < 1.5) _zoomScale += 0.05;
-                                });
-                              },
-                              onZoomOut: () {
-                                setState(() {
-                                  if (_zoomScale > 0.25) _zoomScale -= 0.05;
-                                });
-                              },
-                              onZoomFit: () {
-                                setState(() {
-                                  _zoomScale = 0.55;
-                                });
-                              },
-                            ),
-                          ),
-                        ),
-                      ],
+            // Minimal restore UI pill when panels are hidden (Ctrl+\)
+            if (!_showUiPanels)
+              Positioned(
+                left: 12,
+                top: 12,
+                child: Material(
+                  color: const Color(0xFF2C2C2C),
+                  borderRadius: BorderRadius.circular(10),
+                  elevation: 8,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => setState(() => _showUiPanels = true),
+                    child: Container(
+                      height: 36,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF3E3E3E)),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.menu_open_rounded, size: 15, color: Color(0xFFE5E5E5)),
+                          SizedBox(width: 6),
+                          Text('Show UI (Ctrl+\\)', style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11)),
+                        ],
+                      ),
                     ),
                   ),
+                ),
+              ),
 
-                  // Right: Tabbed Sidebar (Width: 380) -> Inspector <-> AI Agent (Gemini)
-                  if (_showUiPanels)
-                  Container(
-                    width: 380,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFF1E1E1E),
-                      border: Border(left: BorderSide(color: Color(0xFF2C2C2C))),
-                    ),
+            // 3. Floating Right Figma UI3 Sidebar (Present/Save/Zoom + Design/AI)
+            if (_showUiPanels)
+              Positioned(
+                right: 12,
+                top: 12,
+                bottom: 12,
+                width: 276,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF2C2C2C),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF3E3E3E), width: 1),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x55000000),
+                        blurRadius: 20,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(11),
                     child: Column(
                       children: [
-                        // Right Sidebar Tab Switcher
+                        // Figma UI3 Right Top Action Bar: [▶ Present] [Save] [55% ▾]
+                        _buildFigmaRightPanelHeader(),
+
+                        // Design | AI Tab Bar
                         Container(
-                          height: 40,
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                          height: 36,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: const BoxDecoration(
-                            color: Color(0xFF141418),
-                            border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
+                            border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
                           ),
                           child: Row(
                             children: [
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () => setState(() => _rightSidebarTabIndex = 0),
-                                  child: Container(
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: _rightSidebarTabIndex == 0 ? const Color(0xFF26262E) : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: _rightSidebarTabIndex == 0
-                                          ? Border.all(color: const Color(0xFF3F3F46))
-                                          : null,
-                                    ),
-                                    child: Text(
-                                      '🎨 속성 편집',
-                                      style: TextStyle(
-                                        color: _rightSidebarTabIndex == 0 ? Colors.white : const Color(0xFF94A3B8),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                              _buildUi3PanelTab(
+                                label: 'Design',
+                                isActive: _rightSidebarTabIndex == 0,
+                                onTap: () => setState(() => _rightSidebarTabIndex = 0),
                               ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () => setState(() => _rightSidebarTabIndex = 1),
-                                  child: Container(
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: _rightSidebarTabIndex == 1
-                                          ? const Color(0xFF0052FF).withOpacity(0.24)
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(6),
-                                      border: _rightSidebarTabIndex == 1
-                                          ? Border.all(color: const Color(0xFF38BDF8))
-                                          : null,
-                                    ),
-                                    child: Text(
-                                      '✨ AI 에이전트',
-                                      style: TextStyle(
-                                        color: _rightSidebarTabIndex == 1 ? const Color(0xFF38BDF8) : const Color(0xFF94A3B8),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                              const SizedBox(width: 4),
+                              _buildUi3PanelTab(
+                                label: 'AI Agent',
+                                isActive: _rightSidebarTabIndex == 1,
+                                onTap: () => setState(() => _rightSidebarTabIndex = 1),
                               ),
                             ],
                           ),
                         ),
+
                         Expanded(
                           child: _rightSidebarTabIndex == 0
                               ? InspectorPanel(
@@ -2042,9 +1938,17 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                                   selectedElements: _currentSlide.elements
                                       .where((e) => _selectedElementIds.contains(e.id))
                                       .toList(),
+                                  activeSlide: _currentSlide,
+                                  onSlideUpdated: () {
+                                    _recordUndoState();
+                                    setState(() {});
+                                  },
+                                  onOpenVariables: _openDesignSystemModal,
+                                  onOpenPlayConsole: _openPlayConsoleStudioModal,
+                                  onOpenMockupCapture: _openStoreMockupModal,
+                                  onOpenBuild: _openFlutterBuildModal,
                                   onElementUpdated: () {
                                     _recordUndoState();
-                                    // If the updated element is a Main Component, automatically sync its instances!
                                     if (_selectedElement != null && _selectedElement!.isComponent) {
                                       _project.syncComponentInstances(_selectedElement!);
                                     }
@@ -2070,7 +1974,68 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                       ],
                     ),
                   ),
-                ],
+                ),
+              ),
+
+            // 4. Floating Bottom Center Figma UI3 Pill Toolbar
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 16,
+              child: Center(
+                child: FigmaToolbar(
+                  activeMode: _currentToolMode,
+                  onModeChanged: (mode) {
+                    setState(() => _currentToolMode = mode);
+                  },
+                  selectedElement: _selectedElement,
+                  onAddText: () => _insertElement(ElementType.text),
+                  onAddCard: () => _insertElement(ElementType.shape),
+                  onAddFrame: _addNewSlide,
+                  onOpenComponentLibrary: _openElementLibrary,
+                  onOpenDesignSystem: _openDesignSystemModal,
+                  onOpenAiAgent: () {
+                    setState(() {
+                      _showUiPanels = true;
+                      _rightSidebarTabIndex = 1;
+                    });
+                  },
+                  onOpenPlayConsole: _openPlayConsoleStudioModal,
+                  onDuplicateSelected: _duplicateSelected,
+                  onCutSelected: _cutSelected,
+                  onCopySelected: _copySelected,
+                  onPasteSelected: _pasteClipboard,
+                  canPaste: _clipboardElement != null,
+                  onCopyProperties: _copyProperties,
+                  onPasteProperties: _pasteProperties,
+                  canPasteProperties: _clipboardTextStyle != null || _clipboardBoxStyle != null,
+                  onDeleteSelected: _deleteSelected,
+                  onBringToFront: _bringToFront,
+                  onSendToBack: _sendToBack,
+                  onGroupSelected: _groupSelected,
+                  onUngroupSelected: _ungroupSelected,
+                  onToggleAutoLayout: _toggleAutoLayout,
+                  onAlignSelected: _alignSelected,
+                  onToggleMainComponent: _toggleMainComponent,
+                  onUndo: _undo,
+                  onRedo: _redo,
+                  canUndo: _undoStack.isNotEmpty,
+                  canRedo: _redoStack.isNotEmpty,
+                  zoomScale: _zoomScale,
+                  onZoomIn: () {
+                    setState(() {
+                      if (_zoomScale < 2.0) _zoomScale = (_zoomScale + 0.1).clamp(0.15, 2.0);
+                    });
+                  },
+                  onZoomOut: () {
+                    setState(() {
+                      if (_zoomScale > 0.2) _zoomScale = (_zoomScale - 0.1).clamp(0.15, 2.0);
+                    });
+                  },
+                  onZoomFit: () {
+                    setState(() => _zoomScale = 0.55);
+                  },
+                ),
               ),
             ),
           ],
@@ -2079,277 +2044,361 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
     );
   }
 
-  Widget _buildGlobalAppBar() {
+  void _openDesignSystemModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => DesignSystemLibraryModal(
+        currentProject: _project,
+        projectRoot: _loadedFlutterProjectPath,
+        onProjectUpdated: (updated) {
+          _recordUndoState();
+          setState(() => _project = updated);
+        },
+      ),
+    );
+  }
+
+  void _handleCanvasContextMenuAction(String action) {
+    switch (action) {
+      case 'copy':
+        _copySelected();
+        break;
+      case 'paste':
+        _pasteClipboard();
+        break;
+      case 'duplicate':
+        _duplicateSelected();
+        break;
+      case 'front':
+        _bringToFront();
+        break;
+      case 'back':
+        _sendToBack();
+        break;
+      case 'group':
+        _groupSelected();
+        break;
+      case 'ungroup':
+        _ungroupSelected();
+        break;
+      case 'autoLayout':
+        _toggleAutoLayout();
+        break;
+      case 'component':
+        _toggleMainComponent();
+        break;
+      case 'delete':
+        _deleteSelected();
+        break;
+    }
+  }
+
+  Widget _buildUi3PanelTab({
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFF383838) : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isActive ? const Color(0xFFF5F5F5) : const Color(0xFF999999),
+            fontSize: 11.5,
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFigmaLeftPanelHeader() {
     return Container(
       height: 46,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       decoration: const BoxDecoration(
-        color: Color(0xFF1E1E1E), // Figma UI3 Dark Slate
-        border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
+        border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            // Figma UI3 App Icon & Document Title
-            Container(
-              padding: const EdgeInsets.all(5),
+      child: Row(
+        children: [
+          // Authentic Figma Main Menu Dropdown (☰ ▾)
+          PopupMenuButton<String>(
+            tooltip: 'Main menu',
+            color: const Color(0xFF2C2C2C),
+            elevation: 16,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: const BorderSide(color: Color(0xFF424242)),
+            ),
+            offset: const Offset(0, 38),
+            onSelected: (value) {
+              switch (value) {
+                case 'import_flutter':
+                  _openFlutterProjectLoader();
+                  break;
+                case 'import_figma':
+                  _openFigmaImportModal();
+                  break;
+                case 'save_flutter':
+                  _saveChangesToFlutterFiles();
+                  break;
+                case 'history':
+                  _openVersionHistoryModal();
+                  break;
+                case 'refresh':
+                  _recaptureCurrentSlide();
+                  break;
+                case 'switch_project':
+                  _showProjectSwitchDialog();
+                  break;
+                case 'variables':
+                  _openDesignSystemModal();
+                  break;
+                case 'components':
+                  _openElementLibrary();
+                  break;
+                case 'mockup':
+                  _openStoreMockupModal();
+                  break;
+                case 'play_console':
+                  _openPlayConsoleStudioModal();
+                  break;
+                case 'build':
+                  _openFlutterBuildModal();
+                  break;
+                case 'grid':
+                  setState(() => _showLayoutGrid = !_showLayoutGrid);
+                  break;
+                case 'shortcuts':
+                  _showShortcutsDialog();
+                  break;
+              }
+            },
+            itemBuilder: (ctx) => [
+              _figmaMenuItem('import_flutter', Icons.folder_open_outlined, 'Flutter UI 불러오기', ''),
+              _figmaMenuItem('import_figma', Icons.link_rounded, 'Figma URL 가져오기', ''),
+              _figmaMenuItem('save_flutter', Icons.save_outlined, 'Flutter 코드에 저장', 'Ctrl+S'),
+              _figmaMenuItem('history', Icons.history_rounded, '버전 히스토리 / 복원', ''),
+              _figmaMenuItem('refresh', Icons.refresh_rounded, '실제 화면 다시 캡처', ''),
+              _figmaMenuItem('switch_project', Icons.swap_horiz_rounded, '프로젝트 전환', ''),
+              const PopupMenuDivider(height: 8),
+              _figmaMenuItem('variables', Icons.tune_rounded, 'Local Variables (디자인 시스템)', ''),
+              _figmaMenuItem('components', Icons.grid_view_rounded, '컴포넌트 라이브러리', 'Shift+I'),
+              const PopupMenuDivider(height: 8),
+              _figmaMenuItem('mockup', Icons.devices_outlined, '기기별 목업 스크린샷', ''),
+              _figmaMenuItem('play_console', Icons.storefront_outlined, 'Google Play 콘솔 스튜디오', ''),
+              _figmaMenuItem('build', Icons.rocket_launch_outlined, 'Flutter 앱 빌드 (APK/AAB)', ''),
+              const PopupMenuDivider(height: 8),
+              _figmaMenuItem('grid', _showLayoutGrid ? Icons.grid_on : Icons.grid_off, 'Layout Grid ${_showLayoutGrid ? "끄기" : "켜기"}', 'Ctrl+Shift+4'),
+              _figmaMenuItem('shortcuts', Icons.keyboard_outlined, 'Figma 단축키 안내', 'Ctrl+/'),
+            ],
+            child: Container(
+              height: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               decoration: BoxDecoration(
-                color: const Color(0xFF2C2C2C),
+                color: const Color(0xFF383838),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Icon(Icons.dashboard_customize, color: Color(0xFF0052FF), size: 15),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.menu_rounded, size: 15, color: Color(0xFFF0F0F0)),
+                  SizedBox(width: 2),
+                  Icon(Icons.keyboard_arrow_down_rounded, size: 13, color: Color(0xFF999999)),
+                ],
+              ),
             ),
-            const SizedBox(width: 10),
-            Row(
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'DeckStudio (데스크탑 포트폴리오 에디터)',
-                  style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2C2C2C),
-                    borderRadius: BorderRadius.circular(4),
+                Text(
+                  _project.title,
+                  style: const TextStyle(
+                    color: Color(0xFFF5F5F5),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-                  child: const Text('Drafts', style: TextStyle(color: Color(0xFFA3A3A3), fontSize: 10, fontWeight: FontWeight.w500)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const Text(
+                  'Drafts',
+                  style: TextStyle(color: Color(0xFF8C8C8C), fontSize: 10),
                 ),
               ],
             ),
+          ),
+          Tooltip(
+            message: 'Minimize UI (Ctrl+\\)',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => setState(() => _showUiPanels = false),
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.dock_rounded, size: 15, color: Color(0xFF999999)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  PopupMenuItem<String> _figmaMenuItem(String value, IconData icon, String label, String shortcut) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 32,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: const Color(0xFFB3B3B3)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(color: Color(0xFFF0F0F0), fontSize: 11.5),
+            ),
+          ),
+          if (shortcut.isNotEmpty) ...[
             const SizedBox(width: 16),
-            ElevatedButton.icon(
-              icon: Icon(_showLayoutGrid ? Icons.grid_on : Icons.grid_off, size: 14, color: _showLayoutGrid ? const Color(0xFF38BDF8) : const Color(0xFFA3A3A3)),
-              label: Text(_showLayoutGrid ? 'Grid ON' : 'Grid', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _showLayoutGrid ? const Color(0xFF0038A8) : const Color(0xFF2C2C2C),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: BorderSide(color: _showLayoutGrid ? const Color(0xFF0052FF) : const Color(0xFF404040)),
-                ),
-              ),
-              onPressed: () {
-                setState(() => _showLayoutGrid = !_showLayoutGrid);
-              },
-            ),
-            const SizedBox(width: 6),
-            IconButton(
-              icon: const Icon(Icons.keyboard, color: Color(0xFFA3A3A3), size: 18),
-              tooltip: '피그마 전체 단축키 모음 (Ctrl+/)',
-              onPressed: _showShortcutsDialog,
-              visualDensity: VisualDensity.compact,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.folder_open, size: 14, color: Color(0xFF38BDF8)),
-              label: const Text('Flutter UI 불러오기', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E293B),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF0052FF)),
-                ),
-              ),
-              onPressed: _openFlutterProjectLoader,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.design_services_rounded, size: 14, color: Color(0xFFC084FC)),
-              label: const Text('Figma URL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2E1065),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFFA259FF)),
-                ),
-              ),
-              onPressed: _openFigmaImportModal,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.save_as, size: 14, color: Color(0xFF10B981)),
-              label: const Text('Flutter에 저장 (Ctrl+S)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF064E3B),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF10B981)),
-                ),
-              ),
-              onPressed: _saveChangesToFlutterFiles,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.history_rounded, size: 14, color: Color(0xFF60A5FA)),
-              label: const Text('히스토리', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF172554),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF3B82F6)),
-                ),
-              ),
-              onPressed: _openVersionHistoryModal,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.refresh_rounded, size: 14, color: Color(0xFF38BDF8)),
-              label: const Text('화면 갱신', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF1E293B),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF38BDF8)),
-                ),
-              ),
-              onPressed: _recaptureCurrentSlide,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.camera_alt_rounded, size: 14, color: Color(0xFF22D3EE)),
-              label: const Text('목업 캡처', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF083344),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF06B6D4)),
-                ),
-              ),
-              onPressed: _openStoreMockupModal,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.storefront_rounded, size: 14, color: Color(0xFF4ADE80)),
-              label: const Text('Play 콘솔', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF052E16),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF22C55E)),
-                ),
-              ),
-              onPressed: _openPlayConsoleStudioModal,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.rocket_launch_rounded, size: 14, color: Color(0xFFF59E0B)),
-              label: const Text('앱 빌드', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF451A03),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFFF59E0B)),
-                ),
-              ),
-              onPressed: _openFlutterBuildModal,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.swap_horiz, size: 14),
-              label: const Text('프로젝트 전환', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2C2C2C),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF404040)),
-                ),
-              ),
-              onPressed: _showProjectSwitchDialog,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.tune, size: 14, color: Color(0xFF38BDF8)),
-              label: const Text('Variables', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF2C2C2C),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                  side: const BorderSide(color: Color(0xFF404040)),
-                ),
-              ),
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (ctx) => DesignSystemLibraryModal(
-                    currentProject: _project,
-                    projectRoot: _loadedFlutterProjectPath,
-                    onProjectUpdated: (updated) {
-                      _recordUndoState();
-                      setState(() => _project = updated);
-                    },
-                  ),
-                );
-              },
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.add_box_outlined, size: 14),
-              label: const Text('컴포넌트 삽입', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0052FF),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              ),
-              onPressed: _openElementLibrary,
-            ),
-            const SizedBox(width: 6),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.play_arrow, size: 14, color: Colors.white),
-              label: const Text('Present', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF10B981),
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-              ),
-              onPressed: () {
+            Text(shortcut, style: const TextStyle(color: Color(0xFF8C8C8C), fontSize: 10.5)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFigmaRightPanelHeader() {
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
+      ),
+      child: Row(
+        children: [
+          // Present / Play button (▶)
+          Tooltip(
+            message: 'Present (Fullscreen Preview)',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: () {
                 showDialog(
                   context: context,
                   builder: (ctx) => FullscreenExportModal(project: _project),
                 );
               },
+              child: Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF383838),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Icon(Icons.play_arrow_rounded, size: 17, color: Color(0xFFF0F0F0)),
+              ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 6),
+
+          // Figma Blue Primary Save/Sync CTA (like Figma "Share" button)
+          Expanded(
+            child: SizedBox(
+              height: 28,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0C8CE9),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                ),
+                onPressed: _saveChangesToFlutterFiles,
+                child: const Text(
+                  'Save',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+
+          // Authentic Figma UI3 Zoom Dropdown (e.g. 55% ▾)
+          PopupMenuButton<String>(
+            tooltip: 'Zoom / View options',
+            color: const Color(0xFF2C2C2C),
+            elevation: 16,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: const BorderSide(color: Color(0xFF424242)),
+            ),
+            offset: const Offset(0, 36),
+            onSelected: (val) {
+              setState(() {
+                switch (val) {
+                  case 'in':
+                    _zoomScale = (_zoomScale + 0.1).clamp(0.15, 3.0);
+                    break;
+                  case 'out':
+                    _zoomScale = (_zoomScale - 0.1).clamp(0.15, 3.0);
+                    break;
+                  case 'fit':
+                    _zoomScale = 0.55;
+                    break;
+                  case '50':
+                    _zoomScale = 0.50;
+                    break;
+                  case '100':
+                    _zoomScale = 1.00;
+                    break;
+                  case 'grid':
+                    _showLayoutGrid = !_showLayoutGrid;
+                    break;
+                }
+              });
+            },
+            itemBuilder: (ctx) => [
+              _figmaMenuItem('in', Icons.zoom_in_rounded, 'Zoom in', 'Ctrl++'),
+              _figmaMenuItem('out', Icons.zoom_out_rounded, 'Zoom out', 'Ctrl+-'),
+              _figmaMenuItem('fit', Icons.fit_screen_rounded, 'Zoom to fit', 'Shift+1'),
+              _figmaMenuItem('50', Icons.percent_rounded, 'Zoom to 50%', ''),
+              _figmaMenuItem('100', Icons.looks_one_outlined, 'Zoom to 100%', 'Ctrl+0'),
+              const PopupMenuDivider(height: 8),
+              _figmaMenuItem('grid', _showLayoutGrid ? Icons.check_box_outlined : Icons.check_box_outline_blank, 'Layout grids', 'Ctrl+Shift+4'),
+            ],
+            child: Container(
+              height: 28,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF383838),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${(_zoomScale * 100).round()}%',
+                    style: const TextStyle(color: Color(0xFFF0F0F0), fontSize: 11, fontWeight: FontWeight.w500),
+                  ),
+                  const SizedBox(width: 2),
+                  const Icon(Icons.keyboard_arrow_down_rounded, size: 13, color: Color(0xFF999999)),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2357,8 +2406,8 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
   Widget _buildFigmaPageDropdownBar() {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF1E1E1E),
-        border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
+        color: Color(0xFF2C2C2C),
+        border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

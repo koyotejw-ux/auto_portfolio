@@ -10,6 +10,7 @@ enum FigmaToolMode {
   hand, // H
 }
 
+/// Authentic Figma UI3 Bottom Floating Pill Toolbar
 class FigmaToolbar extends StatelessWidget {
   final FigmaToolMode activeMode;
   final ValueChanged<FigmaToolMode> onModeChanged;
@@ -34,7 +35,7 @@ class FigmaToolbar extends StatelessWidget {
   final VoidCallback onGroupSelected;
   final VoidCallback onUngroupSelected;
   final VoidCallback onToggleAutoLayout;
-  final ValueChanged<String> onAlignSelected; // 'left', 'center_h', 'right', 'top', 'center_v', 'bottom'
+  final ValueChanged<String> onAlignSelected;
   final VoidCallback onUndo;
   final VoidCallback onRedo;
   final bool canUndo;
@@ -43,6 +44,8 @@ class FigmaToolbar extends StatelessWidget {
   final VoidCallback onZoomIn;
   final VoidCallback onZoomOut;
   final VoidCallback onZoomFit;
+  final VoidCallback? onOpenAiAgent;
+  final VoidCallback? onOpenPlayConsole;
 
   const FigmaToolbar({
     super.key,
@@ -78,249 +81,168 @@ class FigmaToolbar extends StatelessWidget {
     required this.onZoomIn,
     required this.onZoomOut,
     required this.onZoomFit,
+    this.onOpenAiAgent,
+    this.onOpenPlayConsole,
   });
+
+  static const Color _surface = Color(0xFF2C2C2C);
+  static const Color _border = Color(0xFF3E3E3E);
+  static const Color _figmaBlue = Color(0xFF0C8CE9);
+  static const Color _figmaPurple = Color(0xFF9747FF);
 
   @override
   Widget build(BuildContext context) {
+    final hasSel = selectedElement != null;
+    final isComp = selectedElement?.isComponent == true;
+    final isAutoLayout = selectedElement != null &&
+        selectedElement!.autoLayoutDirection != AutoLayoutDirection.none;
+
     return Container(
       height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E1E).withOpacity(0.96), // Modern Figma UI3 Floating Dock
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFF383838), width: 1),
+        color: _surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border, width: 1),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x88000000),
-            blurRadius: 30,
-            spreadRadius: 2,
-            offset: Offset(0, 12),
+            color: Color(0x66000000),
+            blurRadius: 24,
+            offset: Offset(0, 8),
+          ),
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 4,
+            offset: Offset(0, 2),
           ),
         ],
       ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-          // 1. Figma UI3 Logo / Main Menu Icon
-          Container(
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: const Color(0xFF2C2C2C),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Icon(Icons.widgets, color: Color(0xFF0052FF), size: 16),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Core Figma UI3 Tool Group
+          _buildToolButton(
+            mode: FigmaToolMode.select,
+            icon: Icons.near_me_outlined,
+            tooltip: 'Move (V)',
           ),
-          const SizedBox(width: 6),
+          _buildToolButton(
+            mode: FigmaToolMode.frame,
+            icon: Icons.tag,
+            tooltip: 'Frame (F)',
+            onSpecialPress: onAddFrame,
+          ),
+          _buildToolButton(
+            mode: FigmaToolMode.rect,
+            icon: Icons.crop_square_rounded,
+            tooltip: 'Rectangle (R)',
+            onSpecialPress: onAddCard,
+          ),
+          _buildToolButton(
+            mode: FigmaToolMode.text,
+            icon: Icons.title_rounded,
+            tooltip: 'Text (T)',
+            onSpecialPress: onAddText,
+          ),
+          _buildToolButton(
+            mode: FigmaToolMode.component,
+            icon: Icons.grid_view_rounded,
+            tooltip: 'Assets & Components (Shift+I)',
+            onSpecialPress: onOpenComponentLibrary,
+          ),
+          _buildToolButton(
+            mode: FigmaToolMode.hand,
+            icon: Icons.pan_tool_outlined,
+            tooltip: 'Hand tool (H)',
+          ),
 
-          // 2. Undo / Redo
+          _buildDivider(),
+
+          // Contextual Figma Actions (Component / Auto Layout / Group / Duplicate)
+          if (hasSel) ...[
+            _buildIconButton(
+              icon: Icons.diamond_outlined,
+              tooltip: isComp ? 'Detach Main Component' : 'Create component (Ctrl+Alt+K)',
+              enabled: true,
+              isActive: isComp,
+              activeColor: _figmaPurple,
+              onPressed: onToggleMainComponent ?? () {},
+            ),
+            _buildIconButton(
+              icon: Icons.view_quilt_outlined,
+              tooltip: 'Auto layout (Shift+A)',
+              enabled: true,
+              isActive: isAutoLayout,
+              onPressed: onToggleAutoLayout,
+            ),
+            _buildIconButton(
+              icon: Icons.content_copy_rounded,
+              tooltip: 'Duplicate (Ctrl+D)',
+              enabled: true,
+              onPressed: onDuplicateSelected,
+            ),
+            _buildIconButton(
+              icon: Icons.delete_outline_rounded,
+              tooltip: 'Delete (Del)',
+              enabled: true,
+              onPressed: onDeleteSelected,
+            ),
+            _buildDivider(),
+          ],
+
+          // Undo / Redo (Subtle monochrome)
           _buildIconButton(
-            icon: Icons.undo,
-            tooltip: '실행 취소 (Ctrl+Z)',
+            icon: Icons.undo_rounded,
+            tooltip: 'Undo (Ctrl+Z)',
             enabled: canUndo,
             onPressed: onUndo,
           ),
           _buildIconButton(
-            icon: Icons.redo,
-            tooltip: '다시 실행 (Ctrl+Y)',
+            icon: Icons.redo_rounded,
+            tooltip: 'Redo (Ctrl+Shift+Z)',
             enabled: canRedo,
             onPressed: onRedo,
           ),
 
           _buildDivider(),
 
-          // 3. Figma Core Tools (Select, Frame, Shape, Text, Component, Hand)
-          _buildToolButton(
-            mode: FigmaToolMode.select,
-            icon: Icons.near_me_outlined,
-            tooltip: '선택 및 이동 도구 (V)',
-          ),
-          _buildToolButton(
-            mode: FigmaToolMode.frame,
-            icon: Icons.crop_free,
-            tooltip: '새 프레임/섹션 생성 (F)',
-            onSpecialPress: onAddFrame,
-          ),
-          _buildToolButton(
-            mode: FigmaToolMode.rect,
-            icon: Icons.rectangle_outlined,
-            tooltip: '카드 / 사각형 (R)',
-            onSpecialPress: onAddCard,
-          ),
-          _buildToolButton(
-            mode: FigmaToolMode.text,
-            icon: Icons.text_fields,
-            tooltip: '텍스트 레이어 추가 (T)',
-            onSpecialPress: onAddText,
-          ),
-          _buildToolButton(
-            mode: FigmaToolMode.component,
-            icon: Icons.dashboard_customize_outlined,
-            tooltip: '컴포넌트 라이브러리 (Shift+I)',
-            onSpecialPress: onOpenComponentLibrary,
-          ),
-          _buildToolButton(
-            mode: FigmaToolMode.hand,
-            icon: Icons.pan_tool_outlined,
-            tooltip: '핸드 이동 툴 (H / Space)',
-          ),
-
-          _buildDivider(),
-
-          // 4. Quick Actions for Selected Element
-          _buildIconButton(
-            icon: Icons.content_cut,
-            tooltip: '요소 오려내기 / 잘라내기 (Ctrl+X)',
-            enabled: selectedElement != null,
-            color: selectedElement != null ? const Color(0xFFF43F5E) : null,
-            onPressed: onCutSelected,
-          ),
-          _buildIconButton(
-            icon: Icons.copy,
-            tooltip: '컴포넌트 복사 (Ctrl+C)',
-            enabled: selectedElement != null,
-            color: selectedElement != null ? const Color(0xFF38BDF8) : null,
-            onPressed: onCopySelected,
-          ),
-          _buildIconButton(
-            icon: Icons.paste,
-            tooltip: '컴포넌트 붙여넣기 (Ctrl+V)',
-            enabled: canPaste,
-            color: canPaste ? const Color(0xFF0052FF) : null,
-            onPressed: onPasteSelected,
-          ),
-          _buildIconButton(
-            icon: Icons.format_paint_outlined,
-            tooltip: '속성 / 스타일만 복사 (Ctrl+Alt+C)',
-            enabled: selectedElement != null,
-            color: selectedElement != null ? const Color(0xFFA855F7) : null,
-            onPressed: onCopyProperties,
-          ),
-          _buildIconButton(
-            icon: Icons.brush_outlined,
-            tooltip: '속성 / 스타일만 붙여넣기 (Ctrl+Alt+V)',
-            enabled: canPasteProperties,
-            color: canPasteProperties ? const Color(0xFF10B981) : null,
-            onPressed: onPasteProperties,
-          ),
-          _buildIconButton(
-            icon: Icons.control_point_duplicate,
-            tooltip: '선택 요소 즉시 복제 (Ctrl+D)',
-            enabled: selectedElement != null,
-            onPressed: onDuplicateSelected,
-          ),
-          _buildIconButton(
-            icon: Icons.auto_awesome,
-            tooltip: selectedElement?.isComponent == true ? '메인 컴포넌트 해제' : '메인 컴포넌트로 생성 (Ctrl+Alt+K)',
-            enabled: selectedElement != null,
-            color: selectedElement?.isComponent == true ? const Color(0xFFA78BFA) : null,
-            onPressed: onToggleMainComponent ?? () {},
-          ),
-          _buildIconButton(
-            icon: Icons.folder_open,
-            tooltip: '그룹화 (Ctrl+G)',
-            enabled: selectedElement != null,
-            color: selectedElement != null ? const Color(0xFFFBBF24) : null,
-            onPressed: onGroupSelected,
-          ),
-          _buildIconButton(
-            icon: Icons.auto_awesome_motion,
-            tooltip: '오토레이아웃 토글 (Shift+A)',
-            enabled: selectedElement != null,
-            color: selectedElement != null && selectedElement!.autoLayoutDirection != AutoLayoutDirection.none
-                ? const Color(0xFF0052FF)
-                : (selectedElement != null ? const Color(0xFF38BDF8) : null),
-            onPressed: onToggleAutoLayout,
-          ),
-          _buildIconButton(
-            icon: Icons.call_split,
-            tooltip: '그룹/리스트 분해 (Ctrl+Shift+G)',
-            enabled: selectedElement != null &&
-                (selectedElement!.props['items'] is List ||
-                 selectedElement!.type == ElementType.group ||
-                 selectedElement!.children.isNotEmpty),
-            color: selectedElement != null ? const Color(0xFF38BDF8) : null,
-            onPressed: onUngroupSelected,
-          ),
-          _buildIconButton(
-            icon: Icons.delete_outline,
-            tooltip: '삭제 (Delete)',
-            enabled: selectedElement != null,
-            color: selectedElement != null ? const Color(0xFFEF4444) : null,
-            onPressed: onDeleteSelected,
-          ),
-
-          _buildDivider(),
-
-          // 5. Figma Alignment Suite (When Element Selected)
-          _buildIconButton(
-            icon: Icons.align_horizontal_left,
-            tooltip: '좌측 정렬',
-            enabled: selectedElement != null,
-            onPressed: () => onAlignSelected('left'),
-          ),
-          _buildIconButton(
-            icon: Icons.align_horizontal_center,
-            tooltip: '수평 중앙 정렬',
-            enabled: selectedElement != null,
-            onPressed: () => onAlignSelected('center_h'),
-          ),
-          _buildIconButton(
-            icon: Icons.align_horizontal_right,
-            tooltip: '우측 정렬',
-            enabled: selectedElement != null,
-            onPressed: () => onAlignSelected('right'),
-          ),
-          _buildIconButton(
-            icon: Icons.align_vertical_top,
-            tooltip: '상단 정렬',
-            enabled: selectedElement != null,
-            onPressed: () => onAlignSelected('top'),
-          ),
-          _buildIconButton(
-            icon: Icons.align_vertical_center,
-            tooltip: '수직 중앙 정렬',
-            enabled: selectedElement != null,
-            onPressed: () => onAlignSelected('center_v'),
-          ),
-          _buildIconButton(
-            icon: Icons.align_vertical_bottom,
-            tooltip: '하단 정렬',
-            enabled: selectedElement != null,
-            onPressed: () => onAlignSelected('bottom'),
-          ),
-
-          _buildDivider(),
-
-          // 6. Figma Local Variables (Design System)
-          ElevatedButton.icon(
-            icon: const Icon(Icons.tune, size: 14, color: Color(0xFF38BDF8)),
-            label: const Text('Variables', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2C2C2C),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-                side: const BorderSide(color: Color(0xFF404040)),
-              ),
-            ),
+          // Figma UI3 Actions / Variables / AI Pill
+          _buildActionChip(
+            icon: Icons.tune_rounded,
+            label: 'Variables',
+            tooltip: 'Local Variables & Design System',
             onPressed: onOpenDesignSystem,
           ),
+          if (onOpenAiAgent != null) ...[
+            const SizedBox(width: 4),
+            _buildActionChip(
+              icon: Icons.auto_awesome,
+              label: 'AI',
+              tooltip: 'AI Design Assistant',
+              accentColor: _figmaPurple,
+              onPressed: onOpenAiAgent!,
+            ),
+          ],
+          if (onOpenPlayConsole != null) ...[
+            const SizedBox(width: 4),
+            _buildIconButton(
+              icon: Icons.storefront_outlined,
+              tooltip: 'Google Play Console Studio',
+              enabled: true,
+              onPressed: onOpenPlayConsole!,
+            ),
+          ],
         ],
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildDivider() {
     return Container(
       width: 1,
       height: 20,
       margin: const EdgeInsets.symmetric(horizontal: 6),
-      color: const Color(0xFF2C2C2C),
+      color: const Color(0xFF424242),
     );
   }
 
@@ -333,26 +255,29 @@ class FigmaToolbar extends StatelessWidget {
     final isActive = activeMode == mode;
     return Tooltip(
       message: tooltip,
-      child: InkWell(
-        onTap: () {
-          onModeChanged(mode);
-          if (onSpecialPress != null) {
-            onSpecialPress();
-          }
-        },
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          width: 32,
-          height: 32,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          decoration: BoxDecoration(
-            color: isActive ? const Color(0xFF0052FF) : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Icon(
-            icon,
-            size: 17,
-            color: isActive ? Colors.white : const Color(0xFFA3A3A3),
+      waitDuration: const Duration(milliseconds: 400),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            onModeChanged(mode);
+            if (onSpecialPress != null) onSpecialPress();
+          },
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: const Color(0xFF383838),
+          child: Container(
+            width: 34,
+            height: 34,
+            margin: const EdgeInsets.symmetric(horizontal: 1),
+            decoration: BoxDecoration(
+              color: isActive ? _figmaBlue : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(
+              icon,
+              size: 17,
+              color: isActive ? Colors.white : const Color(0xFFE0E0E0),
+            ),
           ),
         ),
       ),
@@ -364,28 +289,81 @@ class FigmaToolbar extends StatelessWidget {
     required String tooltip,
     required bool enabled,
     required VoidCallback onPressed,
-    Color? color,
+    bool isActive = false,
+    Color activeColor = _figmaBlue,
   }) {
     return Tooltip(
       message: tooltip,
-      child: InkWell(
-        onTap: enabled ? onPressed : null,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          width: 30,
-          height: 30,
-          margin: const EdgeInsets.symmetric(horizontal: 1),
-          alignment: Alignment.center,
-          child: Icon(
-            icon,
-            size: 16,
-            color: enabled
-                ? (color ?? const Color(0xFFD4D4D4))
-                : const Color(0xFF525252),
+      waitDuration: const Duration(milliseconds: 400),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: const Color(0xFF383838),
+          child: Container(
+            width: 32,
+            height: 32,
+            margin: const EdgeInsets.symmetric(horizontal: 1),
+            decoration: BoxDecoration(
+              color: isActive ? activeColor.withValues(alpha: 0.22) : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              icon,
+              size: 16,
+              color: !enabled
+                  ? const Color(0xFF5A5A5A)
+                  : (isActive ? activeColor : const Color(0xFFE0E0E0)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionChip({
+    required IconData icon,
+    required String label,
+    required String tooltip,
+    required VoidCallback onPressed,
+    Color? accentColor,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      waitDuration: const Duration(milliseconds: 400),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(8),
+          hoverColor: const Color(0xFF424242),
+          child: Container(
+            height: 32,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF383838),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 14, color: accentColor ?? const Color(0xFFE0E0E0)),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFFF0F0F0),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-

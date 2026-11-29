@@ -15,6 +15,9 @@ class CanvasEditor extends StatefulWidget {
   final VoidCallback onSlideModified;
   final bool showLayoutGrid;
   final bool showRulers;
+  final double zoomScale;
+  final ValueChanged<double>? onZoomScaleChanged;
+  final ValueChanged<String>? onContextMenuAction;
 
   const CanvasEditor({
     super.key,
@@ -26,6 +29,9 @@ class CanvasEditor extends StatefulWidget {
     required this.onSlideModified,
     this.showLayoutGrid = false,
     this.showRulers = true,
+    this.zoomScale = 0.55,
+    this.onZoomScaleChanged,
+    this.onContextMenuAction,
   });
 
   @override
@@ -33,8 +39,9 @@ class CanvasEditor extends StatefulWidget {
 }
 
 class _CanvasEditorState extends State<CanvasEditor> {
-  double _scale = 0.55;
+  final TransformationController _transformController = TransformationController();
   String? _editingElementId;
+  String? _hoveredElementId;
   final TextEditingController _inlineTextController = TextEditingController();
   final FocusNode _inlineFocusNode = FocusNode();
 
@@ -43,10 +50,95 @@ class _CanvasEditorState extends State<CanvasEditor> {
   Offset? _selectionEnd;
 
   @override
+  void initState() {
+    super.initState();
+    _applyZoomMatrix(widget.zoomScale);
+  }
+
+  @override
+  void didUpdateWidget(covariant CanvasEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((oldWidget.zoomScale - widget.zoomScale).abs() > 0.005) {
+      _applyZoomMatrix(widget.zoomScale);
+    }
+  }
+
+  void _applyZoomMatrix(double scale) {
+    final current = _transformController.value;
+    final tx = current.storage[12];
+    final ty = current.storage[13];
+    _transformController.value = Matrix4.identity()
+      ..translate(tx == 0 ? 120.0 : tx, ty == 0 ? 48.0 : ty)
+      ..scale(scale);
+  }
+
+  @override
   void dispose() {
+    _transformController.dispose();
     _inlineTextController.dispose();
     _inlineFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _showFigmaContextMenu(Offset globalPos, DeckElement? target) async {
+    if (widget.onContextMenuAction == null) return;
+    if (target != null && widget.selectedElement?.id != target.id) {
+      widget.onElementSelected(target);
+      widget.onMultiSelectChanged({target.id});
+    }
+    final action = await showMenu<String>(
+      context: context,
+      color: const Color(0xFF2C2C2C),
+      elevation: 16,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: Color(0xFF424242)),
+      ),
+      position: RelativeRect.fromLTRB(globalPos.dx, globalPos.dy, globalPos.dx + 1, globalPos.dy + 1),
+      items: [
+        if (target != null) _ctxItem('copy', 'Copy', 'Ctrl+C'),
+        _ctxItem('paste', 'Paste here', 'Ctrl+V'),
+        if (target != null) _ctxItem('duplicate', 'Duplicate', 'Ctrl+D'),
+        if (target != null) const PopupMenuDivider(height: 8),
+        if (target != null) _ctxItem('front', 'Bring to front', ']'),
+        if (target != null) _ctxItem('back', 'Send to back', '['),
+        if (target != null) const PopupMenuDivider(height: 8),
+        if (target != null) _ctxItem('group', 'Group selection', 'Ctrl+G'),
+        if (target != null) _ctxItem('ungroup', 'Ungroup', 'Ctrl+Shift+G'),
+        if (target != null) _ctxItem('autoLayout', 'Add / toggle auto layout', 'Shift+A'),
+        if (target != null) _ctxItem('component', target.isComponent ? 'Detach main component' : 'Create component', 'Ctrl+Alt+K'),
+        if (target != null) const PopupMenuDivider(height: 8),
+        if (target != null) _ctxItem('delete', 'Delete', 'Del', isDanger: true),
+      ],
+    );
+    if (action != null) {
+      widget.onContextMenuAction!(action);
+    }
+  }
+
+  PopupMenuItem<String> _ctxItem(String value, String label, String shortcut, {bool isDanger = false}) {
+    return PopupMenuItem<String>(
+      value: value,
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: isDanger ? const Color(0xFFF87171) : const Color(0xFFF0F0F0),
+              fontSize: 11.5,
+            ),
+          ),
+          const SizedBox(width: 24),
+          Text(
+            shortcut,
+            style: const TextStyle(color: Color(0xFF8C8C8C), fontSize: 10.5),
+          ),
+        ],
+      ),
+    );
   }
 
   void _openIconStudio(DeckElement elem) {
@@ -117,98 +209,64 @@ class _CanvasEditorState extends State<CanvasEditor> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        // Top Toolbar: Zoom Controls & Slide Title
-        Container(
-          height: 48,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          decoration: const BoxDecoration(
-            color: Color(0xFF1E1E1E), // Figma Dark Mode
-            border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
-          ),
-          child: Row(
+    return Container(
+      color: const Color(0xFF1E1E1E), // Authentic Figma Infinite Dark Canvas
+      child: InteractiveViewer(
+        transformationController: _transformController,
+        constrained: false,
+        boundaryMargin: const EdgeInsets.all(600),
+        minScale: 0.15,
+        maxScale: 3.0,
+        onInteractionEnd: (_) {
+          final currentScale = _transformController.value.getMaxScaleOnAxis();
+          widget.onZoomScaleChanged?.call(currentScale.clamp(0.15, 3.0));
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(260, 80, 260, 140),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
-                child: Text(
-                  widget.slide.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.zoom_out, size: 20, color: Color(0xFFA3A3A3)),
-                onPressed: () {
-                  setState(() {
-                    if (_scale > 0.25) _scale -= 0.05;
-                  });
-                },
-                tooltip: '축소',
-              ),
-              Text(
-                '${(_scale * 100).toInt()}%',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
-              ),
-              IconButton(
-                icon: const Icon(Icons.zoom_in, size: 20, color: Color(0xFFA3A3A3)),
-                onPressed: () {
-                  setState(() {
-                    if (_scale < 1.0) _scale += 0.05;
-                  });
-                },
-                tooltip: '확대',
-              ),
-              const SizedBox(width: 8),
-              ElevatedButton.icon(
-                icon: const Icon(Icons.fit_screen, size: 14),
-                label: const Text('핏', style: TextStyle(fontSize: 11)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2C2C2C),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                ),
-                onPressed: () {
-                  setState(() {
-                    _scale = 0.55;
-                  });
-                },
-              ),
-            ],
-          ),
-        ),
-
-        // Scrollable 1920x1080 Canvas Area
-        Expanded(
-          child: Container(
-            color: const Color(0xFF141414), // Figma Infinite Dark Canvas Background
-            child: InteractiveViewer(
-              constrained: false,
-              boundaryMargin: const EdgeInsets.all(200),
-              minScale: 0.2,
-              maxScale: 2.0,
-              child: Padding(
-                padding: const EdgeInsets.all(40),
-                child: Center(
-                  child: Container(
-                    width: 1920,
-                    height: 1080,
-                    decoration: BoxDecoration(
-                      color: widget.slide.backgroundColor,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.12),
-                          blurRadius: 30,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
+              // Authentic Figma outer Frame label above the artboard
+              Padding(
+                padding: const EdgeInsets.only(left: 2, bottom: 10),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.tag, size: 13, color: Color(0xFF8C8C8C)),
+                    const SizedBox(width: 5),
+                    Text(
+                      widget.slide.title,
+                      style: const TextStyle(
+                        color: Color(0xFF999999),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                    child: Stack(
+                    const SizedBox(width: 10),
+                    const Text(
+                      '1920 × 1080',
+                      style: TextStyle(color: Color(0xFF666666), fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              GestureDetector(
+                onSecondaryTapDown: (details) => _showFigmaContextMenu(details.globalPosition, null),
+                child: Container(
+                  width: 1920,
+                  height: 1080,
+                  decoration: BoxDecoration(
+                    color: widget.slide.backgroundColor,
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x55000000),
+                        blurRadius: 40,
+                        offset: Offset(0, 14),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
                       clipBehavior: Clip.none,
                       children: [
                         // Slide Background Click to Deselect & Drop Target from AutoLayout to Canvas & Assets Drop
@@ -335,176 +393,183 @@ class _CanvasEditorState extends State<CanvasEditor> {
                         ...widget.slide.elements.where((elem) => elem.isVisible).map((elem) {
                           final isSelected = widget.selectedElement?.id == elem.id ||
                               widget.selectedElementIds.contains(elem.id);
+                          final isHovered = _hoveredElementId == elem.id && !isSelected;
+                          final isCompOrInst = elem.isComponent || elem.componentId != null;
+                          final accentColor = isCompOrInst ? const Color(0xFF9747FF) : const Color(0xFF0C8CE9);
                           return Positioned(
                             left: elem.x,
                             top: elem.y,
                             width: elem.width,
                             height: elem.height,
-                            child: GestureDetector(
-                              onTap: () {
-                                final isCtrl = HardwareKeyboard.instance.isControlPressed ||
-                                    HardwareKeyboard.instance.isMetaPressed;
-                                final isShift = HardwareKeyboard.instance.isShiftPressed;
-
-                                if (isCtrl || isShift) {
-                                  final newSet = Set<String>.from(widget.selectedElementIds);
-                                  if (newSet.contains(elem.id)) {
-                                    newSet.remove(elem.id);
-                                  } else {
-                                    newSet.add(elem.id);
-                                  }
-                                  widget.onMultiSelectChanged(newSet);
-                                  widget.onElementSelected(newSet.isNotEmpty ? elem : null);
-                                } else {
-                                  widget.onMultiSelectChanged({elem.id});
-                                  widget.onElementSelected(elem);
+                            child: MouseRegion(
+                              onEnter: (_) => setState(() => _hoveredElementId = elem.id),
+                              onExit: (_) {
+                                if (_hoveredElementId == elem.id) {
+                                  setState(() => _hoveredElementId = null);
                                 }
                               },
-                              onDoubleTap: () => _startEditing(elem),
-                              onPanUpdate: elem.isLocked || _editingElementId == elem.id
-                                  ? null
-                                  : (details) {
-                                      setState(() {
-                                        if (widget.selectedElementIds.contains(elem.id) &&
-                                            widget.selectedElementIds.length > 1) {
-                                          for (final other in widget.slide.elements) {
-                                            if (widget.selectedElementIds.contains(other.id) && !other.isLocked) {
-                                              other.x += details.delta.dx;
-                                              other.y += details.delta.dy;
+                              child: GestureDetector(
+                                onSecondaryTapDown: (details) => _showFigmaContextMenu(details.globalPosition, elem),
+                                onTap: () {
+                                  final isCtrl = HardwareKeyboard.instance.isControlPressed ||
+                                      HardwareKeyboard.instance.isMetaPressed;
+                                  final isShift = HardwareKeyboard.instance.isShiftPressed;
+
+                                  if (isCtrl || isShift) {
+                                    final newSet = Set<String>.from(widget.selectedElementIds);
+                                    if (newSet.contains(elem.id)) {
+                                      newSet.remove(elem.id);
+                                    } else {
+                                      newSet.add(elem.id);
+                                    }
+                                    widget.onMultiSelectChanged(newSet);
+                                    widget.onElementSelected(newSet.isNotEmpty ? elem : null);
+                                  } else {
+                                    widget.onMultiSelectChanged({elem.id});
+                                    widget.onElementSelected(elem);
+                                  }
+                                },
+                                onDoubleTap: () => _startEditing(elem),
+                                onPanUpdate: elem.isLocked || _editingElementId == elem.id
+                                    ? null
+                                    : (details) {
+                                        setState(() {
+                                          if (widget.selectedElementIds.contains(elem.id) &&
+                                              widget.selectedElementIds.length > 1) {
+                                            for (final other in widget.slide.elements) {
+                                              if (widget.selectedElementIds.contains(other.id) && !other.isLocked) {
+                                                other.x += details.delta.dx;
+                                                other.y += details.delta.dy;
+                                              }
                                             }
+                                          } else {
+                                            elem.x += details.delta.dx;
+                                            elem.y += details.delta.dy;
                                           }
-                                        } else {
-                                          elem.x += details.delta.dx;
-                                          elem.y += details.delta.dy;
-                                        }
-                                      });
-                                      widget.onSlideModified();
-                                    },
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  border: isSelected
-                                      ? Border.all(
-                                          color: elem.isComponent
-                                              ? const Color(0xFF7C3AED)
-                                              : (elem.componentId != null ? const Color(0xFF60A5FA) : const Color(0xFF0052FF)),
-                                          width: 2,
-                                        )
-                                      : (elem.isComponent
-                                          ? Border.all(color: const Color(0xFF7C3AED).withOpacity(0.5), width: 1.5)
-                                          : (elem.componentId != null
-                                              ? Border.all(color: const Color(0xFF60A5FA).withOpacity(0.4), width: 1)
-                                              : (elem.type == ElementType.group
-                                                  ? Border.all(color: const Color(0xFF38BDF8).withOpacity(0.3), width: 1)
-                                                  : null))),
-                                ),
-                                child: Stack(
-                                  clipBehavior: Clip.none,
-                                  children: [
-                                    _buildInnerElement(elem),
-                                    if (isSelected)
-                                      Positioned(
-                                        top: -24,
-                                        left: 0,
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: elem.isLocked ? const Color(0xFFF59E0B) : (elem.isComponent ? const Color(0xFF7C3AED) : (elem.componentId != null ? const Color(0xFF2563EB) : const Color(0xFF0052FF))),
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              if (elem.isLocked) ...[
-                                                const Icon(Icons.lock, color: Colors.white, size: 10),
-                                                const SizedBox(width: 4),
-                                              ],
-                                              Text(
-                                                '${elem.name} (${elem.x.toInt()}, ${elem.y.toInt()}) [${elem.width.toInt()}×${elem.height.toInt()}]',
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
+                                        });
+                                        widget.onSlideModified();
+                                      },
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    border: isSelected
+                                        ? Border.all(color: accentColor, width: 1.5)
+                                        : (isHovered
+                                            ? Border.all(color: accentColor.withValues(alpha: 0.7), width: 1.2)
+                                            : null),
+                                  ),
+                                  child: Stack(
+                                    clipBehavior: Clip.none,
+                                    children: [
+                                      _buildInnerElement(elem),
+                                      // Authentic Figma bottom-center dimension pill (e.g. 320 × 64)
+                                      if (isSelected)
+                                        Positioned(
+                                          bottom: -24,
+                                          left: 0,
+                                          right: 0,
+                                          child: Center(
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                              decoration: BoxDecoration(
+                                                color: elem.isLocked ? const Color(0xFFF59E0B) : accentColor,
+                                                borderRadius: BorderRadius.circular(3),
                                               ),
-                                            ],
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  if (elem.isLocked) ...[
+                                                    const Icon(Icons.lock, color: Colors.white, size: 9),
+                                                    const SizedBox(width: 3),
+                                                  ],
+                                                  Text(
+                                                    '${elem.width.round()} × ${elem.height.round()}',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 10,
+                                                      fontWeight: FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    if (isSelected && !elem.isLocked) ...[
-                                      // Top-Left Handle
-                                      Positioned(
-                                        left: -6,
-                                        top: -6,
-                                        child: GestureDetector(
-                                          onPanUpdate: (details) {
-                                            setState(() {
-                                              final newW = (elem.width - details.delta.dx).clamp(40.0, 1920.0);
-                                              final newH = (elem.height - details.delta.dy).clamp(24.0, 1080.0);
-                                              elem.x += (elem.width - newW);
-                                              elem.y += (elem.height - newH);
-                                              elem.width = newW;
-                                              elem.height = newH;
-                                              elem.applyAutoLayout();
-                                            });
-                                            widget.onSlideModified();
-                                          },
-                                          child: _buildFigmaHandle(),
+                                      if (isSelected && !elem.isLocked) ...[
+                                        // Top-Left Handle
+                                        Positioned(
+                                          left: -5,
+                                          top: -5,
+                                          child: GestureDetector(
+                                            onPanUpdate: (details) {
+                                              setState(() {
+                                                final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
+                                                final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                elem.x += (elem.width - newW);
+                                                elem.y += (elem.height - newH);
+                                                elem.width = newW;
+                                                elem.height = newH;
+                                                elem.applyAutoLayout();
+                                              });
+                                              widget.onSlideModified();
+                                            },
+                                            child: _buildFigmaHandle(accentColor),
+                                          ),
                                         ),
-                                      ),
-                                      // Top-Right Handle
-                                      Positioned(
-                                        right: -6,
-                                        top: -6,
-                                        child: GestureDetector(
-                                          onPanUpdate: (details) {
-                                            setState(() {
-                                              final newH = (elem.height - details.delta.dy).clamp(24.0, 1080.0);
-                                              elem.y += (elem.height - newH);
-                                              elem.height = newH;
-                                              elem.width = (elem.width + details.delta.dx).clamp(40.0, 1920.0);
-                                              elem.applyAutoLayout();
-                                            });
-                                            widget.onSlideModified();
-                                          },
-                                          child: _buildFigmaHandle(),
+                                        // Top-Right Handle
+                                        Positioned(
+                                          right: -5,
+                                          top: -5,
+                                          child: GestureDetector(
+                                            onPanUpdate: (details) {
+                                              setState(() {
+                                                final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                elem.y += (elem.height - newH);
+                                                elem.height = newH;
+                                                elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
+                                                elem.applyAutoLayout();
+                                              });
+                                              widget.onSlideModified();
+                                            },
+                                            child: _buildFigmaHandle(accentColor),
+                                          ),
                                         ),
-                                      ),
-                                      // Bottom-Left Handle
-                                      Positioned(
-                                        left: -6,
-                                        bottom: -6,
-                                        child: GestureDetector(
-                                          onPanUpdate: (details) {
-                                            setState(() {
-                                              final newW = (elem.width - details.delta.dx).clamp(40.0, 1920.0);
-                                              elem.x += (elem.width - newW);
-                                              elem.width = newW;
-                                              elem.height = (elem.height + details.delta.dy).clamp(24.0, 1080.0);
-                                              elem.applyAutoLayout();
-                                            });
-                                            widget.onSlideModified();
-                                          },
-                                          child: _buildFigmaHandle(),
+                                        // Bottom-Left Handle
+                                        Positioned(
+                                          left: -5,
+                                          bottom: -5,
+                                          child: GestureDetector(
+                                            onPanUpdate: (details) {
+                                              setState(() {
+                                                final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
+                                                elem.x += (elem.width - newW);
+                                                elem.width = newW;
+                                                elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                elem.applyAutoLayout();
+                                              });
+                                              widget.onSlideModified();
+                                            },
+                                            child: _buildFigmaHandle(accentColor),
+                                          ),
                                         ),
-                                      ),
-                                      // Bottom-Right Handle
-                                      Positioned(
-                                        right: -6,
-                                        bottom: -6,
-                                        child: GestureDetector(
-                                          onPanUpdate: (details) {
-                                            setState(() {
-                                              elem.width = (elem.width + details.delta.dx).clamp(40.0, 1920.0);
-                                              elem.height = (elem.height + details.delta.dy).clamp(24.0, 1080.0);
-                                              elem.applyAutoLayout();
-                                            });
-                                            widget.onSlideModified();
-                                          },
-                                          child: _buildFigmaHandle(),
+                                        // Bottom-Right Handle
+                                        Positioned(
+                                          right: -5,
+                                          bottom: -5,
+                                          child: GestureDetector(
+                                            onPanUpdate: (details) {
+                                              setState(() {
+                                                elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
+                                                elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                elem.applyAutoLayout();
+                                              });
+                                              widget.onSlideModified();
+                                            },
+                                            child: _buildFigmaHandle(accentColor),
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -518,8 +583,8 @@ class _CanvasEditorState extends State<CanvasEditor> {
                             child: IgnorePointer(
                               child: Container(
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0052FF).withOpacity(0.12),
-                                  border: Border.all(color: const Color(0xFF0052FF), width: 1.5),
+                                  color: const Color(0xFF0C8CE9).withValues(alpha: 0.12),
+                                  border: Border.all(color: const Color(0xFF0C8CE9), width: 1),
                                 ),
                               ),
                             ),
@@ -528,26 +593,21 @@ class _CanvasEditorState extends State<CanvasEditor> {
                     ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
-      ],
-    );
+      );
   }
 
-  Widget _buildFigmaHandle() {
+  Widget _buildFigmaHandle([Color borderColor = const Color(0xFF0C8CE9)]) {
     return Container(
-      width: 11,
-      height: 11,
+      width: 9,
+      height: 9,
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.rectangle,
-        borderRadius: BorderRadius.circular(2),
-        border: Border.all(color: const Color(0xFF0052FF), width: 1.8),
-        boxShadow: const [
-          BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1)),
-        ],
+        border: Border.all(color: borderColor, width: 1.5),
       ),
     );
   }

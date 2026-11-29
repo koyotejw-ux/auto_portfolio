@@ -11,8 +11,13 @@ void main() {
     await tester.pumpWidget(const DeckStudioApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('DeckStudio (데스크탑 포트폴리오 에디터)'), findsOneWidget);
-    expect(find.text('컴포넌트 삽입'), findsOneWidget);
+    expect(find.text('Drafts'), findsOneWidget);
+    expect(find.text('File'), findsOneWidget);
+    expect(find.text('Assets'), findsOneWidget);
+    expect(find.text('Layers'), findsOneWidget);
+    expect(find.text('Design'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('Variables'), findsOneWidget);
 
     addTearDown(tester.view.resetPhysicalSize);
   });

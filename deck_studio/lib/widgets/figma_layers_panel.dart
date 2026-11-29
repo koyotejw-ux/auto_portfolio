@@ -68,83 +68,62 @@ class _FigmaLayersPanelState extends State<FigmaLayersPanel> {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        color: Color(0xFF1E1E1E), // Figma UI3 Dark Theme
+        color: Color(0xFF2C2C2C), // Figma UI3 Floating Panel Surface
       ),
       child: Column(
         children: [
-          // Header: Layers title + Group / Ungroup buttons
+          // Header: Layers title + subtle monochrome actions
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
+              border: Border(bottom: BorderSide(color: Color(0xFF383838))),
             ),
             child: Row(
               children: [
-                const Icon(Icons.layers, color: Color(0xFF38BDF8), size: 15),
-                const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
-                    'Layers & Hierarchy',
+                    'Layers',
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFE5E5E5),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.2,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                // Copy Component (Ctrl+C)
-                if (widget.onCopySelected != null)
-                  IconButton(
-                    icon: const Icon(Icons.copy, size: 14, color: Color(0xFF38BDF8)),
-                    tooltip: '선택 컴포넌트 복사 (하위 포함, Ctrl+C)',
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                    onPressed: widget.selectedElement != null ? widget.onCopySelected : null,
-                  ),
-                // Paste Component (Ctrl+V)
-                if (widget.onPasteSelected != null)
-                  IconButton(
-                    icon: Icon(Icons.paste, size: 14, color: widget.canPaste ? const Color(0xFF38BDF8) : const Color(0xFF475569)),
-                    tooltip: '컴포넌트 붙여넣기 (Ctrl+V)',
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
-                    onPressed: widget.canPaste ? widget.onPasteSelected : null,
-                  ),
-                // Create Component (Ctrl+Alt+K)
                 if (widget.onToggleMainComponent != null)
                   IconButton(
                     icon: Icon(
-                      Icons.auto_awesome,
-                      size: 14,
-                      color: widget.selectedElement?.isComponent == true ? const Color(0xFFA78BFA) : const Color(0xFF94A3B8),
+                      Icons.diamond_outlined,
+                      size: 13,
+                      color: widget.selectedElement?.isComponent == true
+                          ? const Color(0xFF9747FF)
+                          : const Color(0xFF999999),
                     ),
                     tooltip: widget.selectedElement?.isComponent == true
-                        ? '메인 컴포넌트 해제'
-                        : '메인 컴포넌트로 등록 (Ctrl+Alt+K)',
+                        ? 'Detach Main Component'
+                        : 'Create Component (Ctrl+Alt+K)',
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                    constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                     onPressed: widget.selectedElement != null ? widget.onToggleMainComponent : null,
                   ),
-                // Group button (Ctrl+G)
                 IconButton(
-                  icon: const Icon(Icons.folder_open, size: 15, color: Color(0xFF94A3B8)),
-                  tooltip: '그룹화 (Ctrl+G)',
+                  icon: const Icon(Icons.folder_outlined, size: 13, color: Color(0xFF999999)),
+                  tooltip: 'Group selection (Ctrl+G)',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                  constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                   onPressed: widget.onGroupSelected,
                 ),
-                // Ungroup button (Ctrl+Shift+G)
                 IconButton(
-                  icon: const Icon(Icons.call_split, size: 15, color: Color(0xFF94A3B8)),
-                  tooltip: '그룹 분해 (Ctrl+Shift+G)',
+                  icon: const Icon(Icons.call_split, size: 13, color: Color(0xFF999999)),
+                  tooltip: 'Ungroup (Ctrl+Shift+G)',
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 20, minHeight: 20),
+                  constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
                   onPressed: widget.onUngroupSelected,
                 ),
               ],
@@ -156,8 +135,8 @@ class _FigmaLayersPanelState extends State<FigmaLayersPanel> {
             child: widget.slide.elements.isEmpty
                 ? const Center(
                     child: Text(
-                      '요소 없음',
-                      style: TextStyle(color: Color(0xFF64748B), fontSize: 11),
+                      'No layers',
+                      style: TextStyle(color: Color(0xFF7A7A7A), fontSize: 11),
                     ),
                   )
                 : ListView(
@@ -168,24 +147,27 @@ class _FigmaLayersPanelState extends State<FigmaLayersPanel> {
                   ),
           ),
 
-          // Bottom summary bar
+          // Minimal footer
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            height: 28,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: const BoxDecoration(
-              color: Color(0xFF0F172A),
-              border: Border(top: BorderSide(color: Color(0xFF334155))),
+              color: Color(0xFF282828),
+              border: Border(top: BorderSide(color: Color(0xFF383838))),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '${widget.slide.elements.length}개 최상위 레이어',
-                  style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5),
+                  '${widget.slide.elements.length} layers',
+                  style: const TextStyle(color: Color(0xFF8C8C8C), fontSize: 10.5),
                 ),
-                Text(
-                  widget.selectedElement != null ? widget.selectedElement!.name : '선택 없음',
-                  style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 10.5, fontWeight: FontWeight.bold),
-                  overflow: TextOverflow.ellipsis,
+                Flexible(
+                  child: Text(
+                    widget.selectedElement != null ? widget.selectedElement!.name : '',
+                    style: const TextStyle(color: Color(0xFF0C8CE9), fontSize: 10.5, fontWeight: FontWeight.w500),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
@@ -206,11 +188,14 @@ class _FigmaLayersPanelState extends State<FigmaLayersPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          margin: EdgeInsets.only(left: 4.0 + (depth * 14.0), right: 4.0, top: 1.0, bottom: 1.0),
+          margin: EdgeInsets.only(left: 6.0 + (depth * 14.0), right: 6.0, top: 1.0, bottom: 1.0),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFF0052FF).withOpacity(0.3) : Colors.transparent,
-            borderRadius: BorderRadius.circular(6),
-            border: isSelected ? Border.all(color: const Color(0xFF0052FF), width: 1) : null,
+            color: isSelected
+                ? (elem.isComponent || elem.componentId != null
+                    ? const Color(0xFF9747FF).withValues(alpha: 0.24)
+                    : const Color(0xFF0C8CE9).withValues(alpha: 0.24))
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(5),
           ),
           child: Material(
             color: Colors.transparent,

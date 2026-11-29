@@ -7,6 +7,12 @@ import 'code_export_modal.dart';
 class InspectorPanel extends StatefulWidget {
   final DeckElement? element;
   final List<DeckElement> selectedElements;
+  final DeckSlide? activeSlide;
+  final VoidCallback? onSlideUpdated;
+  final VoidCallback? onOpenVariables;
+  final VoidCallback? onOpenPlayConsole;
+  final VoidCallback? onOpenMockupCapture;
+  final VoidCallback? onOpenBuild;
   final VoidCallback onElementUpdated;
   final VoidCallback onElementDeleted;
   final VoidCallback? onToggleMainComponent;
@@ -21,6 +27,12 @@ class InspectorPanel extends StatefulWidget {
     super.key,
     required this.element,
     this.selectedElements = const [],
+    this.activeSlide,
+    this.onSlideUpdated,
+    this.onOpenVariables,
+    this.onOpenPlayConsole,
+    this.onOpenMockupCapture,
+    this.onOpenBuild,
     required this.onElementUpdated,
     required this.onElementDeleted,
     this.onToggleMainComponent,
@@ -109,23 +121,147 @@ class _InspectorPanelState extends State<InspectorPanel> {
     }
 
     if (widget.element == null) {
+      final bg = widget.activeSlide?.backgroundColor ?? const Color(0xFFF8FAFC);
+      final hex = bg.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase();
       return Container(
-        width: 380,
-        color: const Color(0xFF1E1E1E), // Figma Dark Slate
-        padding: const EdgeInsets.all(24),
-        child: const Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.touch_app_outlined, size: 48, color: Color(0xFF525252)),
-              SizedBox(height: 16),
-              Text(
-                '요소를 선택하면 정렬, 크기, 앵커(Constraints), 폰트,\n아이콘, 색상 및 UI 텍스트를 자유자재로 수정할 수 있습니다.\n(Shift+클릭으로 여러 요소 일괄 편집 & Auto Layout 묶기)',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFA3A3A3), fontSize: 12.5, height: 1.5),
+        color: const Color(0xFF2C2C2C), // Authentic Figma UI3 Panel Surface
+        child: ListView(
+          padding: const EdgeInsets.all(14),
+          children: [
+            // 1. Figma Page Section
+            const Text(
+              'Page',
+              style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
+            InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: widget.activeSlide == null
+                  ? null
+                  : () => _pickColor(context, bg, 'Page Background', (c) {
+                        setState(() => widget.activeSlide!.backgroundColor = c);
+                        widget.onSlideUpdated?.call();
+                      }),
+              child: Container(
+                height: 30,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF383838),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(color: const Color(0xFF555555)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        hex,
+                        style: const TextStyle(color: Color(0xFFE5E5E5), fontSize: 11.5, fontFamily: 'monospace'),
+                      ),
+                    ),
+                    const Text('100%', style: TextStyle(color: Color(0xFF999999), fontSize: 11)),
+                  ],
+                ),
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: Color(0xFF3C3C3C)),
+            ),
+
+            // 2. Local Variables Section (Figma UI3)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Local variables',
+                  style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11, fontWeight: FontWeight.w600),
+                ),
+                if (widget.onOpenVariables != null)
+                  InkWell(
+                    borderRadius: BorderRadius.circular(4),
+                    onTap: widget.onOpenVariables,
+                    child: const Padding(
+                      padding: EdgeInsets.all(4),
+                      child: Icon(Icons.tune_rounded, size: 14, color: Color(0xFFB3B3B3)),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (widget.onOpenVariables != null)
+              InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: widget.onOpenVariables,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF383838),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.palette_outlined, size: 14, color: Color(0xFF0C8CE9)),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Open variables & tokens',
+                          style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11.5),
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, size: 14, color: Color(0xFF8C8C8C)),
+                    ],
+                  ),
+                ),
+              ),
+
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(height: 1, color: Color(0xFF3C3C3C)),
+            ),
+
+            // 3. Export & Store Assets Section (Figma Export style)
+            const Text(
+              'Export & Publish',
+              style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 10),
+            if (widget.onOpenMockupCapture != null)
+              _buildFigmaEmptyActionRow(
+                icon: Icons.devices_outlined,
+                label: 'Device Mockup Screenshots',
+                onTap: widget.onOpenMockupCapture!,
+              ),
+            if (widget.onOpenPlayConsole != null) ...[
+              const SizedBox(height: 6),
+              _buildFigmaEmptyActionRow(
+                icon: Icons.storefront_outlined,
+                label: 'Google Play Console Studio',
+                onTap: widget.onOpenPlayConsole!,
               ),
             ],
-          ),
+            if (widget.onOpenBuild != null) ...[
+              const SizedBox(height: 6),
+              _buildFigmaEmptyActionRow(
+                icon: Icons.rocket_launch_outlined,
+                label: 'Build Flutter App (APK / AAB)',
+                onTap: widget.onOpenBuild!,
+              ),
+            ],
+            const SizedBox(height: 18),
+            const Text(
+              'Tip: 캔버스의 요소를 클릭하면 Position, Layout, Fill, Stroke, Typography 속성이 표시됩니다. Shift+클릭으로 다중 선택할 수 있습니다.',
+              style: TextStyle(color: Color(0xFF7A7A7A), fontSize: 10.5, height: 1.5),
+            ),
+          ],
         ),
       );
     }
@@ -135,47 +271,50 @@ class _InspectorPanelState extends State<InspectorPanel> {
     final bs = elem.boxStyle;
 
     return Container(
-      width: 380,
       decoration: const BoxDecoration(
-        color: Color(0xFF1E1E1E), // Figma Dark
-        border: Border(left: BorderSide(color: Color(0xFF2C2C2C))),
+        color: Color(0xFF2C2C2C), // Authentic Figma UI3 Panel Surface
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Inspector Header
+          // Inspector Header (Minimal Figma UI3 element title)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFF2C2C2C))),
+              border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
             ),
             child: Row(
               children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2C2C2C),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Icon(Icons.tune, color: Color(0xFF38BDF8), size: 16),
+                Icon(
+                  elem.isComponent || elem.componentId != null
+                      ? Icons.diamond_outlined
+                      : (elem.type == ElementType.text ? Icons.title_rounded : Icons.crop_square_rounded),
+                  color: elem.isComponent || elem.componentId != null
+                      ? const Color(0xFF9747FF)
+                      : const Color(0xFFB3B3B3),
+                  size: 14,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 7),
                 Expanded(
                   child: Text(
                     elem.name,
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFF0F0F0),
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Color(0xFFEF4444), size: 18),
+                  icon: const Icon(Icons.delete_outline, color: Color(0xFF999999), size: 15),
                   onPressed: widget.onElementDeleted,
-                  tooltip: '요소 삭제',
+                  tooltip: 'Delete (Del)',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                 ),
               ],
             ),
@@ -1866,16 +2005,48 @@ class _InspectorPanelState extends State<InspectorPanel> {
       message: tooltip,
       child: InkWell(
         onTap: widget.onAlignElements == null ? null : () => widget.onAlignElements!(mode),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(5),
         child: Container(
-          width: 40,
-          height: 34,
+          width: 34,
+          height: 28,
           decoration: BoxDecoration(
-            color: const Color(0xFF262626),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFF383838)),
+            color: const Color(0xFF383838),
+            borderRadius: BorderRadius.circular(5),
           ),
-          child: Icon(icon, size: 16, color: const Color(0xFFE2E8F0)),
+          child: Icon(icon, size: 15, color: const Color(0xFFE5E5E5)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFigmaEmptyActionRow({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: Container(
+        height: 32,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: const Color(0xFF383838),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 14, color: const Color(0xFFB3B3B3)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(color: Color(0xFFE5E5E5), fontSize: 11.5),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 14, color: Color(0xFF8C8C8C)),
+          ],
         ),
       ),
     );
