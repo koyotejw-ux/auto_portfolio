@@ -18,6 +18,7 @@ import 'widgets/flutter_build_modal.dart';
 import 'widgets/version_history_modal.dart';
 import 'widgets/ai_agent_panel.dart';
 import 'widgets/figma_import_modal.dart';
+import 'widgets/figma_shortcuts_modal.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
@@ -89,6 +90,8 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
   DeckBoxStyle? _clipboardBoxStyle;
   final FocusNode _keyboardFocusNode = FocusNode();
   bool _showLayoutGrid = false;
+  bool _showRulers = true;
+  bool _showUiPanels = true; // Ctrl + \ (Figma Toggle UI)
   int _leftSidebarTabIndex = 0; // 0: Layers, 1: Assets (Design System)
   int _rightSidebarTabIndex = 0; // 0: Inspector, 1: AI Agent (Gemini/Claude/ChatGPT)
   bool _isPagesExpanded = true; // Figma-style collapsible Pages header in Layers tab
@@ -1479,19 +1482,82 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   if (!_selectedElement!.isVisible) _selectedElement = null;
                 });
               }
-            // 5.5 Show Figma Shortcuts CheatSheet (Ctrl + / or ?)
+            // 5.5 Show Official Figma Shortcuts CheatSheet (Ctrl + / or Ctrl + Shift + ?)
             } else if (isCtrl && (event.logicalKey == LogicalKeyboardKey.slash || event.logicalKey == LogicalKeyboardKey.question)) {
-              _showShortcutsDialog();
-            // 6. Layer Stacking Order: Bring to Front (]) / Send to Back ([)
+              showDialog(context: context, builder: (_) => const FigmaShortcutsModal());
+            // 5.6 Figma Detach Instance (Ctrl + Alt + B)
+            } else if (isCtrl && isAlt && event.logicalKey == LogicalKeyboardKey.keyB) {
+              _detachInstance();
+            // 5.7 Figma Toggle UI Panels (Ctrl + \)
+            } else if (isCtrl && event.logicalKey == LogicalKeyboardKey.backslash) {
+              setState(() => _showUiPanels = !_showUiPanels);
+            // 5.8 Figma Text Formatting: Bold (Ctrl+B), FontSize +/- (Ctrl+Shift+. / ,)
+            } else if (isCtrl && !isAlt && !isShift && event.logicalKey == LogicalKeyboardKey.keyB) {
+              if (_selectedElement != null) {
+                _recordUndoState();
+                setState(() {
+                  final cur = _selectedElement!.textStyle.fontWeight;
+                  _selectedElement!.textStyle.fontWeight =
+                      cur.index >= FontWeight.w700.index ? FontWeight.w400 : FontWeight.w800;
+                });
+              }
+            } else if (isCtrl && isShift && event.logicalKey == LogicalKeyboardKey.period) {
+              if (_selectedElement != null) {
+                _recordUndoState();
+                setState(() => _selectedElement!.textStyle.fontSize = (_selectedElement!.textStyle.fontSize + 2).clamp(8, 120));
+              }
+            } else if (isCtrl && isShift && event.logicalKey == LogicalKeyboardKey.comma) {
+              if (_selectedElement != null) {
+                _recordUndoState();
+                setState(() => _selectedElement!.textStyle.fontSize = (_selectedElement!.textStyle.fontSize - 2).clamp(8, 120));
+              }
+            // 5.9 Figma Alignment Shortcuts (Alt + A/H/D/W/V/S)
+            } else if (isAlt && !isCtrl && !isShift && !isTextInput) {
+              if (event.logicalKey == LogicalKeyboardKey.keyA) {
+                _alignSelectedBatch('left');
+              } else if (event.logicalKey == LogicalKeyboardKey.keyD) {
+                _alignSelectedBatch('right');
+              } else if (event.logicalKey == LogicalKeyboardKey.keyH) {
+                _alignSelectedBatch('hcenter');
+              } else if (event.logicalKey == LogicalKeyboardKey.keyW) {
+                _alignSelectedBatch('top');
+              } else if (event.logicalKey == LogicalKeyboardKey.keyS) {
+                _alignSelectedBatch('bottom');
+              } else if (event.logicalKey == LogicalKeyboardKey.keyV) {
+                _alignSelectedBatch('vcenter');
+              }
+            // 6. Layer Stacking Order: Ctrl+] / Ctrl+[ (step) & Ctrl+Shift+] / [ (front/back)
             } else if (event.logicalKey == LogicalKeyboardKey.bracketRight) {
               if (_selectedElement != null) {
-                _bringToFront();
+                if (isCtrl && !isShift) {
+                  final idx = _currentSlide.elements.indexOf(_selectedElement!);
+                  if (idx >= 0 && idx < _currentSlide.elements.length - 1) {
+                    _recordUndoState();
+                    setState(() {
+                      final item = _currentSlide.elements.removeAt(idx);
+                      _currentSlide.elements.insert(idx + 1, item);
+                    });
+                  }
+                } else {
+                  _bringToFront();
+                }
               }
             } else if (event.logicalKey == LogicalKeyboardKey.bracketLeft) {
               if (_selectedElement != null) {
-                _sendToBack();
+                if (isCtrl && !isShift) {
+                  final idx = _currentSlide.elements.indexOf(_selectedElement!);
+                  if (idx > 0) {
+                    _recordUndoState();
+                    setState(() {
+                      final item = _currentSlide.elements.removeAt(idx);
+                      _currentSlide.elements.insert(idx - 1, item);
+                    });
+                  }
+                } else {
+                  _sendToBack();
+                }
               }
-            // 7. Figma Zoom Shortcuts (Ctrl + + / Ctrl + - / Shift + 1 / Shift + 2 / Shift + 0)
+            // 7. Figma Zoom & View Shortcuts (Ctrl++/Ctrl+-, Shift+0/1/2, Shift+R, Shift+G, Shift+I)
             } else if (isCtrl && (event.logicalKey == LogicalKeyboardKey.equal || event.logicalKey == LogicalKeyboardKey.numpadAdd)) {
               setState(() {
                 if (_zoomScale < 2.0) _zoomScale += 0.05;
@@ -1500,9 +1566,19 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               setState(() {
                 if (_zoomScale > 0.2) _zoomScale -= 0.05;
               });
-            } else if (isShift && (event.logicalKey == LogicalKeyboardKey.digit1 || event.logicalKey == LogicalKeyboardKey.digit0)) {
-              setState(() => _zoomScale = 0.55); // Zoom to Fit
-            // 8. Tool Mode Shortcuts (V, T, R, F, H)
+            } else if (isShift && !isCtrl && !isAlt && !isTextInput && event.logicalKey == LogicalKeyboardKey.digit0) {
+              setState(() => _zoomScale = 1.0); // Figma Zoom to 100%
+            } else if (isShift && !isCtrl && !isAlt && !isTextInput && event.logicalKey == LogicalKeyboardKey.digit1) {
+              setState(() => _zoomScale = 0.55); // Figma Zoom to Fit
+            } else if (isShift && !isCtrl && !isAlt && !isTextInput && event.logicalKey == LogicalKeyboardKey.digit2) {
+              setState(() => _zoomScale = 0.85); // Figma Zoom to Selection
+            } else if (isShift && !isCtrl && !isAlt && !isTextInput && event.logicalKey == LogicalKeyboardKey.keyR) {
+              setState(() => _showRulers = !_showRulers); // Figma Toggle Rulers
+            } else if (isShift && !isCtrl && !isAlt && !isTextInput && event.logicalKey == LogicalKeyboardKey.keyG) {
+              setState(() => _showLayoutGrid = !_showLayoutGrid); // Figma Toggle Grid
+            } else if (isShift && !isCtrl && !isAlt && !isTextInput && event.logicalKey == LogicalKeyboardKey.keyI) {
+              _openElementLibrary(); // Figma Assets / Components Modal
+            // 8. Tool Mode Shortcuts (V, T, R, O, L, F, H)
             } else if (!isCtrl && !isShift && !isAlt && !isTextInput) {
               if (event.logicalKey == LogicalKeyboardKey.keyV) {
                 setState(() => _currentToolMode = FigmaToolMode.select);
@@ -1512,6 +1588,44 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               } else if (event.logicalKey == LogicalKeyboardKey.keyR) {
                 setState(() => _currentToolMode = FigmaToolMode.rect);
                 _insertElement(ElementType.shape);
+              } else if (event.logicalKey == LogicalKeyboardKey.keyO) {
+                // Figma Ellipse tool (O)
+                _recordUndoState();
+                final ell = DeckElement(
+                  id: 'ellipse_${DateTime.now().microsecondsSinceEpoch}',
+                  type: ElementType.shape,
+                  name: 'Ellipse',
+                  x: 240,
+                  y: 240,
+                  width: 96,
+                  height: 96,
+                  boxStyle: DeckBoxStyle(backgroundColor: const Color(0xFF0051FF), borderRadius: 48, borderWidth: 0),
+                  props: {'title': ''},
+                );
+                setState(() {
+                  _currentSlide.elements.add(ell);
+                  _selectedElement = ell;
+                  _selectedElementIds = {ell.id};
+                });
+              } else if (event.logicalKey == LogicalKeyboardKey.keyL) {
+                // Figma Line tool (L)
+                _recordUndoState();
+                final line = DeckElement(
+                  id: 'line_${DateTime.now().microsecondsSinceEpoch}',
+                  type: ElementType.shape,
+                  name: 'Line',
+                  x: 180,
+                  y: 300,
+                  width: 300,
+                  height: 2,
+                  boxStyle: DeckBoxStyle(backgroundColor: const Color(0xFF475569), borderRadius: 1, borderWidth: 0),
+                  props: {'title': ''},
+                );
+                setState(() {
+                  _currentSlide.elements.add(line);
+                  _selectedElement = line;
+                  _selectedElementIds = {line.id};
+                });
               } else if (event.logicalKey == LogicalKeyboardKey.keyF) {
                 setState(() => _currentToolMode = FigmaToolMode.frame);
                 _addNewSlide();
@@ -1520,6 +1634,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               } else if (event.logicalKey == LogicalKeyboardKey.escape) {
                 setState(() {
                   _selectedElement = null;
+                  _selectedElementIds.clear();
                   _currentToolMode = FigmaToolMode.select;
                 });
               // Tab / Shift+Tab to Cycle Elements on Canvas
@@ -1536,19 +1651,24 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   });
                 }
               }
-            // 9. Nudge Arrow Keys (1px / 10px)
+            // 9. Nudge Arrow Keys (1px / 10px) - supports multi-selection!
             } else if (!isTextInput && (event.logicalKey == LogicalKeyboardKey.arrowLeft ||
                 event.logicalKey == LogicalKeyboardKey.arrowRight ||
                 event.logicalKey == LogicalKeyboardKey.arrowUp ||
                 event.logicalKey == LogicalKeyboardKey.arrowDown)) {
-              if (_selectedElement != null && !_selectedElement!.isLocked) {
+              final targets = _currentSlide.elements
+                  .where((e) => !e.isLocked && (_selectedElementIds.contains(e.id) || e.id == _selectedElement?.id))
+                  .toList();
+              if (targets.isNotEmpty) {
                 final delta = isShift ? 10.0 : 1.0;
                 _recordUndoState();
                 setState(() {
-                  if (event.logicalKey == LogicalKeyboardKey.arrowLeft) _selectedElement!.x -= delta;
-                  if (event.logicalKey == LogicalKeyboardKey.arrowRight) _selectedElement!.x += delta;
-                  if (event.logicalKey == LogicalKeyboardKey.arrowUp) _selectedElement!.y -= delta;
-                  if (event.logicalKey == LogicalKeyboardKey.arrowDown) _selectedElement!.y += delta;
+                  for (final t in targets) {
+                    if (event.logicalKey == LogicalKeyboardKey.arrowLeft) t.x -= delta;
+                    if (event.logicalKey == LogicalKeyboardKey.arrowRight) t.x += delta;
+                    if (event.logicalKey == LogicalKeyboardKey.arrowUp) t.y -= delta;
+                    if (event.logicalKey == LogicalKeyboardKey.arrowDown) t.y += delta;
+                  }
                 });
               }
             }
@@ -1564,6 +1684,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               child: Row(
                 children: [
                   // Unified Left Sidebar: Figma UI3 (Tabs: Layers & Pages / Assets)
+                  if (_showUiPanels)
                   Container(
                     width: 260,
                     decoration: const BoxDecoration(
@@ -1821,6 +1942,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   ),
 
                   // Right: Tabbed Sidebar (Width: 380) -> Inspector <-> AI Agent (Gemini)
+                  if (_showUiPanels)
                   Container(
                     width: 380,
                     decoration: const BoxDecoration(
