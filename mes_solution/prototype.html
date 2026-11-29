@@ -225,10 +225,10 @@
     </div>
 
     <div class="proto-center">
-      <button class="nav-btn active" onclick="loadScreen('landing')">홈 / 랜딩 포털</button>
-      <button class="nav-btn" onclick="loadScreen('dashboard')">경영 대시보드</button>
-      <button class="nav-btn" onclick="loadScreen('leads')">영업 리드 관리</button>
-      <button class="nav-btn" onclick="loadScreen('demo')">데모 체험 모드</button>
+      <button class="nav-btn active" data-mode="landing" onclick="loadScreen('landing')">홈 / 랜딩 포털</button>
+      <button class="nav-btn" data-mode="dashboard" onclick="loadScreen('dashboard')">경영 대시보드</button>
+      <button class="nav-btn" data-mode="leads" onclick="loadScreen('leads')">영업 리드 관리</button>
+      <button class="nav-btn" data-mode="demo" onclick="loadScreen('demo')">데모 요청 체험</button>
     </div>
 
     <div class="proto-right">
@@ -281,35 +281,88 @@
   <script>
     const frame = document.getElementById('appFrame');
     const navBtns = document.querySelectorAll('.nav-btn');
+    let pendingMode = 'landing';
+    let navTimer = null;
 
-    function setActiveBtn(name) {
+    function setActiveBtn(mode) {
       navBtns.forEach(btn => {
-        if (btn.textContent.includes(name)) {
-          btn.classList.add('active');
-        } else {
-          btn.classList.remove('active');
-        }
+        btn.classList.toggle('active', btn.dataset.mode === mode);
       });
     }
 
-    function loadScreen(mode) {
-      if (mode === 'landing') {
-        frame.src = './app/index.html';
-        setActiveBtn('랜딩');
-      } else if (mode === 'dashboard') {
-        frame.src = './app/index.html#dashboard';
-        setActiveBtn('대시보드');
-      } else if (mode === 'leads') {
-        frame.src = './app/index.html#leads';
-        setActiveBtn('리드');
-      } else if (mode === 'demo') {
-        frame.src = './app/index.html#demo';
-        setActiveBtn('데모');
+    function findButtonByText(doc, keyword) {
+      if (!doc) return null;
+      const buttons = doc.querySelectorAll('button');
+      for (const btn of buttons) {
+        if ((btn.textContent || '').trim().includes(keyword)) {
+          return btn;
+        }
+      }
+      return null;
+    }
+
+    function applyModeInIframe(mode, attempt = 0) {
+      if (mode === 'landing') return;
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        if (!doc || !doc.body || doc.querySelectorAll('button').length === 0) {
+          if (attempt < 30) {
+            navTimer = setTimeout(() => applyModeInIframe(mode, attempt + 1), 100);
+          }
+          return;
+        }
+
+        if (mode === 'dashboard') {
+          const btn = findButtonByText(doc, '대시보드로 이동');
+          if (btn) btn.click();
+          else if (attempt < 30) navTimer = setTimeout(() => applyModeInIframe(mode, attempt + 1), 100);
+        } else if (mode === 'leads') {
+          const leadsBtn = findButtonByText(doc, '리드 관리');
+          if (leadsBtn) {
+            leadsBtn.click();
+            return;
+          }
+          const salesToggle = findButtonByText(doc, '영업사원 화면');
+          if (salesToggle) {
+            salesToggle.click();
+            navTimer = setTimeout(() => {
+              const btn2 = findButtonByText(doc, '리드 관리');
+              if (btn2) btn2.click();
+            }, 120);
+          } else if (attempt < 30) {
+            navTimer = setTimeout(() => applyModeInIframe(mode, attempt + 1), 100);
+          }
+        } else if (mode === 'demo') {
+          const btn = findButtonByText(doc, '데모 요청');
+          if (btn) btn.click();
+          else if (attempt < 30) navTimer = setTimeout(() => applyModeInIframe(mode, attempt + 1), 100);
+        }
+      } catch (e) {
+        console.warn('Iframe navigation error:', e);
       }
     }
 
+    function loadScreen(mode) {
+      if (navTimer) clearTimeout(navTimer);
+      pendingMode = mode;
+      setActiveBtn(mode);
+
+      // If already on landing page, navigate immediately without full reload
+      try {
+        const doc = frame.contentDocument || frame.contentWindow.document;
+        const isLanding = Boolean(findButtonByText(doc, '대시보드로 이동'));
+        if (isLanding && mode !== 'landing') {
+          applyModeInIframe(mode);
+          return;
+        }
+      } catch (e) {}
+
+      // Otherwise cleanly reload the SPA to reset view state and apply target mode on load
+      frame.src = './app/index.html?view=' + encodeURIComponent(mode) + '&t=' + Date.now();
+    }
+
     function reloadFrame() {
-      frame.contentWindow.location.reload();
+      loadScreen(pendingMode);
     }
 
     let isDark = false;
@@ -340,6 +393,9 @@
           frameDoc.documentElement.classList.add('dark');
           frameDoc.body.classList.add('dark');
         } catch (e) {}
+      }
+      if (pendingMode && pendingMode !== 'landing') {
+        applyModeInIframe(pendingMode, 0);
       }
     });
 
