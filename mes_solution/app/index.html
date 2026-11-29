@@ -110,15 +110,15 @@
           color: #93c5fd !important;
           opacity: 0.95;
         }
-        /* Calibrated Dark Mode semantic color luminance & saturation (WCAG AA/AAA) */
+        /* Calibrated High-Saturation Dark Mode Semantic Palette (Instant Visual Scannability) */
         .dark .text-green-600,
         .dark .text-green-700,
         .dark .text-green-800,
-        .dark .text-green-900 { color: #34d399 !important; }
+        .dark .text-green-900 { color: #2ee59d !important; }
         .dark .text-blue-600,
         .dark .text-blue-700,
         .dark .text-blue-800,
-        .dark .text-blue-900 { color: #60a5fa !important; }
+        .dark .text-blue-900 { color: #38bdf8 !important; }
         .dark .text-purple-600,
         .dark .text-purple-700,
         .dark .text-purple-800,
@@ -128,11 +128,11 @@
         .dark .text-orange-600,
         .dark .text-orange-700,
         .dark .text-orange-800,
-        .dark .text-orange-900 { color: #fb923c !important; }
+        .dark .text-orange-900 { color: #ff922b !important; }
         .dark .text-red-600,
         .dark .text-red-700,
         .dark .text-red-800,
-        .dark .text-red-900 { color: #f87171 !important; }
+        .dark .text-red-900 { color: #ff5c7c !important; }
         .dark .text-gray-900,
         .dark .text-slate-900 { color: #f8fafc !important; }
         .dark .text-gray-800,
@@ -142,70 +142,89 @@
         .dark .text-gray-600,
         .dark .text-slate-600 { color: #94a3b8 !important; }
 
-        /* Dark Mode tinted icon wells & summary surfaces */
+        /* Vivid Dark Mode tinted icon wells & colored metric sub-cards */
         .dark .bg-green-50,
-        .dark .bg-green-100 { background-color: rgba(16, 185, 129, 0.2) !important; }
+        .dark .bg-green-100 {
+          background-color: rgba(16, 185, 129, 0.24) !important;
+          border: 1px solid rgba(46, 229, 157, 0.34) !important;
+        }
         .dark .bg-blue-50,
-        .dark .bg-blue-100 { background-color: rgba(59, 130, 246, 0.2) !important; }
+        .dark .bg-blue-100 {
+          background-color: rgba(14, 165, 233, 0.24) !important;
+          border: 1px solid rgba(56, 189, 248, 0.36) !important;
+        }
         .dark .bg-purple-50,
-        .dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.2) !important; }
+        .dark .bg-purple-100 {
+          background-color: rgba(168, 85, 247, 0.24) !important;
+          border: 1px solid rgba(192, 132, 252, 0.36) !important;
+        }
         .dark .bg-orange-50,
         .dark .bg-orange-100,
         .dark .bg-amber-50,
-        .dark .bg-amber-100 { background-color: rgba(249, 115, 22, 0.2) !important; }
+        .dark .bg-amber-100 {
+          background-color: rgba(249, 115, 22, 0.24) !important;
+          border: 1px solid rgba(255, 146, 43, 0.38) !important;
+        }
         .dark .bg-red-50,
-        .dark .bg-red-100 { background-color: rgba(239, 68, 68, 0.2) !important; }
-        /* Cohesive Enterprise Dark Mode surfaces (unified Obsidian Slate tone & manner) */
+        .dark .bg-red-100 {
+          background-color: rgba(244, 63, 94, 0.24) !important;
+          border: 1px solid rgba(255, 92, 124, 0.38) !important;
+        }
+        /* Cohesive Enterprise Dark Mode neutral surfaces (unified Obsidian Slate) */
         .dark .bg-muted {
           background-color: rgba(30, 41, 59, 0.58) !important;
-          border: 1px solid rgba(148, 163, 184, 0.12) !important;
+          border: 1px solid rgba(148, 163, 184, 0.14) !important;
         }
         .dark .bg-gray-50,
         .dark .bg-slate-50 {
           background-color: rgba(30, 41, 59, 0.58) !important;
-          border: 1px solid rgba(148, 163, 184, 0.12) !important;
+          border: 1px solid rgba(148, 163, 184, 0.14) !important;
         }
 
-        /* Restrained Dark Mode glass gradients for summary cards (생산/품질/재고 현황) */
+        /* High-Saturation Luminous Glass Gradients for colored summary cards (생산/품질/재고 현황) */
         .dark .from-blue-50 {
-          background-image: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, rgba(30, 58, 138, 0.08) 100%) !important;
-          border: 1px solid rgba(96, 165, 250, 0.22) !important;
+          background-image: linear-gradient(135deg, rgba(14, 165, 233, 0.26) 0%, rgba(37, 99, 235, 0.14) 100%) !important;
+          border: 1px solid rgba(56, 189, 248, 0.45) !important;
+          box-shadow: 0 4px 20px rgba(14, 165, 233, 0.12) !important;
         }
         .dark .from-green-50 {
-          background-image: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 78, 59, 0.08) 100%) !important;
-          border: 1px solid rgba(52, 211, 153, 0.22) !important;
+          background-image: linear-gradient(135deg, rgba(16, 185, 129, 0.26) 0%, rgba(5, 150, 105, 0.14) 100%) !important;
+          border: 1px solid rgba(46, 229, 157, 0.45) !important;
+          box-shadow: 0 4px 20px rgba(16, 185, 129, 0.12) !important;
         }
         .dark .from-orange-50,
         .dark .from-amber-50 {
-          background-image: linear-gradient(135deg, rgba(249, 115, 22, 0.16) 0%, rgba(124, 45, 18, 0.08) 100%) !important;
-          border: 1px solid rgba(251, 146, 60, 0.24) !important;
+          background-image: linear-gradient(135deg, rgba(249, 115, 22, 0.28) 0%, rgba(234, 88, 12, 0.14) 100%) !important;
+          border: 1px solid rgba(255, 146, 43, 0.48) !important;
+          box-shadow: 0 4px 20px rgba(249, 115, 22, 0.14) !important;
         }
         .dark .from-purple-50,
         .dark .from-indigo-50 {
-          background-image: linear-gradient(135deg, rgba(124, 58, 237, 0.14) 0%, rgba(88, 28, 135, 0.06) 100%) !important;
-          border: 1px solid rgba(192, 132, 252, 0.2) !important;
+          background-image: linear-gradient(135deg, rgba(168, 85, 247, 0.24) 0%, rgba(99, 102, 241, 0.12) 100%) !important;
+          border: 1px solid rgba(192, 132, 252, 0.42) !important;
         }
         .dark .from-red-50,
         .dark .from-pink-50 {
-          background-image: linear-gradient(135deg, rgba(239, 68, 68, 0.16) 0%, rgba(127, 29, 29, 0.08) 100%) !important;
-          border: 1px solid rgba(248, 113, 113, 0.22) !important;
+          background-image: linear-gradient(135deg, rgba(244, 63, 94, 0.26) 0%, rgba(225, 29, 72, 0.12) 100%) !important;
+          border: 1px solid rgba(255, 92, 124, 0.45) !important;
         }
         /* Keep '모든 프로세스 현황' CardHeader ultra-subtle & borderless to match Obsidian Slate cards */
         .dark [data-slot="card-header"].from-purple-50 {
-          background-image: linear-gradient(90deg, rgba(99, 102, 241, 0.09) 0%, rgba(59, 130, 246, 0.05) 55%, rgba(16, 185, 129, 0.04) 100%) !important;
+          background-image: linear-gradient(90deg, rgba(99, 102, 241, 0.11) 0%, rgba(56, 189, 248, 0.06) 55%, rgba(16, 185, 129, 0.05) 100%) !important;
           border: none !important;
-          border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+          border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+          box-shadow: none !important;
         }
         /* Ensure gradient headings (e.g. 모든 프로세스 현황) stay luminous in Dark Mode */
         .dark .bg-clip-text.from-purple-600 {
-          background-image: linear-gradient(90deg, #c084fc 0%, #60a5fa 100%) !important;
+          background-image: linear-gradient(90deg, #c084fc 0%, #38bdf8 100%) !important;
         }
         /* Crisp white text on filled primary & semantic badges + selected calendar dates in Dark Mode */
         .dark [data-slot="badge"].bg-primary,
         .dark .bg-primary.text-primary-foreground {
           background-color: #2563eb !important;
           color: #ffffff !important;
-          border-color: rgba(96, 165, 250, 0.45) !important;
+          border-color: rgba(96, 165, 250, 0.5) !important;
         }
         .dark [data-slot="badge"].bg-blue-600,
         .dark [data-slot="badge"].bg-orange-600,
@@ -221,26 +240,53 @@
           color: #ffffff !important;
           border-radius: 0.5rem !important;
         }
-        /* Subtle dark progress bar track */
+        /* Vivid progress bar track & electric indicator */
         .dark [data-slot="progress"] {
           background-color: rgba(148, 163, 184, 0.22) !important;
         }
-        /* Recharts Dark Mode gridlines, axis ticks & hover tooltips */
+        .dark [data-slot="progress-indicator"] {
+          background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%) !important;
+        }
+        /* Recharts Luxury Dark Mode: eliminate muddy gray bars & chalky gray hover cursor */
         .dark .recharts-cartesian-grid line {
           stroke: rgba(148, 163, 184, 0.14) !important;
         }
         .dark .recharts-cartesian-axis-tick text {
           fill: #94a3b8 !important;
         }
+        .dark .recharts-tooltip-cursor {
+          fill: rgba(56, 189, 248, 0.12) !important;
+          stroke: rgba(56, 189, 248, 0.3) !important;
+          stroke-width: 1px !important;
+        }
+        .dark .recharts-bar-rectangle path[fill="#94a3b8"] {
+          fill: #6366f1 !important;
+          fill-opacity: 0.78;
+        }
+        .dark .recharts-bar-rectangle path[fill="#3b82f6"] {
+          fill: #38bdf8 !important;
+          filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.32));
+        }
+        .dark .recharts-line-curve {
+          stroke: #ff922b !important;
+          filter: drop-shadow(0 0 7px rgba(255, 146, 43, 0.48));
+        }
+        .dark .recharts-line-dots circle {
+          fill: #ff922b !important;
+          stroke: #0f172a !important;
+          stroke-width: 2px !important;
+        }
         .dark .recharts-default-tooltip {
-          background-color: #0f172a !important;
-          border: 1px solid rgba(148, 163, 184, 0.28) !important;
+          background-color: rgba(15, 23, 42, 0.96) !important;
+          border: 1px solid rgba(56, 189, 248, 0.35) !important;
+          border-radius: 10px !important;
           color: #f8fafc !important;
-          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+          box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55) !important;
         }
         .dark .recharts-tooltip-label {
-          color: #e2e8f0 !important;
+          color: #38bdf8 !important;
           font-weight: 700 !important;
+          margin-bottom: 4px !important;
         }
         /* Strategically dim locked sidebar menus to signal curated demo scope */
         aside button[data-demo-locked="true"],
