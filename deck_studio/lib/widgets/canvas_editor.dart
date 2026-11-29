@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/deck_model.dart';
@@ -1757,11 +1758,21 @@ class _CanvasEditorState extends State<CanvasEditor> {
     return null;
   }
 
+  static final Map<String, Uint8List> _liveImageBytesCache = {};
+
+  Uint8List? _loadLiveImageBytes(String path) {
+    final file = File(path);
+    if (!file.existsSync()) return null;
+    final key = '${path}_${file.lastModifiedSync().millisecondsSinceEpoch}';
+    return _liveImageBytesCache.putIfAbsent(key, () => file.readAsBytesSync());
+  }
+
   Widget _buildShape(DeckElement elem) {
     // 1. Mobile Device Frame (Flutter Page / Modal / BottomSheet)
     if (elem.props['isFlutterFrame'] == true) {
       final gradient = _parseGradientFromProps(elem.props, elem.boxStyle.backgroundColor);
       final screenshotPath = elem.props['screenshotPath'] as String?;
+      final screenshotBytes = screenshotPath != null ? _loadLiveImageBytes(screenshotPath) : null;
       final category = elem.props['category'] as String? ?? 'page';
 
       return Container(
@@ -1784,16 +1795,18 @@ class _CanvasEditorState extends State<CanvasEditor> {
           ],
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular((elem.boxStyle.borderRadius - 1.5).clamp(0, 60)),
+          borderRadius: BorderRadius.circular((elem.boxStyle.borderRadius - 2.0).clamp(0, 60)),
           child: Stack(
+            fit: StackFit.expand,
             children: [
-              if (screenshotPath != null && File(screenshotPath).existsSync())
-                Positioned.fill(
-                  child: Image.file(
-                    File(screenshotPath),
-                    fit: BoxFit.fill,
-                    filterQuality: FilterQuality.high,
-                  ),
+              if (screenshotBytes != null)
+                Image.memory(
+                  screenshotBytes,
+                  width: elem.width,
+                  height: elem.height,
+                  fit: BoxFit.fill,
+                  gaplessPlayback: true,
+                  filterQuality: FilterQuality.high,
                 ),
               // Subtle Dynamic Island pill for synthetic mobile pages only (do not obscure live-captured app bar)
               if (category == 'page' && elem.props['isLiveCaptured'] != true)

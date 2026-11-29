@@ -675,8 +675,8 @@ class FlutterProjectParser {
               : (isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1)),
           borderWidth: 2.0,
           borderRadius: category == FlutterComponentCategory.bottomSheet
-              ? 32.0
-              : (category == FlutterComponentCategory.modal ? 24.0 : 42.0),
+              ? 28.0
+              : (category == FlutterComponentCategory.modal ? 22.0 : 28.0),
           padding: 0,
           hasShadow: true,
         ),

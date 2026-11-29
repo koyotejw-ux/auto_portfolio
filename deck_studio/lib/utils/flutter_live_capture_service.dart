@@ -321,6 +321,10 @@ $targetEntriesBuf
     await _loadRealFonts();
     _setupMockPlatformChannels();
 
+    // Match real Korean user environment locale so L10n renders identically to real launched app
+    tester.platformDispatcher.localeTestValue = const Locale('ko', 'KR');
+    tester.platformDispatcher.localesTestValue = const [Locale('ko', 'KR')];
+
     final origOnError = FlutterError.onError;
     FlutterError.onError = (FlutterErrorDetails details) {
       // Ignore layout overflow or async plugin warnings during capture
@@ -342,6 +346,7 @@ $targetEntriesBuf
         final screenWidget = builder();
         Widget app = MaterialApp(
           debugShowCheckedModeBanner: false,
+          locale: const Locale('ko', 'KR'),
           themeMode: ThemeMode.dark,
           theme: ThemeData.light(useMaterial3: true),
           darkTheme: ThemeData.dark(useMaterial3: true),
@@ -353,8 +358,28 @@ $targetEntriesBuf
         ${usesRiverpod ? "app = ProviderScope(child: app);" : ""}
 
         await tester.pumpWidget(app);
-        await tester.pump(const Duration(milliseconds: 400));
-        await tester.pump(const Duration(milliseconds: 800));
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // Precache all Image.asset / Image widgets so app_icon.png & images render 100% crisply on first screen too!
+        final ctxForImg = boundaryKey.currentContext;
+        if (ctxForImg != null) {
+          await tester.runAsync(() async {
+            final futures = <Future<void>>[];
+            void findImgs(Element el) {
+              if (el.widget is Image) {
+                final img = el.widget as Image;
+                futures.add(precacheImage(img.image, el).catchError((_) {}));
+              }
+              el.visitChildren(findImgs);
+            }
+            (ctxForImg as Element).visitChildren(findImgs);
+            if (futures.isNotEmpty) {
+              await Future.wait(futures).timeout(const Duration(seconds: 3), onTimeout: () => []);
+            }
+          });
+        }
+
+        await tester.pump(const Duration(milliseconds: 600));
         await tester.pump(const Duration(milliseconds: 1200));
 
         final ctx = boundaryKey.currentContext;
@@ -390,7 +415,13 @@ $targetEntriesBuf
       }
     }
 
+    // Clear widget tree & settle any pending timers cleanly
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 5));
+
     FlutterError.onError = origOnError;
+    tester.platformDispatcher.clearLocaleTestValue();
+    tester.platformDispatcher.clearLocalesTestValue();
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
