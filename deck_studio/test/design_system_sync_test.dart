@@ -123,6 +123,31 @@ void main() {
       final figmaScript = DesignSystemSyncService.exportComponentToFigmaPluginScript(btn1, rule: customLayerRule);
       expect(figmaScript, contains('figma.createComponent()'));
       expect(figmaScript, contains("comp.name = 'KAKAO_Button_Primary_01'"));
+
+      // 6. Figma Design System JSON Import (W3C & Tokens Studio nested) + Custom Token Add/Edit/Delete
+      const figmaJsonSample = '''
+      {
+        "color": {
+          "brand": { "primary": { "\$value": "#FF3B30", "\$type": "color" } },
+          "status": { "warning": { "value": "#F59E0B", "type": "color" } }
+        },
+        "radius": {
+          "card": { "\$value": "24px", "\$type": "dimension" }
+        }
+      }
+      ''';
+      final importedCount = DesignSystemSyncService.importFromFigmaJson(figmaJsonSample, tokens);
+      expect(importedCount, equals(3));
+      expect(tokens.primaryColor, equals(const Color(0xFFFF3B30)));
+      expect(tokens.cardBorderRadius, equals(24.0));
+      expect(tokens.customTokens.any((t) => t.name == 'color/status/warning' && t.value == '#F59E0B'), isTrue);
+
+      // Edit & Delete custom token
+      final warnTok = tokens.customTokens.firstWhere((t) => t.name == 'color/status/warning');
+      warnTok.value = '#FBBF24';
+      expect(DesignSystemSyncService.exportW3cTokensJson(tokens), contains('#FBBF24'));
+      tokens.customTokens.removeWhere((t) => t.id == warnTok.id);
+      expect(tokens.customTokens.any((t) => t.name == 'color/status/warning'), isFalse);
     } finally {
       tempDir.deleteSync(recursive: true);
     }

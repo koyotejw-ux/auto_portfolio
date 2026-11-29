@@ -121,6 +121,34 @@ class TokenNamingRule {
   }
 }
 
+class CustomDesignToken {
+  String id;
+  String name;
+  String type; // 'color' | 'dimension' | 'fontFamily' | 'string'
+  String value;
+
+  CustomDesignToken({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.value,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'type': type,
+        'value': value,
+      };
+
+  factory CustomDesignToken.fromJson(Map<String, dynamic> json) => CustomDesignToken(
+        id: json['id'] as String? ?? 'tok_${DateTime.now().microsecondsSinceEpoch}',
+        name: json['name'] as String? ?? 'custom/token',
+        type: json['type'] as String? ?? 'string',
+        value: json['value']?.toString() ?? '',
+      );
+}
+
 class DesignTokenSet {
   Color primaryColor;
   Color accentColor;
@@ -135,6 +163,7 @@ class DesignTokenSet {
   double basePadding;
   double autoLayoutSpacing;
   TokenNamingRule namingRule;
+  List<CustomDesignToken> customTokens;
 
   DesignTokenSet({
     this.primaryColor = const Color(0xFF0051FF),
@@ -150,7 +179,9 @@ class DesignTokenSet {
     this.basePadding = 14.0,
     this.autoLayoutSpacing = 12.0,
     TokenNamingRule? namingRule,
-  }) : namingRule = namingRule ?? TokenNamingRule();
+    List<CustomDesignToken>? customTokens,
+  })  : namingRule = namingRule ?? TokenNamingRule(),
+        customTokens = customTokens ?? [];
 
   Map<String, dynamic> toJson() => {
         'primaryColor': primaryColor.value,
@@ -166,6 +197,7 @@ class DesignTokenSet {
         'basePadding': basePadding,
         'autoLayoutSpacing': autoLayoutSpacing,
         'namingRule': namingRule.toJson(),
+        'customTokens': customTokens.map((t) => t.toJson()).toList(),
       };
 
   factory DesignTokenSet.fromJson(Map<String, dynamic> json) {
@@ -185,6 +217,9 @@ class DesignTokenSet {
       namingRule: json['namingRule'] != null
           ? TokenNamingRule.fromJson(Map<String, dynamic>.from(json['namingRule'] as Map))
           : TokenNamingRule(),
+      customTokens: (json['customTokens'] as List? ?? [])
+          .map((e) => CustomDesignToken.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
     );
   }
 }
@@ -332,10 +367,10 @@ class DesignSystemSyncService {
   static String _hex6(Color c) =>
       '#${c.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
 
-  /// Build flat map of formatted token names -> values according to active company naming rule
+  /// Build flat map of formatted token names -> values according to active company naming rule (including custom tokens)
   static Map<String, String> buildNamedTokensMap(DesignTokenSet tokens) {
     final r = tokens.namingRule;
-    return {
+    final map = <String, String>{
       r.formatToken('color', 'brand', 'primary'): _hex6(tokens.primaryColor),
       r.formatToken('color', 'brand', 'accent'): _hex6(tokens.accentColor),
       r.formatToken('color', 'surface', 'card'): _hex6(tokens.surfaceColor),
@@ -349,9 +384,133 @@ class DesignSystemSyncService {
       r.formatToken('spacing', 'padding', 'md'): '${tokens.basePadding.toStringAsFixed(0)}px',
       r.formatToken('spacing', 'gap', 'md'): '${tokens.autoLayoutSpacing.toStringAsFixed(0)}px',
     };
+    for (final ct in tokens.customTokens) {
+      map[ct.name] = ct.value;
+    }
+    return map;
   }
 
-  /// Export W3C Design Tokens / Figma Tokens Studio compatible JSON
+  /// Import Figma Design System JSON (supports W3C DTCG `$value/$type`, Tokens Studio `value/type`, and flat JSON).
+  /// Maps known semantic slots into [targetTokens] and stores all additional Figma tokens in `customTokens`.
+  static int importFromFigmaJson(String jsonText, DesignTokenSet targetTokens) {
+    final decoded = jsonDecode(jsonText);
+    if (decoded is! Map) {
+      throw const FormatException('유효한 Figma JSON 객체가 아닙니다.');
+    }
+
+    int importedCount = 0;
+
+    Color? parseHex(String raw) {
+      final cleaned = raw.trim().replaceFirst('#', '');
+      if (RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(cleaned)) {
+        return Color(int.parse('FF$cleaned', radix: 16));
+      }
+      if (RegExp(r'^[0-9a-fA-F]{8}$').hasMatch(cleaned)) {
+        return Color(int.parse(cleaned, radix: 16));
+      }
+      return null;
+    }
+
+    double? parsePx(String raw) {
+      final m = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(raw);
+      return m != null ? double.tryParse(m.group(1)!) : null;
+    }
+
+    void registerToken(String path, String type, String value) {
+      importedCount++;
+      final low = path.toLowerCase();
+      final col = parseHex(value);
+      final px = parsePx(value);
+      bool mappedToCore = false;
+
+      if (col != null || type == 'color') {
+        if (col != null) {
+          if (low.contains('primary') && !low.contains('text')) {
+            targetTokens.primaryColor = col;
+            mappedToCore = true;
+          } else if (low.contains('accent') || low.contains('secondary')) {
+            targetTokens.accentColor = col;
+            mappedToCore = true;
+          } else if (low.contains('surface') || low.contains('card')) {
+            targetTokens.surfaceColor = col;
+            mappedToCore = true;
+          } else if (low.contains('background') || low.endsWith('/bg') || low.endsWith('.bg')) {
+            targetTokens.backgroundColor = col;
+            mappedToCore = true;
+          } else if (low.contains('text') && low.contains('primary')) {
+            targetTokens.textPrimaryColor = col;
+            mappedToCore = true;
+          }
+        }
+      } else if (type == 'fontFamily' || low.contains('font') && low.contains('family')) {
+        targetTokens.fontFamily = value;
+        mappedToCore = true;
+      } else if (px != null) {
+        if (low.contains('headline') || low.contains('heading')) {
+          targetTokens.headingFontSize = px;
+          mappedToCore = true;
+        } else if (low.contains('body') && low.contains('size')) {
+          targetTokens.bodyFontSize = px;
+          mappedToCore = true;
+        } else if (low.contains('radius') && low.contains('card')) {
+          targetTokens.cardBorderRadius = px;
+          mappedToCore = true;
+        } else if (low.contains('radius') && low.contains('button')) {
+          targetTokens.buttonBorderRadius = px;
+          mappedToCore = true;
+        } else if (low.contains('padding')) {
+          targetTokens.basePadding = px;
+          mappedToCore = true;
+        } else if (low.contains('gap') || low.contains('spacing')) {
+          targetTokens.autoLayoutSpacing = px;
+          mappedToCore = true;
+        }
+      }
+
+      if (!mappedToCore) {
+        final inferredType = col != null ? 'color' : (px != null ? 'dimension' : type);
+        final existingIdx = targetTokens.customTokens.indexWhere((t) => t.name == path);
+        if (existingIdx >= 0) {
+          targetTokens.customTokens[existingIdx].value = value;
+          targetTokens.customTokens[existingIdx].type = inferredType;
+        } else {
+          targetTokens.customTokens.add(
+            CustomDesignToken(
+              id: 'figma_${DateTime.now().microsecondsSinceEpoch}_$importedCount',
+              name: path,
+              type: inferredType,
+              value: value,
+            ),
+          );
+        }
+      }
+    }
+
+    void walk(Map node, String prefix) {
+      node.forEach((k, v) {
+        final keyStr = k.toString();
+        if (keyStr.startsWith(r'$')) return;
+        final fullPath = prefix.isEmpty ? keyStr : '$prefix/$keyStr';
+        if (v is Map) {
+          if (v.containsKey(r'$value') || v.containsKey('value')) {
+            final rawVal = (v[r'$value'] ?? v['value']).toString();
+            final rawType = (v[r'$type'] ?? v['type'] ?? 'string').toString();
+            registerToken(fullPath, rawType, rawVal);
+          } else {
+            walk(v, fullPath);
+          }
+        } else if (v != null) {
+          registerToken(fullPath, 'string', v.toString());
+        }
+      });
+    }
+
+    walk(decoded, '');
+    activeTokens = targetTokens;
+    return importedCount;
+  }
+
+  /// Export W3C Design Tokens / Figma Tokens Studio compatible JSON (including custom tokens)
   static String exportW3cTokensJson(DesignTokenSet tokens) {
     final r = tokens.namingRule;
     final map = <String, dynamic>{
@@ -368,6 +527,9 @@ class DesignSystemSyncService {
       r.formatToken('spacing', 'padding', 'md'): {r'$value': '${tokens.basePadding.toStringAsFixed(0)}px', r'$type': 'dimension'},
       r.formatToken('spacing', 'gap', 'md'): {r'$value': '${tokens.autoLayoutSpacing.toStringAsFixed(0)}px', r'$type': 'dimension'},
     };
+    for (final ct in tokens.customTokens) {
+      map[ct.name] = {r'$value': ct.value, r'$type': ct.type};
+    }
     return const JsonEncoder.withIndent('  ').convert(map);
   }
 

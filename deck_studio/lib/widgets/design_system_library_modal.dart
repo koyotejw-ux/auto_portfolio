@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_colorpicker/flutter_colorpicker.dart';
@@ -138,6 +140,198 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
     setState(() {
       _statusBanner = '⏪ [${snap.label}] 디자인 시스템 버전으로 원복되었습니다!';
     });
+  }
+
+  void _openFigmaImportDialog() {
+    final jsonCtrl = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF18181B),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: Color(0xFF334155)),
+        ),
+        title: const Row(
+          children: [
+            Icon(Icons.download_rounded, color: Color(0xFF10B981), size: 20),
+            SizedBox(width: 8),
+            Text('Figma 디자인 시스템 가져오기 (JSON)', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Figma Variables (W3C DTCG JSON) 또는 Tokens Studio JSON 파일을 불러오거나 아래에 직접 붙여넣으세요.',
+                style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final picked = await FilePicker.pickFiles(
+                    type: FileType.custom,
+                    allowedExtensions: ['json'],
+                    dialogTitle: 'Figma 디자인 토큰 JSON 파일 선택',
+                  );
+                  if (picked.isNotEmpty && picked.first.path != null) {
+                    jsonCtrl.text = File(picked.first.path!).readAsStringSync();
+                  }
+                },
+                icon: const Icon(Icons.folder_open_rounded, size: 15, color: Color(0xFF38BDF8)),
+                label: const Text('PC에서 .json 파일 선택하여 불러오기', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 12)),
+                style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF38BDF8))),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: jsonCtrl,
+                maxLines: 9,
+                style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 11.5, fontFamily: 'monospace'),
+                decoration: InputDecoration(
+                  hintText: '{\n  "color/brand/primary": { "\$value": "#FF3B30", "\$type": "color" },\n  "radius/card": { "\$value": "20px", "\$type": "dimension" }\n}',
+                  hintStyle: const TextStyle(color: Color(0xFF475569), fontSize: 11),
+                  filled: true,
+                  fillColor: const Color(0xFF0F172A),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소', style: TextStyle(color: Color(0xFF94A3B8)))),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF10B981), foregroundColor: Colors.white),
+            icon: const Icon(Icons.check_rounded, size: 16),
+            label: const Text('가져와서 적용'),
+            onPressed: () {
+              try {
+                final count = DesignSystemSyncService.importFromFigmaJson(jsonCtrl.text, _tokens);
+                setState(() {
+                  _baselineTokens = null; // allow full application of newly imported Figma system
+                  _statusBanner = '📥 Figma 디자인 시스템에서 총 $count개 토큰을 성공적으로 가져왔습니다! ([전체 화면에 토큰 일괄 적용]을 누르면 즉시 반영됩니다)';
+                });
+                Navigator.pop(ctx);
+              } catch (e) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('JSON 파싱 오류: $e'), backgroundColor: const Color(0xFFEF4444)),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openCustomTokenEditorDialog({CustomDesignToken? existing}) {
+    final nameCtrl = TextEditingController(text: existing?.name ?? 'color/status/warning');
+    final valCtrl = TextEditingController(text: existing?.value ?? '#F59E0B');
+    String selectedType = existing?.type ?? 'color';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF18181B),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFF334155)),
+          ),
+          title: Text(
+            existing == null ? '+ 새 디자인 토큰 추가' : '✏ 디자인 토큰 수정',
+            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold),
+          ),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'monospace'),
+                  decoration: InputDecoration(
+                    labelText: '토큰 이름 (예: color/status/error, spacing/xl)',
+                    labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1F2229),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: ['color', 'dimension', 'fontFamily', 'string'].contains(selectedType) ? selectedType : 'string',
+                  dropdownColor: const Color(0xFF1F2229),
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    labelText: '토큰 타입',
+                    labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1F2229),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'color', child: Text('color (색상 HEX)')),
+                    DropdownMenuItem(value: 'dimension', child: Text('dimension (크기/라운딩/간격 px)')),
+                    DropdownMenuItem(value: 'fontFamily', child: Text('fontFamily (폰트 패밀리)')),
+                    DropdownMenuItem(value: 'string', child: Text('string (기타 텍스트)')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => selectedType = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: valCtrl,
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontFamily: 'monospace'),
+                  decoration: InputDecoration(
+                    labelText: '토큰 값 (예: #FF3B30, 24px, Pretendard)',
+                    labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                    filled: true,
+                    fillColor: const Color(0xFF1F2229),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소', style: TextStyle(color: Color(0xFF94A3B8)))),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0052FF), foregroundColor: Colors.white),
+              onPressed: () {
+                final n = nameCtrl.text.trim();
+                final v = valCtrl.text.trim();
+                if (n.isEmpty || v.isEmpty) return;
+                setState(() {
+                  if (existing != null) {
+                    existing.name = n;
+                    existing.type = selectedType;
+                    existing.value = v;
+                  } else {
+                    _tokens.customTokens.add(
+                      CustomDesignToken(
+                        id: 'custom_${DateTime.now().microsecondsSinceEpoch}',
+                        name: n,
+                        type: selectedType,
+                        value: v,
+                      ),
+                    );
+                  }
+                  DesignSystemSyncService.activeTokens = _tokens;
+                });
+                Navigator.pop(ctx);
+              },
+              child: Text(existing == null ? '추가' : '저장'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _pickColor(String title, Color current, ValueChanged<Color> onPicked) {
@@ -364,6 +558,18 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
                   ),
                   Row(
                     children: [
+                      ElevatedButton.icon(
+                        onPressed: _openFigmaImportDialog,
+                        icon: const Icon(Icons.download_rounded, size: 13),
+                        label: const Text('Figma JSON 가져오기', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF10B981),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
                       OutlinedButton.icon(
                         onPressed: () {
                           final jsonStr = DesignSystemSyncService.exportW3cTokensJson(_tokens);
@@ -549,6 +755,111 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
             ),
           ],
         ),
+        const SizedBox(height: 20),
+
+        // 4. Custom & Imported Figma Tokens CRUD (Add / Edit / Delete)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '4. Figma 가져오기 & 커스텀 토큰 (${_tokens.customTokens.length}개)',
+              style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
+            ),
+            ElevatedButton.icon(
+              onPressed: () => _openCustomTokenEditorDialog(),
+              icon: const Icon(Icons.add_rounded, size: 15),
+              label: const Text('새 토큰 추가', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0052FF),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        if (_tokens.customTokens.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1F2229),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFF2E333D)),
+            ),
+            child: const Text(
+              '상단 [Figma JSON 가져오기]로 피그마 디자인 시스템을 불러오거나, [+ 새 토큰 추가]로 커스텀 토큰을 자유롭게 추가·수정·삭제할 수 있습니다.',
+              style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11.5),
+            ),
+          )
+        else
+          ..._tokens.customTokens.map((ct) {
+            Color? swatch;
+            final hexClean = ct.value.replaceFirst('#', '');
+            if (RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(hexClean)) {
+              swatch = Color(int.parse('FF$hexClean', radix: 16));
+            }
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF1F2229),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF2E333D)),
+              ),
+              child: Row(
+                children: [
+                  if (swatch != null)
+                    Container(
+                      width: 22,
+                      height: 22,
+                      margin: const EdgeInsets.only(right: 10),
+                      decoration: BoxDecoration(
+                        color: swatch,
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      margin: const EdgeInsets.only(right: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(ct.type, style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 9.5, fontFamily: 'monospace')),
+                    ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(ct.name, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700, fontFamily: 'monospace')),
+                        Text(ct.value, style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5, fontFamily: 'monospace')),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '토큰 수정',
+                    icon: const Icon(Icons.edit_rounded, size: 16, color: Color(0xFF60A5FA)),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _openCustomTokenEditorDialog(existing: ct),
+                  ),
+                  IconButton(
+                    tooltip: '토큰 삭제',
+                    icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFF87171)),
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      setState(() {
+                        _tokens.customTokens.removeWhere((t) => t.id == ct.id);
+                        DesignSystemSyncService.activeTokens = _tokens;
+                      });
+                    },
+                  ),
+                ],
+              ),
+            );
+          }),
       ],
     );
   }
