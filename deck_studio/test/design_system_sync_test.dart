@@ -105,6 +105,24 @@ void main() {
       final dartCode = DesignSystemSyncService.exportFlutterTokensDart(tokens);
       expect(dartCode, contains('class AppDesignTokens'));
       expect(dartCode, contains('acme-color-primary'));
+
+      // 5. Layer Naming Rule Batch Rename & Per-Component Figma Paste-Ready SVG / Plugin Script
+      final layerRule = LayerNamingRule(preset: LayerNamingPreset.atomicDesign);
+      final renamedCount = DesignSystemSyncService.applyLayerNamingRuleToProject(project, layerRule);
+      expect(renamedCount, equals(3));
+      expect(btn1.name, equals('Atoms/Button/Primary/01'));
+
+      final customLayerRule = LayerNamingRule(preset: LayerNamingPreset.custom, customPrefix: 'KAKAO', separator: '_');
+      DesignSystemSyncService.applyLayerNamingRuleToProject(project, customLayerRule);
+      expect(btn1.name, equals('KAKAO_Button_Primary_01'));
+
+      final svg = DesignSystemSyncService.exportComponentToFigmaSvg(btn1, rule: customLayerRule);
+      expect(svg, contains('<svg '));
+      expect(svg, contains('id="KAKAO_Button_Primary_01"'));
+
+      final figmaScript = DesignSystemSyncService.exportComponentToFigmaPluginScript(btn1, rule: customLayerRule);
+      expect(figmaScript, contains('figma.createComponent()'));
+      expect(figmaScript, contains("comp.name = 'KAKAO_Button_Primary_01'"));
     } finally {
       tempDir.deleteSync(recursive: true);
     }

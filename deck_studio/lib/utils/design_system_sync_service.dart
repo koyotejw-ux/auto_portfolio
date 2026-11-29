@@ -5,6 +5,48 @@ import '../models/deck_model.dart';
 import 'flutter_project_parser.dart';
 import 'version_history_service.dart';
 
+enum LayerNamingPreset {
+  figmaSlash('Figma 표준 슬래시 (Button/Primary/01)', '/'),
+  atomicDesign('Atomic Design (Atoms/Button/01)', '/'),
+  bemDev('BEM 개발자 규격 (btn__primary--01)', '__'),
+  custom('커스텀 레이어 규칙 (직접 지정)', '/');
+
+  final String displayName;
+  final String defaultSeparator;
+  const LayerNamingPreset(this.displayName, this.defaultSeparator);
+}
+
+class LayerNamingRule {
+  LayerNamingPreset preset;
+  String customPrefix;
+  String separator;
+
+  LayerNamingRule({
+    this.preset = LayerNamingPreset.figmaSlash,
+    this.customPrefix = 'DS',
+    this.separator = '/',
+  });
+
+  String formatLayerName(String roleCategory, String subRole, int index) {
+    final idxStr = index.toString().padLeft(2, '0');
+    final sep = preset == LayerNamingPreset.custom ? separator : preset.defaultSeparator;
+    switch (preset) {
+      case LayerNamingPreset.figmaSlash:
+        return '$roleCategory/$subRole/$idxStr';
+      case LayerNamingPreset.atomicDesign:
+        final level = (roleCategory == 'Header' || roleCategory == 'BottomBar' || roleCategory == 'Group')
+            ? 'Organisms'
+            : (roleCategory == 'Card' ? 'Molecules' : 'Atoms');
+        return '$level/$roleCategory/$subRole/$idxStr';
+      case LayerNamingPreset.bemDev:
+        return '${roleCategory.toLowerCase()}__${subRole.toLowerCase()}--$idxStr';
+      case LayerNamingPreset.custom:
+        final p = customPrefix.trim().isEmpty ? 'UI' : customPrefix.trim();
+        return '$p$sep$roleCategory$sep$subRole$sep$idxStr';
+    }
+  }
+}
+
 enum TokenNamingPreset {
   figmaSemantic('Figma W3C 기본 (color/brand/primary)', '/', ''),
   material3('Google Material 3 (md.sys.color.primary)', '.', 'md.sys'),
@@ -179,6 +221,113 @@ class DesignSystemApplyResult {
 class DesignSystemSyncService {
   /// Globally active DesignTokenSet so AI Agent & Inspector share the current company naming rules
   static DesignTokenSet activeTokens = DesignTokenSet();
+
+  /// Globally active Layer & Component Naming Rule
+  static LayerNamingRule activeLayerRule = LayerNamingRule();
+
+  static (String, String) _classifyLayerRole(DeckElement el) {
+    if (el.props['isFlutterFrame'] == true) return ('Frame', 'Screen');
+    if (el.props['isButton'] == true || el.type == ElementType.button) return ('Button', 'Primary');
+    if (el.props['isCard'] == true || el.type == ElementType.statCard) return ('Card', 'Surface');
+    if (el.props['isHeaderBar'] == true || el.type == ElementType.header) return ('Header', 'AppBar');
+    if (el.props['isBottomBar'] == true) return ('BottomBar', 'Navigation');
+    if (el.type == ElementType.badge) return ('Badge', 'Status');
+    if (el.type == ElementType.group) return ('Group', 'AutoLayout');
+    if (el.type == ElementType.text) {
+      final fs = el.textStyle.fontSize;
+      if (fs >= 24) return ('Text', 'Display');
+      if (fs >= 18) return ('Text', 'Headline');
+      if (fs >= 15) return ('Text', 'Title');
+      if (fs >= 12) return ('Text', 'Body');
+      return ('Text', 'Caption');
+    }
+    return ('Layer', 'Item');
+  }
+
+  /// Apply selected Layer Naming Rule across all layers & components in the project
+  static int applyLayerNamingRuleToProject(PortfolioProject project, LayerNamingRule rule) {
+    activeLayerRule = rule;
+    int renamed = 0;
+
+    for (final slide in project.slides) {
+      final roleCounters = <String, int>{};
+      for (final el in slide.elements) {
+        if (el.type == ElementType.designTokens) continue;
+        final (cat, sub) = _classifyLayerRole(el);
+        final key = '${cat}_$sub';
+        final nextIdx = (roleCounters[key] ?? 0) + 1;
+        roleCounters[key] = nextIdx;
+        el.name = rule.formatLayerName(cat, sub, nextIdx);
+        renamed++;
+      }
+    }
+    return renamed;
+  }
+
+  /// Export an individual Master Component as Figma Paste-Ready SVG!
+  /// Pasting this SVG directly into Figma (Ctrl+V) creates real editable frames, shapes, radius, colors, and text layers.
+  static String exportComponentToFigmaSvg(DeckElement master, {LayerNamingRule? rule}) {
+    final activeRule = rule ?? activeLayerRule;
+    final (cat, sub) = _classifyLayerRole(master);
+    final compName = activeRule.formatLayerName(cat, sub, 1).replaceAll('"', '');
+
+    final w = master.width.clamp(40.0, 1200.0).toStringAsFixed(1);
+    final h = master.height.clamp(24.0, 1200.0).toStringAsFixed(1);
+    final rx = master.boxStyle.borderRadius.toStringAsFixed(1);
+    final bgHex = master.boxStyle.backgroundColor == Colors.transparent
+        ? 'none'
+        : _hex6(master.boxStyle.backgroundColor);
+    final borderHex = master.boxStyle.borderWidth > 0 ? _hex6(master.boxStyle.borderColor) : 'none';
+    final borderW = master.boxStyle.borderWidth.toStringAsFixed(1);
+    final textHex = _hex6(master.textStyle.color);
+    final fontSize = master.textStyle.fontSize.toStringAsFixed(1);
+    final fontFam = master.textStyle.fontFamily;
+    final label = (master.props['title'] ?? master.props['badge'] ?? master.name)
+        .toString()
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+    final cx = (master.width / 2).toStringAsFixed(1);
+    final cy = (master.height / 2 + master.textStyle.fontSize * 0.35).toStringAsFixed(1);
+
+    return '''<svg width="$w" height="$h" viewBox="0 0 $w $h" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g id="$compName">
+    <rect id="$compName/Background" width="$w" height="$h" rx="$rx" fill="$bgHex" stroke="$borderHex" stroke-width="$borderW"/>
+    ${label.isNotEmpty ? '<text id="$compName/Label" x="$cx" y="$cy" fill="$textHex" font-family="$fontFam, sans-serif" font-size="$fontSize" font-weight="700" text-anchor="middle">$label</text>' : ''}
+  </g>
+</svg>''';
+  }
+
+  /// Export an individual Master Component as Figma Plugin API JS snippet (creates true Figma ComponentNode + AutoLayout)
+  static String exportComponentToFigmaPluginScript(DeckElement master, {LayerNamingRule? rule}) {
+    final activeRule = rule ?? activeLayerRule;
+    final (cat, sub) = _classifyLayerRole(master);
+    final compName = activeRule.formatLayerName(cat, sub, 1);
+    final r = (master.boxStyle.backgroundColor.red / 255.0).toStringAsFixed(3);
+    final g = (master.boxStyle.backgroundColor.green / 255.0).toStringAsFixed(3);
+    final b = (master.boxStyle.backgroundColor.blue / 255.0).toStringAsFixed(3);
+    final label = (master.props['title'] ?? master.name).toString().replaceAll("'", "\\'");
+
+    return '''// Paste into Figma Console / Scripter Plugin to create native ComponentNode
+(async () => {
+  const comp = figma.createComponent();
+  comp.name = '$compName';
+  comp.resize(${master.width.toStringAsFixed(1)}, ${master.height.toStringAsFixed(1)});
+  comp.cornerRadius = ${master.boxStyle.borderRadius.toStringAsFixed(1)};
+  comp.layoutMode = 'HORIZONTAL';
+  comp.primaryAxisAlignItems = 'CENTER';
+  comp.counterAxisAlignItems = 'CENTER';
+  comp.paddingLeft = comp.paddingRight = ${master.boxStyle.padding.toStringAsFixed(1)};
+  comp.fills = [{ type: 'SOLID', color: { r: $r, g: $g, b: $b } }];
+  await figma.loadFontAsync({ family: 'Inter', style: 'Bold' });
+  const txt = figma.createText();
+  txt.characters = '$label';
+  txt.fontSize = ${master.textStyle.fontSize.toStringAsFixed(1)};
+  comp.appendChild(txt);
+  figma.currentPage.appendChild(comp);
+  figma.viewport.scrollAndZoomIntoView([comp]);
+})();''';
+  }
 
   static String _hex6(Color c) =>
       '#${c.value.toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';

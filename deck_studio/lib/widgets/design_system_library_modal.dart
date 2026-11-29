@@ -26,7 +26,10 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   DesignTokenSet _tokens = DesignSystemSyncService.activeTokens;
   DesignTokenSet? _baselineTokens;
   final TextEditingController _customPrefixCtrl = TextEditingController();
+  final TextEditingController _layerPrefixCtrl = TextEditingController();
+  LayerNamingRule _layerRule = DesignSystemSyncService.activeLayerRule;
   Map<String, int> _componentCounts = {};
+  Map<String, DeckElement> _masterByPattern = {};
   List<VersionSnapshot> _dsSnapshots = [];
   bool _syncToFlutterCode = true;
   String _statusBanner = '상단 [자동 분석 & 등록] 버튼을 누르면 모든 화면의 동일 컴포넌트를 디자인 시스템에 자동 등록합니다.';
@@ -44,6 +47,7 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   void initState() {
     super.initState();
     _customPrefixCtrl.text = _tokens.namingRule.customPrefix;
+    _layerPrefixCtrl.text = _layerRule.customPrefix;
     _loadExistingComponents();
     _refreshSnapshots();
   }
@@ -51,21 +55,27 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   @override
   void dispose() {
     _customPrefixCtrl.dispose();
+    _layerPrefixCtrl.dispose();
     super.dispose();
   }
 
   void _loadExistingComponents() {
     if (widget.currentProject == null) return;
     final counts = <String, int>{};
+    final masters = <String, DeckElement>{};
     for (final slide in widget.currentProject!.slides) {
       for (final el in slide.elements) {
         final pattern = el.props['dsPattern'] as String?;
         if (pattern != null) {
           counts[pattern] = (counts[pattern] ?? 0) + 1;
+          if (el.isComponent || !masters.containsKey(pattern)) {
+            masters[pattern] = el;
+          }
         }
       }
     }
     _componentCounts = counts;
+    _masterByPattern = masters;
   }
 
   void _refreshSnapshots() {
@@ -87,6 +97,7 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
       _tokens = res.tokens;
       DesignSystemSyncService.activeTokens = _tokens;
       _baselineTokens = DesignTokenSet.fromJson(res.tokens.toJson());
+      _loadExistingComponents();
       _componentCounts = res.categoryCounts;
       _statusBanner =
           '⚡ 자동 등록 완료! 마스터 컴포넌트 ${res.masterComponentsCount}종 등록 · 인스턴스 ${res.linkedInstancesCount}개 자동 연결됨 (원본 렌더링 100% 유지)';
@@ -613,58 +624,214 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   }
 
   Widget _buildComponentsTab() {
-    if (_componentCounts.isEmpty) {
-      return const Center(
-        child: Text(
-          '상단 [자동 분석 & 컴포넌트 일괄 등록] 버튼을 누르면\n동일 구조의 버튼·카드·타이틀·앱바가 자동으로 컴포넌트화되어 표시됩니다.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, height: 1.5),
-        ),
-      );
-    }
-
     final entries = _componentCounts.entries.toList();
-    return ListView.separated(
-      padding: const EdgeInsets.all(20),
-      itemCount: entries.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, idx) {
-        final e = entries[idx];
-        return Container(
-          padding: const EdgeInsets.all(14),
+
+    return Column(
+      children: [
+        // Layer & Component Naming Convention Bar
+        Container(
+          margin: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF1F2229),
+            color: const Color(0xFF141821),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFF7C3AED).withOpacity(0.45)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.auto_awesome_rounded, color: Color(0xFFA78BFA), size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(e.key, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
-                    Text(
-                      '마스터 1개 + 연결된 인스턴스 ${(e.value - 1).clamp(0, 999)}개 (총 ${e.value}개 일괄 동기화 대상)',
-                      style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.drive_file_rename_outline_rounded, color: Color(0xFFA78BFA), size: 16),
+                      SizedBox(width: 6),
+                      Text(
+                        '레이어 & 컴포넌트 네이밍 규칙 (기본 / 커스텀)',
+                        style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: widget.currentProject == null
+                        ? null
+                        : () {
+                            final count = DesignSystemSyncService.applyLayerNamingRuleToProject(
+                              widget.currentProject!,
+                              _layerRule,
+                            );
+                            widget.onProjectUpdated?.call(widget.currentProject!);
+                            setState(() {
+                              _statusBanner = '🏷️ 전체 레이어 $count개 이름이 [${_layerRule.preset.displayName}] 규칙으로 일괄 정리되었습니다!';
+                            });
+                          },
+                    icon: const Icon(Icons.auto_fix_high_rounded, size: 14),
+                    label: const Text('전체 레이어 이름 일괄 정리', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF7C3AED),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: DropdownButtonFormField<LayerNamingPreset>(
+                      value: _layerRule.preset,
+                      dropdownColor: const Color(0xFF1F2229),
+                      style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF1F2229),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      items: LayerNamingPreset.values
+                          .map((p) => DropdownMenuItem(value: p, child: Text(p.displayName)))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setState(() {
+                          _layerRule.preset = v;
+                          DesignSystemSyncService.activeLayerRule = _layerRule;
+                        });
+                      },
+                    ),
+                  ),
+                  if (_layerRule.preset == LayerNamingPreset.custom) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 2,
+                      child: TextField(
+                        controller: _layerPrefixCtrl,
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontFamily: 'monospace'),
+                        decoration: InputDecoration(
+                          labelText: '레이어 접두사',
+                          labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
+                          isDense: true,
+                          filled: true,
+                          fillColor: const Color(0xFF1F2229),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onChanged: (v) {
+                          setState(() {
+                            _layerRule.customPrefix = v;
+                            DesignSystemSyncService.activeLayerRule = _layerRule;
+                          });
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    DropdownButton<String>(
+                      value: ['/', '.', '-', '__'].contains(_layerRule.separator) ? _layerRule.separator : '/',
+                      dropdownColor: const Color(0xFF1F2229),
+                      style: const TextStyle(color: Color(0xFFA78BFA), fontSize: 12, fontWeight: FontWeight.bold),
+                      items: const [
+                        DropdownMenuItem(value: '/', child: Text(' / ')),
+                        DropdownMenuItem(value: '.', child: Text(' . ')),
+                        DropdownMenuItem(value: '-', child: Text(' - ')),
+                        DropdownMenuItem(value: '__', child: Text(' __ ')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) {
+                          setState(() {
+                            _layerRule.separator = v;
+                            DesignSystemSyncService.activeLayerRule = _layerRule;
+                          });
+                        }
+                      },
                     ),
                   ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF7C3AED).withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text('${e.value}개 연결됨', style: const TextStyle(color: Color(0xFFC4B5FD), fontSize: 11, fontWeight: FontWeight.bold)),
+                ],
               ),
             ],
           ),
-        );
-      },
+        ),
+
+        Expanded(
+          child: entries.isEmpty
+              ? const Center(
+                  child: Text(
+                    '상단 [자동 분석 & 컴포넌트 일괄 등록] 버튼을 누르면\n동일 구조의 버튼·카드·타이틀·앱바가 자동으로 컴포넌트화되어\n개별적으로 Figma에 복사/붙여넣기(Ctrl+V)할 수 있습니다.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFF94A3B8), fontSize: 12.5, height: 1.5),
+                  ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(20),
+                  itemCount: entries.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, idx) {
+                    final e = entries[idx];
+                    final master = _masterByPattern[e.key];
+                    return Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1F2229),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFF7C3AED).withOpacity(0.45)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.auto_awesome_rounded, color: Color(0xFFA78BFA), size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(e.key, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800)),
+                                Text(
+                                  '마스터 1개 + 인스턴스 ${(e.value - 1).clamp(0, 999)}개 · Figma 붙여넣기(Ctrl+V) 즉시 컴포넌트화',
+                                  style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (master != null) ...[
+                            ElevatedButton.icon(
+                              onPressed: () {
+                                final svg = DesignSystemSyncService.exportComponentToFigmaSvg(master, rule: _layerRule);
+                                Clipboard.setData(ClipboardData(text: svg));
+                                setState(() => _statusBanner = '🎨 [${e.key}] Figma SVG 복사 완료! Figma 캔버스에서 Ctrl+V 후 Ctrl+Alt+K를 누르면 즉시 컴포넌트가 생성됩니다.');
+                              },
+                              icon: const Icon(Icons.content_copy_rounded, size: 13),
+                              label: const Text('Figma 복사 (Ctrl+V)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold)),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0052FF),
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            OutlinedButton.icon(
+                              onPressed: () {
+                                final js = DesignSystemSyncService.exportComponentToFigmaPluginScript(master, rule: _layerRule);
+                                Clipboard.setData(ClipboardData(text: js));
+                                setState(() => _statusBanner = '⚡ [${e.key}] Figma createComponent() 플러그인 스크립트 복사 완료!');
+                              },
+                              icon: const Icon(Icons.bolt_rounded, size: 13, color: Color(0xFF38BDF8)),
+                              label: const Text('스크립트', style: TextStyle(fontSize: 10.5, color: Color(0xFF38BDF8))),
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(color: Color(0xFF38BDF8)),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 
