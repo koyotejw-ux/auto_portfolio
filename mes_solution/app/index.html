@@ -99,8 +99,37 @@
       </style>
     </head>
 
-    <body>
+    <body class="dark">
       <div id="root"></div>
+      <script>
+        (function () {
+          var MSG = '포트폴리오 데모 버전에서는 해당 메뉴에 접근할 수 없습니다.\n상단 탭의 대표 화면(홈 · 경영 대시보드 · 영업 리드 관리 · 데모 요청)만 확인하실 수 있습니다.';
+          var BLOCKED_LABELS = [
+            '회원가입', '로그인',
+            '영업관리', '판매관리', '구매관리', '생산관리', '품질관리',
+            '자재관리', '재고관리', '장비관리', '설비관리', '차량관리',
+            '인사관리', '회계관리', '기준정보', '기준정보 관리', '시스템 설정', '설정'
+          ];
+          document.addEventListener('click', function (e) {
+            if (!e.isTrusted) return;
+            var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+            if (!btn) return;
+            var text = (btn.textContent || '').replace(/\s+/g, ' ').trim();
+            if (!text) return;
+
+            var inSidebar = Boolean(btn.closest('aside, nav'));
+            var isBlockedSidebar = inSidebar && text.indexOf('대시보드') === -1;
+            var isBlockedLabel = BLOCKED_LABELS.indexOf(text) !== -1;
+
+            if (isBlockedSidebar || isBlockedLabel) {
+              e.preventDefault();
+              e.stopPropagation();
+              e.stopImmediatePropagation();
+              window.alert(MSG);
+            }
+          }, true);
+        })();
+      </script>
     </body>
   </html>
   
