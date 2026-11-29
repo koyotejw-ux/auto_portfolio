@@ -102,7 +102,8 @@ class DesignSystemSyncService {
     return '$base/design_system';
   }
 
-  /// Classify an element into a structural component pattern key
+  /// Classify an element into a fine-grained structural component pattern key
+  /// preserving exact typography scale & box role so original design never distorts.
   static String? _detectPatternKey(DeckElement el) {
     if (el.props['isFlutterFrame'] == true || el.type == ElementType.designTokens) {
       return null;
@@ -123,7 +124,12 @@ class DesignSystemSyncService {
       return '상태 배지 (Badge)';
     }
     if (el.type == ElementType.text) {
-      return el.textStyle.fontSize >= 16.0 ? '헤딩 타이틀 (Heading)' : '본문 텍스트 (Body)';
+      final fs = el.textStyle.fontSize;
+      if (fs >= 24.0) return '디스플레이 텍스트 (Display ≥24px)';
+      if (fs >= 18.0) return '헤딩 타이틀 (Headline 18~23px)';
+      if (fs >= 15.0) return '서브 타이틀 (Title 15~17px)';
+      if (fs >= 12.0) return '본문 텍스트 (Body 12~14px)';
+      return '캡션 텍스트 (Caption <12px)';
     }
     if (el.type == ElementType.group) {
       return 'Auto Layout 그룹';
@@ -209,11 +215,13 @@ class DesignSystemSyncService {
     );
   }
 
-  /// Apply DesignTokenSet consistently across the entire project (respecting per-element overrides),
-  /// while automatically saving an independent Design System History snapshot first!
+  /// Apply DesignTokenSet consistently across the entire project (respecting per-element overrides).
+  /// When [baselineTokens] is provided, applies ONLY modified token fields (Delta-only)
+  /// so untouched elements remain 100% pixel-identical to the original Flutter screen!
   static DesignSystemApplyResult applyTokensToProject({
     required PortfolioProject project,
     required DesignTokenSet tokens,
+    DesignTokenSet? baselineTokens,
     String? projectRoot,
     bool syncToFlutterCode = false,
   }) {
@@ -227,6 +235,19 @@ class DesignSystemSyncService {
           '폰트:${tokens.fontFamily} · 헤딩:${tokens.headingFontSize.round()} · 카드R:${tokens.cardBorderRadius.round()} · 버튼R:${tokens.buttonBorderRadius.round()} · 패딩:${tokens.basePadding.round()}',
     );
 
+    final b = baselineTokens;
+    final primaryChanged = b == null || b.primaryColor.value != tokens.primaryColor.value;
+    final accentChanged = b == null || b.accentColor.value != tokens.accentColor.value;
+    final surfaceChanged = b == null || b.surfaceColor.value != tokens.surfaceColor.value;
+    final textPrimaryChanged = b == null || b.textPrimaryColor.value != tokens.textPrimaryColor.value;
+    final fontChanged = b == null || b.fontFamily != tokens.fontFamily;
+    final headingSizeChanged = b == null || (b.headingFontSize - tokens.headingFontSize).abs() >= 0.5;
+    final bodySizeChanged = b == null || (b.bodyFontSize - tokens.bodyFontSize).abs() >= 0.5;
+    final cardRadChanged = b == null || (b.cardBorderRadius - tokens.cardBorderRadius).abs() >= 0.5;
+    final btnRadChanged = b == null || (b.buttonBorderRadius - tokens.buttonBorderRadius).abs() >= 0.5;
+    final padChanged = b == null || (b.basePadding - tokens.basePadding).abs() >= 0.5;
+    final gapChanged = b == null || (b.autoLayoutSpacing - tokens.autoLayoutSpacing).abs() >= 0.5;
+
     int updated = 0;
     int skipped = 0;
 
@@ -234,46 +255,96 @@ class DesignSystemSyncService {
       if (el.props['isFlutterFrame'] == true || el.type == ElementType.designTokens) {
         return;
       }
-      // Respect individual override flag!
       if (el.props['overrideToken'] == true) {
         skipped++;
         return;
       }
 
       final pattern = el.props['dsPattern'] as String? ?? _detectPatternKey(el);
+      bool touched = false;
 
       if (pattern == 'CTA 버튼 (Button)') {
-        el.boxStyle.backgroundColor = tokens.primaryColor;
-        el.boxStyle.borderRadius = tokens.buttonBorderRadius;
-        el.boxStyle.padding = tokens.basePadding;
-        el.textStyle.fontFamily = tokens.fontFamily;
-        updated++;
+        if (primaryChanged) {
+          el.boxStyle.backgroundColor = tokens.primaryColor;
+          touched = true;
+        }
+        if (btnRadChanged) {
+          el.boxStyle.borderRadius = tokens.buttonBorderRadius;
+          touched = true;
+        }
+        if (padChanged) {
+          el.boxStyle.padding = tokens.basePadding;
+          touched = true;
+        }
+        if (fontChanged) {
+          el.textStyle.fontFamily = tokens.fontFamily;
+          touched = true;
+        }
       } else if (pattern == '정보 카드 (Card)') {
-        el.boxStyle.backgroundColor = tokens.surfaceColor;
-        el.boxStyle.borderRadius = tokens.cardBorderRadius;
-        el.boxStyle.padding = tokens.basePadding;
-        el.textStyle.fontFamily = tokens.fontFamily;
-        updated++;
-      } else if (pattern == '헤딩 타이틀 (Heading)') {
-        el.textStyle.fontFamily = tokens.fontFamily;
-        el.textStyle.fontSize = tokens.headingFontSize;
-        el.textStyle.color = tokens.textPrimaryColor;
-        updated++;
-      } else if (pattern == '본문 텍스트 (Body)') {
-        el.textStyle.fontFamily = tokens.fontFamily;
-        el.textStyle.fontSize = tokens.bodyFontSize;
-        updated++;
+        if (surfaceChanged) {
+          el.boxStyle.backgroundColor = tokens.surfaceColor;
+          touched = true;
+        }
+        if (cardRadChanged) {
+          el.boxStyle.borderRadius = tokens.cardBorderRadius;
+          touched = true;
+        }
+        if (padChanged) {
+          el.boxStyle.padding = tokens.basePadding;
+          touched = true;
+        }
+        if (fontChanged) {
+          el.textStyle.fontFamily = tokens.fontFamily;
+          touched = true;
+        }
+      } else if (pattern == '헤딩 타이틀 (Headline 18~23px)') {
+        if (fontChanged) {
+          el.textStyle.fontFamily = tokens.fontFamily;
+          touched = true;
+        }
+        if (headingSizeChanged) {
+          el.textStyle.fontSize = tokens.headingFontSize;
+          touched = true;
+        }
+        if (textPrimaryChanged) {
+          el.textStyle.color = tokens.textPrimaryColor;
+          touched = true;
+        }
+      } else if (pattern == '본문 텍스트 (Body 12~14px)') {
+        if (fontChanged) {
+          el.textStyle.fontFamily = tokens.fontFamily;
+          touched = true;
+        }
+        if (bodySizeChanged) {
+          el.textStyle.fontSize = tokens.bodyFontSize;
+          touched = true;
+        }
       } else if (pattern == '상태 배지 (Badge)') {
-        el.boxStyle.backgroundColor = tokens.accentColor;
-        el.textStyle.fontFamily = tokens.fontFamily;
-        updated++;
+        if (accentChanged) {
+          el.boxStyle.backgroundColor = tokens.accentColor;
+          touched = true;
+        }
+        if (fontChanged) {
+          el.textStyle.fontFamily = tokens.fontFamily;
+          touched = true;
+        }
       } else if (el.type == ElementType.group) {
-        el.autoLayoutSpacing = tokens.autoLayoutSpacing;
-        el.autoLayoutPadding = tokens.basePadding;
-        el.boxStyle.borderRadius = tokens.cardBorderRadius;
-        el.applyAutoLayout();
-        updated++;
+        if (gapChanged) {
+          el.autoLayoutSpacing = tokens.autoLayoutSpacing;
+          touched = true;
+        }
+        if (padChanged) {
+          el.autoLayoutPadding = tokens.basePadding;
+          touched = true;
+        }
+        if (cardRadChanged) {
+          el.boxStyle.borderRadius = tokens.cardBorderRadius;
+          touched = true;
+        }
+        if (touched) el.applyAutoLayout();
       }
+
+      if (touched) updated++;
 
       for (final child in el.children) {
         applyToElement(child);

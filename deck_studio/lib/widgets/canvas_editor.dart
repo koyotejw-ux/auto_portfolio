@@ -1773,6 +1773,32 @@ class _CanvasEditorState extends State<CanvasEditor> {
   }
 
   Widget _buildShape(DeckElement elem) {
+    // 0. Live-captured Card / Button Box Overlay (transparent until user modifies color or borderRadius!)
+    if (elem.props['isLiveBoxOverlay'] == true) {
+      final origBg = elem.props['originalBgColorHex'] as String?;
+      final rawRad = elem.props['originalBorderRadius'];
+      final double? origRad = rawRad is double ? rawRad : (rawRad is int ? rawRad.toDouble() : null);
+      final curBg = elem.boxStyle.backgroundColor.value.toRadixString(16).padLeft(8, '0').toUpperCase();
+      final isModified = (origBg != null && origBg != curBg) ||
+          (origRad != null && (elem.boxStyle.borderRadius - origRad).abs() >= 0.5);
+      if (!isModified) {
+        return Container(
+          width: elem.width,
+          height: elem.height,
+          color: Colors.transparent,
+        );
+      }
+      return Container(
+        width: elem.width,
+        height: elem.height,
+        decoration: BoxDecoration(
+          color: elem.boxStyle.backgroundColor.withOpacity(0.42),
+          borderRadius: BorderRadius.circular(elem.boxStyle.borderRadius),
+          border: Border.all(color: elem.boxStyle.backgroundColor, width: 1.5),
+        ),
+      );
+    }
+
     // 1. Mobile Device Frame (Flutter Page / Modal / BottomSheet)
     if (elem.props['isFlutterFrame'] == true) {
       final gradient = _parseGradientFromProps(elem.props, elem.boxStyle.backgroundColor);

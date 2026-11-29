@@ -23,6 +23,7 @@ class DesignSystemLibraryModal extends StatefulWidget {
 class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
   int _tabIndex = 0; // 0: 디자인 토큰, 1: 자동 컴포넌트, 2: 디자인 시스템 전용 히스토리
   DesignTokenSet _tokens = DesignTokenSet();
+  DesignTokenSet? _baselineTokens;
   Map<String, int> _componentCounts = {};
   List<VersionSnapshot> _dsSnapshots = [];
   bool _syncToFlutterCode = true;
@@ -74,9 +75,10 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
     );
     setState(() {
       _tokens = res.tokens;
+      _baselineTokens = DesignTokenSet.fromJson(res.tokens.toJson());
       _componentCounts = res.categoryCounts;
       _statusBanner =
-          '⚡ 자동 등록 완료! 마스터 컴포넌트 ${res.masterComponentsCount}종 등록 · 인스턴스 ${res.linkedInstancesCount}개 자동 연결됨';
+          '⚡ 자동 등록 완료! 마스터 컴포넌트 ${res.masterComponentsCount}종 등록 · 인스턴스 ${res.linkedInstancesCount}개 자동 연결됨 (원본 렌더링 100% 유지)';
     });
     widget.onProjectUpdated?.call(widget.currentProject!);
   }
@@ -86,9 +88,11 @@ class _DesignSystemLibraryModalState extends State<DesignSystemLibraryModal> {
     final res = DesignSystemSyncService.applyTokensToProject(
       project: widget.currentProject!,
       tokens: _tokens,
+      baselineTokens: _baselineTokens,
       projectRoot: widget.projectRoot,
       syncToFlutterCode: _syncToFlutterCode,
     );
+    _baselineTokens = DesignTokenSet.fromJson(_tokens.toJson());
     _refreshSnapshots();
     widget.onProjectUpdated?.call(widget.currentProject!);
 

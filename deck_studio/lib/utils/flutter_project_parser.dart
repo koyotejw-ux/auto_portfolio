@@ -700,8 +700,56 @@ class FlutterProjectParser {
 
     // If 100% Live Capture succeeded, mount exact RenderBox interactive editable overlays on top!
     if (liveCapture != null) {
-      for (int i = 0; i < liveCapture.widgets.length && i < 60; i++) {
+      // Mount live box overlays (real cards & buttons) first (behind texts)
+      int boxIdx = 0;
+      for (final w in liveCapture.widgets) {
+        final wType = (w['type'] ?? 'text').toString();
+        if (wType != 'card_box' && wType != 'button_box') continue;
+        if (boxIdx >= 16) break;
+        final wx = (w['x'] as num?)?.toDouble() ?? 0.0;
+        final wy = (w['y'] as num?)?.toDouble() ?? 0.0;
+        final ww = ((w['width'] as num?)?.toDouble() ?? 100.0).clamp(32.0, frameWidth - 8);
+        final wh = ((w['height'] as num?)?.toDouble() ?? 44.0).clamp(24.0, 420.0);
+        final bgVal = (w['bgColor'] as num?)?.toInt() ?? 0xFF1A212E;
+        final radius = (w['borderRadius'] as num?)?.toDouble() ?? 14.0;
+        final isBtnBox = wType == 'button_box';
+        final hex8 = bgVal.toRadixString(16).padLeft(8, '0').toUpperCase();
+
+        elements.add(
+          DeckElement(
+            id: 'live_${wType}_${now}_$boxIdx',
+            type: ElementType.shape,
+            name: isBtnBox ? '실제 버튼 컨테이너 (${ww.round()}x${wh.round()})' : '실제 카드 컨테이너 (${ww.round()}x${wh.round()})',
+            x: frameX + wx,
+            y: frameY + wy,
+            width: ww,
+            height: wh,
+            boxStyle: DeckBoxStyle(
+              backgroundColor: Color(bgVal),
+              borderWidth: 0,
+              borderRadius: radius,
+              padding: 12.0,
+            ),
+            props: {
+              'isLiveBoxOverlay': true,
+              'isButton': isBtnBox,
+              'isCard': !isBtnBox,
+              'title': '',
+              'sourceFilePath': file.path,
+              'projectRoot': projectRoot,
+              'originalBgColorHex': hex8,
+              'originalBorderRadius': radius,
+            },
+          ),
+        );
+        boxIdx++;
+      }
+
+      // Mount live text overlays on top
+      int txtIdx = 0;
+      for (int i = 0; i < liveCapture.widgets.length && txtIdx < 60; i++) {
         final w = liveCapture.widgets[i];
+        if ((w['type'] ?? 'text').toString() != 'text') continue;
         final textStr = (w['text'] ?? '').toString();
         if (textStr.isEmpty) continue;
         final wx = (w['x'] as num?)?.toDouble() ?? 0.0;
@@ -714,7 +762,7 @@ class FlutterProjectParser {
 
         elements.add(
           DeckElement(
-            id: 'live_text_${now}_$i',
+            id: 'live_text_${now}_$txtIdx',
             type: ElementType.text,
             name: '실제 UI 텍스트: $textStr',
             x: frameX + wx,
@@ -744,6 +792,7 @@ class FlutterProjectParser {
             },
           ),
         );
+        txtIdx++;
       }
 
       // Add Right-side Dark Source Code Inspector

@@ -283,7 +283,7 @@ List<Map<String, dynamic>> _extractWidgetBounds(Element rootElement, RenderBox b
             final textStr = (widget.data ?? widget.textSpan?.toPlainText() ?? '').trim();
             if (textStr.isNotEmpty) {
               final style = widget.style;
-              final key = '\${textStr}_\${topLeft.dx.round()}_\${topLeft.dy.round()}';
+              final key = 't_\${textStr}_\${topLeft.dx.round()}_\${topLeft.dy.round()}';
               if (!seen.contains(key)) {
                 seen.add(key);
                 results.add({
@@ -296,6 +296,33 @@ List<Map<String, dynamic>> _extractWidgetBounds(Element rootElement, RenderBox b
                   'fontSize': style?.fontSize ?? 14.0,
                   'color': style?.color?.value ?? 0xFFFFFFFF,
                   'fontWeight': style?.fontWeight?.index ?? 4,
+                });
+              }
+            }
+          } else if (widget is DecoratedBox && size.width >= 60 && size.height >= 28 && size.height < 420) {
+            final dec = widget.decoration;
+            if (dec is BoxDecoration && (dec.color != null || dec.gradient != null)) {
+              double radius = 0.0;
+              final br = dec.borderRadius;
+              if (br is BorderRadius) {
+                radius = br.topLeft.x;
+              }
+              final bgColorVal = dec.color?.value ??
+                  (dec.gradient is LinearGradient && (dec.gradient as LinearGradient).colors.isNotEmpty
+                      ? (dec.gradient as LinearGradient).colors.first.value
+                      : 0xFF1A212E);
+              final isBtn = size.height >= 32 && size.height <= 64 && size.width >= 80 && radius >= 8;
+              final key = 'b_\${topLeft.dx.round()}_\${topLeft.dy.round()}_\${size.width.round()}_\${size.height.round()}';
+              if (!seen.contains(key) && radius > 0) {
+                seen.add(key);
+                results.add({
+                  'type': isBtn ? 'button_box' : 'card_box',
+                  'x': double.parse(topLeft.dx.toStringAsFixed(1)),
+                  'y': double.parse(topLeft.dy.toStringAsFixed(1)),
+                  'width': double.parse(size.width.toStringAsFixed(1)),
+                  'height': double.parse(size.height.toStringAsFixed(1)),
+                  'bgColor': bgColorVal,
+                  'borderRadius': double.parse(radius.toStringAsFixed(1)),
                 });
               }
             }
