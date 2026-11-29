@@ -20,6 +20,7 @@ import 'widgets/ai_agent_panel.dart';
 import 'widgets/figma_import_modal.dart';
 import 'widgets/figma_shortcuts_modal.dart';
 import 'widgets/store_mockup_screenshot_modal.dart';
+import 'widgets/google_play_console_studio_modal.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
@@ -312,6 +313,16 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
     showDialog(
       context: context,
       builder: (ctx) => StoreMockupScreenshotModal(
+        activeSlide: _currentSlide,
+        projectRoot: _loadedFlutterProjectPath,
+      ),
+    );
+  }
+
+  void _openPlayConsoleStudioModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => GooglePlayConsoleStudioModal(
         activeSlide: _currentSlide,
         projectRoot: _loadedFlutterProjectPath,
       ),
@@ -2229,6 +2240,22 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 ),
               ),
               onPressed: _openStoreMockupModal,
+            ),
+            const SizedBox(width: 6),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.storefront_rounded, size: 14, color: Color(0xFF4ADE80)),
+              label: const Text('Play 콘솔', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF052E16),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                  side: const BorderSide(color: Color(0xFF22C55E)),
+                ),
+              ),
+              onPressed: _openPlayConsoleStudioModal,
             ),
             const SizedBox(width: 6),
             ElevatedButton.icon(
