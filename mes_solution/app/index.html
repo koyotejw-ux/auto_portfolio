@@ -16,11 +16,26 @@
         html, body, #root, #root * {
           font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
         }
-        h1, h2, h3, .font-bold {
+        /* Global bold typography hierarchy across all MES pages & categories */
+        h1, h2, h3, h4,
+        [data-slot="card-title"],
+        .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl,
+        strong, b, .font-bold {
           font-weight: 700 !important;
         }
+        h1, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl {
+          letter-spacing: -0.02em;
+        }
+        [data-slot="card-title"].text-sm,
+        [data-slot="card-title"].text-xs,
+        th, thead td,
+        aside button, nav button,
+        [role="tab"],
         .font-semibold {
           font-weight: 600 !important;
+        }
+        .font-medium {
+          font-weight: 500 !important;
         }
         .font-extrabold {
           font-weight: 800 !important;
