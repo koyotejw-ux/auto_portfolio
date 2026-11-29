@@ -225,6 +225,23 @@
         .dark [data-slot="progress"] {
           background-color: rgba(148, 163, 184, 0.22) !important;
         }
+        /* Recharts Dark Mode gridlines, axis ticks & hover tooltips */
+        .dark .recharts-cartesian-grid line {
+          stroke: rgba(148, 163, 184, 0.14) !important;
+        }
+        .dark .recharts-cartesian-axis-tick text {
+          fill: #94a3b8 !important;
+        }
+        .dark .recharts-default-tooltip {
+          background-color: #0f172a !important;
+          border: 1px solid rgba(148, 163, 184, 0.28) !important;
+          color: #f8fafc !important;
+          box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45) !important;
+        }
+        .dark .recharts-tooltip-label {
+          color: #e2e8f0 !important;
+          font-weight: 700 !important;
+        }
         /* Strategically dim locked sidebar menus to signal curated demo scope */
         aside button[data-demo-locked="true"],
         nav button[data-demo-locked="true"] {
