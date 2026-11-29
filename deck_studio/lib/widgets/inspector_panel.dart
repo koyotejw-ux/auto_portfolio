@@ -6,22 +6,30 @@ import 'code_export_modal.dart';
 
 class InspectorPanel extends StatefulWidget {
   final DeckElement? element;
+  final List<DeckElement> selectedElements;
   final VoidCallback onElementUpdated;
   final VoidCallback onElementDeleted;
   final VoidCallback? onToggleMainComponent;
   final VoidCallback? onEditMainComponent;
   final VoidCallback? onDetachInstance;
   final VoidCallback? onPushToComponent;
+  final ValueChanged<AutoLayoutDirection>? onGroupAutoLayout;
+  final VoidCallback? onUngroupAutoLayout;
+  final ValueChanged<String>? onAlignElements;
 
   const InspectorPanel({
     super.key,
     required this.element,
+    this.selectedElements = const [],
     required this.onElementUpdated,
     required this.onElementDeleted,
     this.onToggleMainComponent,
     this.onEditMainComponent,
     this.onDetachInstance,
     this.onPushToComponent,
+    this.onGroupAutoLayout,
+    this.onUngroupAutoLayout,
+    this.onAlignElements,
   });
 
   @override
@@ -95,6 +103,11 @@ class _InspectorPanelState extends State<InspectorPanel> {
 
   @override
   Widget build(BuildContext context) {
+    // Multi-select batch editing inspector (Figma Multi-Selection Mode)
+    if (widget.selectedElements.length >= 2) {
+      return _buildMultiSelectInspector(context, widget.selectedElements);
+    }
+
     if (widget.element == null) {
       return Container(
         width: 380,
@@ -107,9 +120,9 @@ class _InspectorPanelState extends State<InspectorPanel> {
               Icon(Icons.touch_app_outlined, size: 48, color: Color(0xFF525252)),
               SizedBox(height: 16),
               Text(
-                '요소를 선택하면 정렬, 크기, 폰트, 자간/행간,\n아이콘, 색상 및 UI 텍스트를 자유자재로 수정하고\nFlutter/HTML/Figma 소스를 즉시 복붙할 수 있습니다.',
+                '요소를 선택하면 정렬, 크기, 앵커(Constraints), 폰트,\n아이콘, 색상 및 UI 텍스트를 자유자재로 수정할 수 있습니다.\n(Shift+클릭으로 여러 요소 일괄 편집 & Auto Layout 묶기)',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFA3A3A3), fontSize: 13, height: 1.5),
+                style: TextStyle(color: Color(0xFFA3A3A3), fontSize: 12.5, height: 1.5),
               ),
             ],
           ),
@@ -296,6 +309,24 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 // 1. 레이아웃 위치 & 크기 (Size & Alignment)
                 _buildSectionHeader(Icons.aspect_ratio, '위치 및 크기 (Layout & Size)'),
                 const SizedBox(height: 8),
+                // Group / Ungroup quick action if selected element is a group
+                if (elem.type == ElementType.group && widget.onUngroupAutoLayout != null) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: OutlinedButton.icon(
+                      onPressed: widget.onUngroupAutoLayout,
+                      icon: const Icon(Icons.layers_clear_rounded, size: 15, color: Color(0xFFF59E0B)),
+                      label: Text(
+                        'Auto Layout 그룹 풀기 (자식 ${elem.children.length}개 분리)',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFFF59E0B)),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFF59E0B)),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                      ),
+                    ),
+                  ),
+                ],
                 Row(
                   children: [
                     _buildNumField('X 좌표', elem.x, (val) {
@@ -308,6 +339,19 @@ class _InspectorPanelState extends State<InspectorPanel> {
                       widget.onElementUpdated();
                     }),
                   ],
+                ),
+                const SizedBox(height: 10),
+                // Figma Constraints (Anchor) Panel
+                _buildAnchorSection(
+                  hAnchor: elem.horizontalAnchor,
+                  vAnchor: elem.verticalAnchor,
+                  onChanged: (h, v) {
+                    setState(() {
+                      elem.horizontalAnchor = h;
+                      elem.verticalAnchor = v;
+                    });
+                    widget.onElementUpdated();
+                  },
                 ),
                 const SizedBox(height: 8),
                 // 너비 / 높이 수치 및 피그마식 Auto (Hug / Fill / Fixed) 리사이징 모드
@@ -1325,5 +1369,468 @@ class _InspectorPanelState extends State<InspectorPanel> {
     });
 
     return widgets;
+  }
+
+  /// Figma-style Constraints (Anchor) Visual Controller + Dropdowns
+  Widget _buildAnchorSection({
+    required HorizontalAnchor hAnchor,
+    required VerticalAnchor vAnchor,
+    required void Function(HorizontalAnchor h, VerticalAnchor v) onChanged,
+  }) {
+    final leftActive = hAnchor == HorizontalAnchor.left || hAnchor == HorizontalAnchor.leftAndRight || hAnchor == HorizontalAnchor.scale;
+    final rightActive = hAnchor == HorizontalAnchor.right || hAnchor == HorizontalAnchor.leftAndRight || hAnchor == HorizontalAnchor.scale;
+    final hCenterActive = hAnchor == HorizontalAnchor.center || hAnchor == HorizontalAnchor.scale;
+
+    final topActive = vAnchor == VerticalAnchor.top || vAnchor == VerticalAnchor.topAndBottom || vAnchor == VerticalAnchor.scale;
+    final bottomActive = vAnchor == VerticalAnchor.bottom || vAnchor == VerticalAnchor.topAndBottom || vAnchor == VerticalAnchor.scale;
+    final vCenterActive = vAnchor == VerticalAnchor.center || vAnchor == VerticalAnchor.scale;
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141418),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF2C2C32)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.anchor_rounded, size: 13, color: Color(0xFF38BDF8)),
+              SizedBox(width: 6),
+              Text(
+                '앵커 / 제약조건 (Constraints)',
+                style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 11, fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              // Visual Figma 9-point Constraints Cross Box
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF1F2229),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF334155)),
+                ),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Inner element box
+                    Container(
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0F172A),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: const Color(0xFF64748B)),
+                      ),
+                    ),
+                    // Top pin
+                    Positioned(
+                      top: 5,
+                      child: GestureDetector(
+                        onTap: () => onChanged(hAnchor, vAnchor == VerticalAnchor.top ? VerticalAnchor.topAndBottom : VerticalAnchor.top),
+                        child: Container(width: 3, height: 14, color: topActive ? const Color(0xFF38BDF8) : const Color(0xFF475569)),
+                      ),
+                    ),
+                    // Bottom pin
+                    Positioned(
+                      bottom: 5,
+                      child: GestureDetector(
+                        onTap: () => onChanged(hAnchor, vAnchor == VerticalAnchor.bottom ? VerticalAnchor.topAndBottom : VerticalAnchor.bottom),
+                        child: Container(width: 3, height: 14, color: bottomActive ? const Color(0xFF38BDF8) : const Color(0xFF475569)),
+                      ),
+                    ),
+                    // Left pin
+                    Positioned(
+                      left: 5,
+                      child: GestureDetector(
+                        onTap: () => onChanged(hAnchor == HorizontalAnchor.left ? HorizontalAnchor.leftAndRight : HorizontalAnchor.left, vAnchor),
+                        child: Container(width: 14, height: 3, color: leftActive ? const Color(0xFF38BDF8) : const Color(0xFF475569)),
+                      ),
+                    ),
+                    // Right pin
+                    Positioned(
+                      right: 5,
+                      child: GestureDetector(
+                        onTap: () => onChanged(hAnchor == HorizontalAnchor.right ? HorizontalAnchor.leftAndRight : HorizontalAnchor.right, vAnchor),
+                        child: Container(width: 14, height: 3, color: rightActive ? const Color(0xFF38BDF8) : const Color(0xFF475569)),
+                      ),
+                    ),
+                    // Center cross
+                    if (hCenterActive) Container(width: 14, height: 2, color: const Color(0xFF38BDF8)),
+                    if (vCenterActive) Container(width: 2, height: 14, color: const Color(0xFF38BDF8)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Horizontal & Vertical Anchor Dropdowns
+              Expanded(
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        const SizedBox(width: 36, child: Text('가로', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5))),
+                        Expanded(
+                          child: DropdownButtonHideUnderline(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1F2229),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: const Color(0xFF334155)),
+                              ),
+                              child: DropdownButton<HorizontalAnchor>(
+                                value: hAnchor,
+                                isDense: true,
+                                isExpanded: true,
+                                dropdownColor: const Color(0xFF1F2229),
+                                style: const TextStyle(color: Colors.white, fontSize: 11),
+                                items: const [
+                                  DropdownMenuItem(value: HorizontalAnchor.left, child: Text('Left (좌측 고정)')),
+                                  DropdownMenuItem(value: HorizontalAnchor.right, child: Text('Right (우측 고정)')),
+                                  DropdownMenuItem(value: HorizontalAnchor.center, child: Text('Center (가로 중앙)')),
+                                  DropdownMenuItem(value: HorizontalAnchor.leftAndRight, child: Text('Left & Right (양쪽)')),
+                                  DropdownMenuItem(value: HorizontalAnchor.scale, child: Text('Scale (비율)')),
+                                ],
+                                onChanged: (val) {
+                                  if (val != null) onChanged(val, vAnchor);
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const SizedBox(width: 36, child: Text('세로', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5))),
+                        Expanded(
+                          child: DropdownButtonHideUnderline(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF1F2229),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: const Color(0xFF334155)),
+                              ),
+                              child: DropdownButton<VerticalAnchor>(
+                                value: vAnchor,
+                                isDense: true,
+                                isExpanded: true,
+                                dropdownColor: const Color(0xFF1F2229),
+                                style: const TextStyle(color: Colors.white, fontSize: 11),
+                                items: const [
+                                  DropdownMenuItem(value: VerticalAnchor.top, child: Text('Top (상단 고정)')),
+                                  DropdownMenuItem(value: VerticalAnchor.bottom, child: Text('Bottom (하단 고정)')),
+                                  DropdownMenuItem(value: VerticalAnchor.center, child: Text('Center (세로 중앙)')),
+                                  DropdownMenuItem(value: VerticalAnchor.topAndBottom, child: Text('Top & Bottom (위아래)')),
+                                  DropdownMenuItem(value: VerticalAnchor.scale, child: Text('Scale (비율)')),
+                                ],
+                                onChanged: (val) {
+                                  if (val != null) onChanged(hAnchor, val);
+                                },
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Figma-style Multi-Selection Batch Editing Inspector
+  Widget _buildMultiSelectInspector(BuildContext context, List<DeckElement> items) {
+    final first = items.first;
+
+    return Container(
+      width: 380,
+      color: const Color(0xFF1E1E1E),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            color: const Color(0xFF141418),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0052FF),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${items.length}개 선택됨',
+                    style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    '일괄 편집 (Batch Edit)',
+                    style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: '선택 요소 일괄 삭제',
+                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFF87171), size: 19),
+                  onPressed: widget.onElementDeleted,
+                ),
+              ],
+            ),
+          ),
+
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                // 1. Auto Layout Grouping
+                _buildSectionHeader(Icons.view_quilt_rounded, 'Auto Layout으로 묶기 (Shift+A)'),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: widget.onGroupAutoLayout == null
+                            ? null
+                            : () => widget.onGroupAutoLayout!(AutoLayoutDirection.horizontal),
+                        icon: const Icon(Icons.view_week_rounded, size: 15),
+                        label: const Text('가로 묶기 (Row)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF0052FF),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: widget.onGroupAutoLayout == null
+                            ? null
+                            : () => widget.onGroupAutoLayout!(AutoLayoutDirection.vertical),
+                        icon: const Icon(Icons.view_agenda_rounded, size: 15),
+                        label: const Text('세로 묶기 (Col)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF7C3AED),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // 2. Align & Distribute Bar
+                _buildSectionHeader(Icons.align_horizontal_left_rounded, '정렬 & 간격 균등 분배'),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    _buildAlignBtn('left', Icons.align_horizontal_left, '좌정렬'),
+                    _buildAlignBtn('hcenter', Icons.align_horizontal_center, '가로중앙'),
+                    _buildAlignBtn('right', Icons.align_horizontal_right, '우정렬'),
+                    _buildAlignBtn('top', Icons.align_vertical_top, '상정렬'),
+                    _buildAlignBtn('vcenter', Icons.align_vertical_center, '세로중앙'),
+                    _buildAlignBtn('bottom', Icons.align_vertical_bottom, '하정렬'),
+                    _buildAlignBtn('distH', Icons.horizontal_distribute, '가로균등'),
+                    _buildAlignBtn('distV', Icons.vertical_distribute, '세로균등'),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // 3. Batch Size & Radius
+                _buildSectionHeader(Icons.aspect_ratio, '일괄 크기 & 모서리 (Size & Radius)'),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildNumField('일괄 너비 (W)', first.width, (val) {
+                      setState(() {
+                        for (final e in items) {
+                          e.width = val.clamp(16.0, 1920.0);
+                        }
+                      });
+                      widget.onElementUpdated();
+                    }),
+                    const SizedBox(width: 8),
+                    _buildNumField('일괄 높이 (H)', first.height, (val) {
+                      setState(() {
+                        for (final e in items) {
+                          e.height = val.clamp(16.0, 1080.0);
+                        }
+                      });
+                      widget.onElementUpdated();
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildNumField('일괄 라운딩 (R)', first.boxStyle.borderRadius, (val) {
+                      setState(() {
+                        for (final e in items) {
+                          e.boxStyle.borderRadius = val.clamp(0.0, 100.0);
+                        }
+                      });
+                      widget.onElementUpdated();
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // 4. Batch Anchor / Constraints
+                _buildAnchorSection(
+                  hAnchor: first.horizontalAnchor,
+                  vAnchor: first.verticalAnchor,
+                  onChanged: (h, v) {
+                    setState(() {
+                      for (final e in items) {
+                        e.horizontalAnchor = h;
+                        e.verticalAnchor = v;
+                      }
+                    });
+                    widget.onElementUpdated();
+                  },
+                ),
+                const SizedBox(height: 16),
+
+                // 5. Batch Typography & Colors
+                _buildSectionHeader(Icons.font_download_rounded, '일괄 폰트 & 색상 (Typography & Color)'),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: _fontFamilies.contains(first.textStyle.fontFamily) ? first.textStyle.fontFamily : _fontFamilies.first,
+                  dropdownColor: const Color(0xFF262626),
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                  decoration: InputDecoration(
+                    labelText: '일괄 폰트 패밀리',
+                    labelStyle: const TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+                    isDense: true,
+                    filled: true,
+                    fillColor: const Color(0xFF262626),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                  ),
+                  items: _fontFamilies.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
+                  onChanged: (val) {
+                    if (val == null) return;
+                    setState(() {
+                      for (final e in items) {
+                        e.textStyle.fontFamily = val;
+                      }
+                    });
+                    widget.onElementUpdated();
+                  },
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    _buildNumField('일괄 폰트크기', first.textStyle.fontSize, (val) {
+                      setState(() {
+                        for (final e in items) {
+                          e.textStyle.fontSize = val.clamp(8.0, 120.0);
+                        }
+                      });
+                      widget.onElementUpdated();
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          _pickColor(context, first.textStyle.color, '일괄 텍스트 색상 선택', (c) {
+                            setState(() {
+                              for (final e in items) {
+                                e.textStyle.color = c;
+                              }
+                            });
+                            widget.onElementUpdated();
+                          });
+                        },
+                        icon: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: first.textStyle.color,
+                            borderRadius: BorderRadius.circular(3),
+                            border: Border.all(color: Colors.white38),
+                          ),
+                        ),
+                        label: const Text('일괄 글자색', style: TextStyle(fontSize: 11, color: Colors.white)),
+                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF383838))),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          _pickColor(context, first.boxStyle.backgroundColor, '일괄 배경 색상 선택', (c) {
+                            setState(() {
+                              for (final e in items) {
+                                e.boxStyle.backgroundColor = c;
+                              }
+                            });
+                            widget.onElementUpdated();
+                          });
+                        },
+                        icon: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: first.boxStyle.backgroundColor,
+                            borderRadius: BorderRadius.circular(3),
+                            border: Border.all(color: Colors.white38),
+                          ),
+                        ),
+                        label: const Text('일괄 배경색', style: TextStyle(fontSize: 11, color: Colors.white)),
+                        style: OutlinedButton.styleFrom(side: const BorderSide(color: Color(0xFF383838))),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAlignBtn(String mode, IconData icon, String tooltip) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: widget.onAlignElements == null ? null : () => widget.onAlignElements!(mode),
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          width: 40,
+          height: 34,
+          decoration: BoxDecoration(
+            color: const Color(0xFF262626),
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: const Color(0xFF383838)),
+          ),
+          child: Icon(icon, size: 16, color: const Color(0xFFE2E8F0)),
+        ),
+      ),
+    );
   }
 }

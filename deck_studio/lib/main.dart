@@ -390,8 +390,15 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
       context: context,
       builder: (ctx) => ElementLibraryModal(
         onSelectType: (type) {
-          Navigator.pop(ctx);
           _insertElement(type);
+        },
+        onAddCustomElement: (customElem) {
+          _recordUndoState();
+          setState(() {
+            _currentSlide.elements.add(customElem);
+            _selectedElement = customElem;
+            _selectedElementIds = {customElem.id};
+          });
         },
       ),
     );
@@ -799,11 +806,160 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
   }
 
   void _deleteSelected() {
-    if (_selectedElement == null) return;
+    final idsToDelete = <String>{
+      ..._selectedElementIds,
+      if (_selectedElement != null) _selectedElement!.id,
+    };
+    if (idsToDelete.isEmpty) return;
     _recordUndoState();
     setState(() {
-      _currentSlide.elements.removeWhere((e) => e.id == _selectedElement!.id);
+      _currentSlide.elements.removeWhere((e) => idsToDelete.contains(e.id));
       _selectedElement = null;
+      _selectedElementIds.clear();
+    });
+  }
+
+  void _groupSelectedIntoAutoLayout(AutoLayoutDirection dir) {
+    final targets = _currentSlide.elements.where((e) => _selectedElementIds.contains(e.id)).toList();
+    if (targets.length < 2) return;
+
+    _recordUndoState();
+    double minX = targets.first.x;
+    double minY = targets.first.y;
+    for (final t in targets) {
+      if (t.x < minX) minX = t.x;
+      if (t.y < minY) minY = t.y;
+    }
+
+    // Sort children visually by axis
+    if (dir == AutoLayoutDirection.horizontal) {
+      targets.sort((a, b) => a.x.compareTo(b.x));
+    } else {
+      targets.sort((a, b) => a.y.compareTo(b.y));
+    }
+
+    final group = DeckElement(
+      id: 'autolayout_${DateTime.now().microsecondsSinceEpoch}',
+      type: ElementType.group,
+      name: dir == AutoLayoutDirection.horizontal ? 'Auto Layout (가로)' : 'Auto Layout (세로)',
+      x: minX,
+      y: minY,
+      width: 340,
+      height: 120,
+      autoLayoutDirection: dir,
+      autoLayoutSpacing: 12.0,
+      autoLayoutPadding: 12.0,
+      autoLayoutAlignment: AutoLayoutAlignment.center,
+      horizontalSizing: SizingMode.hug,
+      verticalSizing: SizingMode.hug,
+      boxStyle: DeckBoxStyle(
+        backgroundColor: Colors.transparent,
+        borderColor: const Color(0xFF38BDF8),
+        borderWidth: 1.0,
+        borderRadius: 12.0,
+      ),
+      props: {},
+      children: targets,
+    );
+    group.applyAutoLayout();
+
+    setState(() {
+      final targetIds = targets.map((e) => e.id).toSet();
+      _currentSlide.elements.removeWhere((e) => targetIds.contains(e.id));
+      _currentSlide.elements.add(group);
+      _selectedElement = group;
+      _selectedElementIds = {group.id};
+    });
+  }
+
+  void _ungroupSelectedElement() {
+    final group = _selectedElement;
+    if (group == null || group.type != ElementType.group) return;
+
+    _recordUndoState();
+    setState(() {
+      final released = <DeckElement>[];
+      for (final child in group.children) {
+        child.x = group.x + child.x;
+        child.y = group.y + child.y;
+        released.add(child);
+      }
+      _currentSlide.elements.removeWhere((e) => e.id == group.id);
+      _currentSlide.elements.addAll(released);
+      _selectedElement = released.isNotEmpty ? released.first : null;
+      _selectedElementIds = released.map((e) => e.id).toSet();
+    });
+  }
+
+  void _alignSelectedBatch(String mode) {
+    final targets = _currentSlide.elements.where((e) => _selectedElementIds.contains(e.id)).toList();
+    if (targets.length < 2) return;
+
+    _recordUndoState();
+    setState(() {
+      final minX = targets.map((e) => e.x).reduce((a, b) => a < b ? a : b);
+      final maxRight = targets.map((e) => e.x + e.width).reduce((a, b) => a > b ? a : b);
+      final minY = targets.map((e) => e.y).reduce((a, b) => a < b ? a : b);
+      final maxBottom = targets.map((e) => e.y + e.height).reduce((a, b) => a > b ? a : b);
+
+      switch (mode) {
+        case 'left':
+          for (final e in targets) {
+            e.x = minX;
+          }
+          break;
+        case 'right':
+          for (final e in targets) {
+            e.x = maxRight - e.width;
+          }
+          break;
+        case 'hcenter':
+          final cx = (minX + maxRight) / 2;
+          for (final e in targets) {
+            e.x = cx - e.width / 2;
+          }
+          break;
+        case 'top':
+          for (final e in targets) {
+            e.y = minY;
+          }
+          break;
+        case 'bottom':
+          for (final e in targets) {
+            e.y = maxBottom - e.height;
+          }
+          break;
+        case 'vcenter':
+          final cy = (minY + maxBottom) / 2;
+          for (final e in targets) {
+            e.y = cy - e.height / 2;
+          }
+          break;
+        case 'distH':
+          if (targets.length >= 3) {
+            targets.sort((a, b) => a.x.compareTo(b.x));
+            final totalW = targets.fold<double>(0, (s, e) => s + e.width);
+            final gap = (maxRight - minX - totalW) / (targets.length - 1);
+            double cur = minX;
+            for (final e in targets) {
+              e.x = cur;
+              cur += e.width + gap;
+            }
+          }
+          break;
+        case 'distV':
+          if (targets.length >= 3) {
+            targets.sort((a, b) => a.y.compareTo(b.y));
+            final totalH = targets.fold<double>(0, (s, e) => s + e.height);
+            final gap = (maxBottom - minY - totalH) / (targets.length - 1);
+            double cur = minY;
+            for (final e in targets) {
+              e.y = cur;
+              cur += e.height + gap;
+            }
+          }
+          break;
+      }
     });
   }
 
@@ -1597,6 +1753,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   // Right: Inspector Panel (Width: 380)
                   InspectorPanel(
                     element: _selectedElement,
+                    selectedElements: _currentSlide.elements
+                        .where((e) => _selectedElementIds.contains(e.id))
+                        .toList(),
                     onElementUpdated: () {
                       _recordUndoState();
                       // If the updated element is a Main Component, automatically sync its instances!
@@ -1610,6 +1769,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                     onEditMainComponent: _editMainComponent,
                     onDetachInstance: _detachInstance,
                     onPushToComponent: _pushChangesToInstances,
+                    onGroupAutoLayout: _groupSelectedIntoAutoLayout,
+                    onUngroupAutoLayout: _ungroupSelectedElement,
+                    onAlignElements: _alignSelectedBatch,
                   ),
                 ],
               ),

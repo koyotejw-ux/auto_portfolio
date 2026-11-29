@@ -32,6 +32,9 @@ enum SizingMode {
 enum TextAlignOption { left, center, right }
 enum TextVerticalAlign { top, middle, bottom }
 
+enum HorizontalAnchor { left, right, center, leftAndRight, scale }
+enum VerticalAnchor { top, bottom, center, topAndBottom, scale }
+
 class DeckTextStyle {
   String fontFamily;
   double fontSize;
@@ -263,6 +266,8 @@ class DeckElement {
   bool isAutoSpacing; // Auto gap (Space Between / Justify)
   SizingMode horizontalSizing; // Fixed / Hug(Auto) / Fill
   SizingMode verticalSizing; // Fixed / Hug(Auto) / Fill
+  HorizontalAnchor horizontalAnchor; // Figma Constraints (Horizontal Anchor)
+  VerticalAnchor verticalAnchor; // Figma Constraints (Vertical Anchor)
   List<DeckElement> children;
 
   // Figma Component & Instance Architecture
@@ -290,6 +295,8 @@ class DeckElement {
     this.isAutoSpacing = false,
     this.horizontalSizing = SizingMode.fixed,
     this.verticalSizing = SizingMode.fixed,
+    this.horizontalAnchor = HorizontalAnchor.left,
+    this.verticalAnchor = VerticalAnchor.top,
     this.isComponent = false,
     this.componentId,
     List<DeckElement>? children,
@@ -423,6 +430,8 @@ class DeckElement {
         'isAutoSpacing': isAutoSpacing,
         'horizontalSizing': horizontalSizing.name,
         'verticalSizing': verticalSizing.name,
+        'horizontalAnchor': horizontalAnchor.name,
+        'verticalAnchor': verticalAnchor.name,
         'isComponent': isComponent,
         'componentId': componentId,
         'children': children.map((c) => c.toJson()).toList(),
@@ -468,6 +477,14 @@ class DeckElement {
       verticalSizing: SizingMode.values.firstWhere(
         (s) => s.name == json['verticalSizing'],
         orElse: () => SizingMode.fixed,
+      ),
+      horizontalAnchor: HorizontalAnchor.values.firstWhere(
+        (a) => a.name == json['horizontalAnchor'],
+        orElse: () => HorizontalAnchor.left,
+      ),
+      verticalAnchor: VerticalAnchor.values.firstWhere(
+        (a) => a.name == json['verticalAnchor'],
+        orElse: () => VerticalAnchor.top,
       ),
       isComponent: json['isComponent'] ?? false,
       componentId: json['componentId'],
