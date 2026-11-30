@@ -19,7 +19,7 @@ BORDER_LIGHT = (226, 232, 240)
 TEXT_MAIN = (15, 23, 42)
 TEXT_SUB = (100, 116, 139)
 
-TOTAL_SLIDES = 14
+TOTAL_SLIDES = 15
 
 def get_font(size, weight='bold'):
     candidates = {
@@ -1181,13 +1181,115 @@ def make_slide_11_app_functions():
     print("Generated slide_11.png")
 
 # -------------------------------------------------------------
+# SLIDE 12: HVAC & SMART INFO / HEMS PRODUCTION UI (6 AUTHENTIC SCREENS)
+# -------------------------------------------------------------
+def make_slide_12_hvac_info():
+    img = Image.new('RGB', (W, H), BG_LIGHT)
+    draw = ImageDraw.Draw(img)
+    draw_header(
+        draw, 12, "CORE FUNCTIONS 02 · HVAC & SMART INFO",
+        "HVAC & Smart Info UI | ", "냉난방(Orange) · HEMS·정보(Teal) 6대 상용 UI 고도화",
+        "실별 직관적 온도·풍량 공조 제어(Orange)와 실시간 검침·HEMS 에너지미터링·연간 통계·주민투표(Teal) 데이터 시각화 표준화",
+        right_badge=("PRODUCTION UI 6종", "red")
+    )
+
+    def paste_wallpad_frame(fname, x, y, w, h, bezel=6, radius=13):
+        sh = Image.new('RGBA', (w + 28, h + 28), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle([12, 12, w + 16, h + 16], radius=radius + 2, fill=(15, 23, 42, 70))
+        sh = sh.filter(ImageFilter.GaussianBlur(7))
+        img.paste(sh, (x - 14, y - 8), sh)
+
+        draw.rounded_rectangle([x, y, x + w, y + h], radius=radius, fill=(20, 25, 36), outline=(71, 85, 105), width=1)
+        im = Image.open(os.path.join(ASSETS_DIR, fname)).convert('RGB')
+        iw, ih = w - bezel * 2, h - bezel * 2
+        res = im.resize((iw, ih), Image.Resampling.LANCZOS)
+        mask = Image.new('L', (iw, ih), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, iw - 1, ih - 1], radius=max(4, radius - 5), fill=255)
+        img.paste(res, (x + bezel, y + bezel), mask)
+
+    # TOP ROW (y=214, h=350): 2 Large HVAC Cards (Warm Orange #F05A1A)
+    top_y, top_h, top_w = 214, 350, 848
+    hvac_cards = [
+        (
+            100, "CONTROL 04 · 난방", "실별 온도 설정 & 원거리 대형 숫자 대비", "ui_prod_heating.png",
+            [
+                ("6대 실별 상단 탭", "전체·거실·큰방·작은방·방1·방2 1-Tap 공간 전환"),
+                ("현재 vs 설정 대비", "22°C(차콜) vs 38°C(오렌지) 대형 타이포로 원거리 즉시 판독"),
+                ("시니어 친화 조작", "대형 원형 [+/-] 버튼·정상 운행 상태 표시 및 원터치 [끄기]")
+            ]
+        ),
+        (
+            972, "CONTROL 05 · 냉방", "온도 · 풍량 게이지 · 5대 공조 모드 통합", "ui_prod_cooling.png",
+            [
+                ("좌/우 2열 기능 분리", "좌측 온도 제어(30°C→22°C)와 우측 풍량·모드 설정 명확 분리"),
+                ("직관적 풍량 게이지", "자동/약/중/강 버튼과 연동되는 상승형 풍량 막대 시각화"),
+                ("5대 모드 원터치 칩", "자동·냉방·제습·난방·송풍 아이콘 칩으로 학습 없는 조작 구현")
+            ]
+        )
+    ]
+
+    for cx0, badge_t, title_t, fn, specs in hvac_cards:
+        draw.rounded_rectangle([cx0, top_y, cx0 + top_w, top_y + top_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        bw_c = int(draw.textlength(badge_t, font=get_font(9.5, 'bold'))) + 20
+        draw.rounded_rectangle([cx0 + 22, top_y + 17, cx0 + 22 + bw_c, top_y + 39], radius=11, fill=(240, 90, 26))
+        draw.text((cx0 + 22 + bw_c // 2, top_y + 28), badge_t, font=get_font(9.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+        draw.text((cx0 + 22 + bw_c + 12, top_y + 28), title_t, font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+
+        paste_wallpad_frame(fn, cx0 + 22, top_y + 54, 448, 276, bezel=6, radius=14)
+
+        sx0 = cx0 + 488
+        sw0 = top_w - 510
+        sy = top_y + 56
+        for st, sd in specs:
+            draw.rounded_rectangle([sx0, sy, sx0 + sw0, sy + 82], radius=10, fill=(255, 247, 237), outline=(254, 215, 170), width=1)
+            draw.text((sx0 + 14, sy + 14), st, font=get_font(11.5, 'bold'), fill=(194, 65, 12))
+            lines = wrap_text(sd, get_font(10.5, 'regular'), sw0 - 28, draw)
+            ly = sy + 36
+            for l in lines[:2]:
+                draw.text((sx0 + 14, ly), l, font=get_font(10.5, 'regular'), fill=(124, 45, 18))
+                ly += 18
+            sy += 92
+
+    # BOTTOM ROW (y=584, h=376): 4 Crisp Smart Info & HEMS Cards (Teal #1AA38B)
+    bot_y, bot_h = 584, 376
+    bot_w = 415
+    bot_gap = 20
+    info_cards = [
+        ("INFO 01 · HEMS", "에너지미터링 게이지", "ui_prod_hems.png", "도트 숫자(546W)·세그먼트 원형 게이지·누적요금·목표 사용률 바"),
+        ("INFO 02 · 실시간 검침", "가스·수도·난방 추이", "ui_prod_metering.png", "최소(101)·현재(134)·최대(168kWh) 핵심 수치 & 20초 영역 차트"),
+        ("INFO 03 · 에너지 통계", "연간·월간 막대 그래프", "ui_prod_energy.png", "일/월간/연간 3단 탭 분기 및 1~12월 라임그린 직관 비교 차트"),
+        ("INFO 04 · 생활정보", "공지사항 · 주민투표", "ui_prod_living.png", "신규 N 뱃지·진행상태(준비/진행중/종료)별 [투표하기/결과보기]")
+    ]
+
+    for idx, (itag, ititle, fn, idesc) in enumerate(info_cards):
+        bx = 100 + idx * (bot_w + bot_gap)
+        draw.rounded_rectangle([bx, bot_y, bx + bot_w, bot_y + bot_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        bw_t = int(draw.textlength(itag, font=get_font(9.5, 'bold'))) + 18
+        draw.rounded_rectangle([bx + 16, bot_y + 16, bx + 16 + bw_t, bot_y + 38], radius=11, fill=(26, 163, 139))
+        draw.text((bx + 16 + bw_t // 2, bot_y + 27), itag, font=get_font(9.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+        draw.text((bx + 16 + bw_t + 10, bot_y + 27), ititle, font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+
+        paste_wallpad_frame(fn, bx + (bot_w - 375) // 2, bot_y + 52, 375, 232, bezel=5, radius=12)
+
+        draw.rounded_rectangle([bx + 16, bot_y + 298, bx + bot_w - 16, bot_y + bot_h - 14], radius=10, fill=(240, 253, 250), outline=(153, 246, 228), width=1)
+        lines = wrap_text(idesc, get_font(10.5, 'medium'), bot_w - 52, draw)
+        ly = bot_y + 310
+        for l in lines[:2]:
+            draw.text((bx + 26, ly), l, font=get_font(10.5, 'medium'), fill=(17, 94, 89))
+            ly += 18
+
+    draw_footer(draw, 12)
+    img.save(os.path.join(OUT_DIR, "slide_12.png"), quality=95)
+    print("Generated slide_12.png")
+
+# -------------------------------------------------------------
 # SLIDE 12: TEAM PROJECT · UPGRADE LAUNCHER (6 CUSTOM THEMES)
 # -------------------------------------------------------------
 def make_slide_12_upgrade_launcher():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 12, "TEAM PROJECT · UPGRADE LAUNCHER",
+        draw, 13, "TEAM PROJECT · UPGRADE LAUNCHER",
         "Upgrade Launcher | ", "위젯부터 테마까지 사용자 커스텀 가능한 차세대 런처 고도화",
         "다양한 입주민 니즈를 반영하기 위해 사용자·관리자 설정 IA, 커스터마이징 와이어프레임 및 6종 맞춤형 런처 테마를 제안했습니다.",
         right_badge=("6-THEME CUSTOMIZER", "red")
@@ -1245,9 +1347,9 @@ def make_slide_12_upgrade_launcher():
     py_t = cy + 72 + (inner_h - th_t) // 2
     img.paste(themes_crop.resize((tw_t, th_t), Image.Resampling.LANCZOS), (px_t, py_t))
 
-    draw_footer(draw, 12)
-    img.save(os.path.join(OUT_DIR, "slide_12.png"), quality=95)
-    print("Generated slide_12.png")
+    draw_footer(draw, 13)
+    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
+    print("Generated slide_13.png")
 
 # -------------------------------------------------------------
 # SLIDE 13: DESIGN SYSTEM & UNIVERSAL UX TOKENS
@@ -1284,7 +1386,7 @@ def make_slide_13():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 13, "DESIGN SYSTEM · UNIVERSAL UX",
+        draw, 14, "DESIGN SYSTEM · UNIVERSAL UX",
         "Design System | ", "3세대 가족의 원거리 가독성을 보장하는 월패드 디자인 시스템",
         "어두운 거실·밝은 낮 환경 모두에서 시니어부터 청년까지 오작동 없이 제어하는 고대비 다크 서피스 및 아토믹 UI 토큰",
         right_badge=("HT CUSTOM UI KIT", "red")
@@ -1418,9 +1520,9 @@ def make_slide_13():
         draw.text((c3_x + 40, erg_y + 62), ed, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
         erg_y += 104
 
-    draw_footer(draw, 13)
-    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
-    print("Generated slide_13.png")
+    draw_footer(draw, 14)
+    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
+    print("Generated slide_14.png")
 
 # -------------------------------------------------------------
 # SLIDE 14: BUSINESS IMPACT & STAR RETROSPECTIVE
@@ -1429,7 +1531,7 @@ def make_slide_14():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 14, "OUTCOMES & RETROSPECTIVE",
+        draw, 15, "OUTCOMES & RETROSPECTIVE",
         "Outcomes & STAR | ", "차세대 Android 월패드 라인업 안착 및 시니어 UX 회고",
         "기존 리눅스 월패드 대비 UX 혁신 성과(Before/After), 1군 건설사 적용 성과 지표 및 STAR 기법 기술 회고",
         right_badge=("PROJECT OUTCOMES", "red")
@@ -1505,16 +1607,16 @@ def make_slide_14():
             draw.text((sx + 18, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 21
 
-    draw_footer(draw, 14)
-    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
-    print("Generated slide_14.png")
+    draw_footer(draw, 15)
+    img.save(os.path.join(OUT_DIR, "slide_15.png"), quality=95)
+    print("Generated slide_15.png")
 
 if __name__ == '__main__':
     for fn in [
         make_slide_01, make_slide_02, make_slide_03, make_slide_04, make_slide_05,
         make_slide_06, make_slide_07, make_slide_08, make_slide_09_launcher_flow,
-        make_slide_10_systembar_bg, make_slide_11_app_functions, make_slide_12_upgrade_launcher,
-        make_slide_13, make_slide_14
+        make_slide_10_systembar_bg, make_slide_11_app_functions, make_slide_12_hvac_info,
+        make_slide_12_upgrade_launcher, make_slide_13, make_slide_14
     ]:
         fn()
     pdf_path = os.path.join(BASE_DIR, "HT_Android_Custom_Wallpad_Portfolio.pdf")
