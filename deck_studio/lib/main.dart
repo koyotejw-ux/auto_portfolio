@@ -10,10 +10,8 @@ import 'widgets/inspector_panel.dart';
 import 'widgets/figma_toolbar.dart';
 import 'widgets/element_library_modal.dart';
 import 'widgets/design_system_library_modal.dart';
-import 'widgets/fullscreen_export_modal.dart';
 import 'widgets/figma_layers_panel.dart';
 import 'widgets/figma_assets_panel.dart';
-import 'widgets/icon_drawing_modal.dart';
 import 'widgets/flutter_project_loader_modal.dart';
 import 'widgets/flutter_build_modal.dart';
 import 'widgets/version_history_modal.dart';
@@ -2501,6 +2499,17 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   style: TextStyle(color: Color(0xFF8C8C8C), fontSize: 10),
                 ),
               ],
+            ),
+          ),
+          Tooltip(
+            message: 'Quick Command (Ctrl+K)',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: _openCommandPalette,
+              child: const Padding(
+                padding: EdgeInsets.all(4),
+                child: Icon(Icons.search_rounded, size: 15, color: Color(0xFFB3B3B3)),
+              ),
             ),
           ),
           Tooltip(

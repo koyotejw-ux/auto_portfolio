@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/deck_model.dart';
@@ -269,9 +269,18 @@ class _CanvasEditorState extends State<CanvasEditor> {
     return Stack(
       children: [
         Positioned.fill(
-          child: Container(
-            color: const Color(0xFF1E1E1E), // Authentic Figma Infinite Dark Canvas
-            child: InteractiveViewer(
+          child: Listener(
+            onPointerSignal: (signal) {
+              if (signal is PointerScrollEvent &&
+                  (HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed)) {
+                final delta = signal.scrollDelta.dy > 0 ? -0.08 : 0.08;
+                final next = (widget.zoomScale + delta).clamp(0.15, 3.0);
+                widget.onZoomScaleChanged?.call(next);
+              }
+            },
+            child: Container(
+              color: const Color(0xFF1E1E1E), // Authentic Figma Infinite Dark Canvas
+              child: InteractiveViewer(
         transformationController: _transformController,
         constrained: false,
         boundaryMargin: const EdgeInsets.all(600),
@@ -690,6 +699,7 @@ class _CanvasEditorState extends State<CanvasEditor> {
           ),
         ),
       ),
+    ),
     ),
         // Figma Top & Left Pixel Rulers (Shift+R)
         if (widget.showRulers) ...[
