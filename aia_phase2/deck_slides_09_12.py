@@ -154,8 +154,8 @@ def make_slide_11():
         draw, 11, 
         "PROJECT REFLECTION & OUTCOMES", 
         "Project Reflection & Outcomes | ", 
-        "AIA+ 실물 작업물 검증 성과 지표 & 200자 STAR 회고", 
-        "금융위 가이드라인 100% 충족, 폰트 2배 확대, 완수율 90%, 소요시간 50% 단축 정량 지표와 AIA 실물 설계 회고", 
+        "핵심 정량 성과 & 문제해결 회고", 
+        "금융위 가이드라인 100% 충족, 과업 완수율 90%, 소요시간 50% 단축 등 정량 성과와 핵심 설계 회고", 
         right_badge=("KEY OUTCOMES", "red")
     )
     
