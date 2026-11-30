@@ -131,6 +131,78 @@ class AiAgentService {
     );
   }
 
+  /// Check live AI connection / login status for the currently selected provider
+  static ({bool isConnected, String label}) checkAuthStatus(AiAgentConfig config) {
+    final home = (Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '').replaceAll(r'\', '/');
+    switch (config.provider) {
+      case AiProvider.geminiApi:
+        return config.geminiApiKey.trim().isNotEmpty
+            ? (isConnected: true, label: 'Gemini API 연결됨')
+            : (isConnected: false, label: 'Gemini 미연결 (로그인/키 필요)');
+      case AiProvider.claudeApi:
+        return config.claudeApiKey.trim().isNotEmpty
+            ? (isConnected: true, label: 'Claude API 연결됨')
+            : (isConnected: false, label: 'Claude 미연결 (키 필요)');
+      case AiProvider.openaiApi:
+        return config.openaiApiKey.trim().isNotEmpty
+            ? (isConnected: true, label: 'ChatGPT API 연결됨')
+            : (isConnected: false, label: 'ChatGPT 미연결 (키 필요)');
+      case AiProvider.geminiCli:
+        final hasCreds = home.isNotEmpty &&
+            (File('$home/.gemini/oauth_creds.json').existsSync() ||
+                File('$home/.gemini/google_accounts.json').existsSync() ||
+                File('$home/.gemini/settings.json').existsSync());
+        return hasCreds
+            ? (isConnected: true, label: 'Google (Gemini CLI) 로그인됨')
+            : (isConnected: false, label: 'Gemini CLI 미로그인');
+      case AiProvider.claudeCli:
+        final hasCreds = home.isNotEmpty &&
+            (File('$home/.claude/.credentials.json').existsSync() ||
+                File('$home/.claude.json').existsSync());
+        return hasCreds
+            ? (isConnected: true, label: 'Claude CLI 로그인됨')
+            : (isConnected: false, label: 'Claude CLI 미로그인');
+    }
+  }
+
+  /// One-click launch of browser OAuth login (for Gemini CLI / Claude CLI) or official API key portal
+  static Future<String> launchOneClickLogin(AiProvider provider) async {
+    try {
+      if (provider == AiProvider.geminiCli) {
+        if (Platform.isWindows) {
+          await Process.start(
+            'cmd',
+            ['/c', 'start', 'powershell', '-NoExit', '-Command', 'gemini'],
+            runInShell: true,
+          );
+        }
+        return '🌐 Google(Gemini) 로그인 터미널을 열었습니다. 브라우저에서 로그인을 완료하면 바로 실시간 작업이 가능합니다!';
+      } else if (provider == AiProvider.claudeCli) {
+        if (Platform.isWindows) {
+          await Process.start(
+            'cmd',
+            ['/c', 'start', 'powershell', '-NoExit', '-Command', 'claude login'],
+            runInShell: true,
+          );
+        }
+        return '🌐 Claude 로그인 터미널을 열었습니다. 브라우저에서 로그인을 완료하면 바로 실시간 작업이 가능합니다!';
+      } else {
+        final url = switch (provider) {
+          AiProvider.geminiApi => 'https://aistudio.google.com/apikey',
+          AiProvider.claudeApi => 'https://console.anthropic.com/settings/keys',
+          AiProvider.openaiApi => 'https://platform.openai.com/api-keys',
+          _ => 'https://aistudio.google.com/apikey',
+        };
+        if (Platform.isWindows) {
+          await Process.start('cmd', ['/c', 'start', '', url], runInShell: true);
+        }
+        return '🌐 브라우저에서 키 발급 페이지를 열었습니다. 복사 후 설정에 붙여넣어 주세요!';
+      }
+    } catch (e) {
+      return '로그인 창 실행 실패: $e';
+    }
+  }
+
   /// Extract full Dart code block from AI markdown response if present
   static String? extractDartCodeBlock(String markdown) {
     final regex = RegExp(r'```dart\s*\n([\s\S]*?)```');
