@@ -228,7 +228,7 @@ def make_slide_11():
             "step": "T",
             "title": "Task (과제 및 설계 목표)",
             "text": "금융위원회 고령자 친화 모바일 앱 가이드라인을 100% 충족하면서, AIA생명 글로벌 표준 디자인 시스템(Qi v3.3) 거버넌스를 엄격히 준수하는 독립적인 '고령자 전용 모드'와 제로-뎁스 5대 핵심 비대면 과업 구조를 확립하는 것을 최우선 목표로 설정했습니다.",
-            "img": "aia_phase2/core_screens/clean_phone_gate.png",
+            "img": "aia_phase2/core_screens/figma_main_sec1_gnb.png",
             "img_label": "AFTER: 간편홈 메인 게이트"
         },
         {

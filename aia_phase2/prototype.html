@@ -563,6 +563,17 @@
           <div class="hotspot-card" style="top:920px; left:12px; width:220px; height:65px;" onclick="switchStage('loan')" title="보험계약대출 상환 화면으로 이동">
             <span class="hotspot-hint-pill" style="top:10px; right:10px;">대출 신청/상환</span>
           </div>
+
+          <!-- Sticky Senior Bottom GNB -->
+          <div style="position:sticky; bottom:0; left:0; right:0; background:#ffffff; border-top:1px solid #e2e8f0; display:grid; grid-template-columns:repeat(4,1fr); align-items:center; height:54px; padding:0 4px 6px; z-index:20; box-shadow:0 -4px 12px rgba(15,23,42,0.06);">
+            <button onclick="switchStage('main')" style="border:none; background:none; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; font-family:inherit; font-size:15px; font-weight:800; color:#D31145;">
+              <span style="width:4px; height:4px; border-radius:50%; background:#D31145;"></span>
+              <span>홈</span>
+            </button>
+            <button onclick="switchStage('pay')" style="border:none; background:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:700; color:#111827;">청구</button>
+            <button onclick="switchStage('loan')" style="border:none; background:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:700; color:#111827;">마이</button>
+            <button onclick="switchStage('transfer')" style="border:none; background:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:700; color:#111827;">전체</button>
+          </div>
         </div>
 
         <!-- 02. 보험료 납입 2단계 플로우 (첨부 원본 이미지) -->

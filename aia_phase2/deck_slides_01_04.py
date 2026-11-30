@@ -175,7 +175,7 @@ def make_slide_01():
         k_y += 114
 
     # Right Side: Layered Upright Dual-Device Showcase (Foreground Hero + Recessed Rear Companion)
-    sen_screen = os.path.join(CORE_DIR, "screen_senior_main_official.png")
+    sen_screen = os.path.join(CORE_DIR, "figma_main_sec1_gnb.png")
     pay_screen = os.path.join(CORE_DIR, "screen_pay_list_senior.png")
 
     phone_sen = _build_upright_phone_asset(sen_screen, phone_w=540, phone_h=1140)
