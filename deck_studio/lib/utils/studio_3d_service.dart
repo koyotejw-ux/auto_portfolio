@@ -66,7 +66,44 @@ class PbrMaterial3D {
       );
 }
 
+class PaintStroke3D {
+  final int colorValue;
+  final double strokeWidth;
+  final List<List<double>> points; // normalized [u, v] in 0..1
+
+  PaintStroke3D({
+    required this.colorValue,
+    required this.strokeWidth,
+    required this.points,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'color': colorValue,
+        'width': strokeWidth,
+        'points': points,
+      };
+
+  factory PaintStroke3D.fromJson(Map<String, dynamic> j) => PaintStroke3D(
+        colorValue: (j['color'] as num?)?.toInt() ?? 0xFFFFFFFF,
+        strokeWidth: (j['width'] as num?)?.toDouble() ?? 8.0,
+        points: ((j['points'] as List?) ?? [])
+            .whereType<List>()
+            .map((p) => [(p[0] as num).toDouble(), (p[1] as num).toDouble()])
+            .toList(),
+      );
+
+  PaintStroke3D clone() => PaintStroke3D(
+        colorValue: colorValue,
+        strokeWidth: strokeWidth,
+        points: points.map((p) => List<double>.from(p)).toList(),
+      );
+}
+
 class Scene3DObject {
+  static const int sculptRings = 8;
+  static const int sculptSectors = 12;
+  static const int sculptVertexCount = (sculptRings + 1) * (sculptSectors + 1);
+
   final String id;
   String name;
   Mesh3DType meshType;
@@ -81,6 +118,10 @@ class Scene3DObject {
   double scaleZ;
   bool isVisible;
   PbrMaterial3D material;
+  /// ZBrush-style radial vertex displacement offsets (length == sculptVertexCount)
+  List<double> sculptOffsets;
+  /// Freehand UV texture paint strokes drawn directly onto the object's texture map
+  List<PaintStroke3D> paintStrokes;
 
   Scene3DObject({
     required this.id,
@@ -97,7 +138,15 @@ class Scene3DObject {
     this.scaleZ = 1,
     this.isVisible = true,
     PbrMaterial3D? material,
-  }) : material = material ?? PbrMaterial3D();
+    List<double>? sculptOffsets,
+    List<PaintStroke3D>? paintStrokes,
+  })  : material = material ?? PbrMaterial3D(),
+        sculptOffsets = sculptOffsets != null && sculptOffsets.length == sculptVertexCount
+            ? List<double>.from(sculptOffsets)
+            : List<double>.filled(sculptVertexCount, 0.0),
+        paintStrokes = paintStrokes ?? [];
+
+  bool get hasSculpt => sculptOffsets.any((v) => v.abs() > 0.001);
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -108,6 +157,8 @@ class Scene3DObject {
         'scale': [scaleX, scaleY, scaleZ],
         'isVisible': isVisible,
         'material': material.toJson(),
+        if (hasSculpt) 'sculptOffsets': sculptOffsets,
+        if (paintStrokes.isNotEmpty) 'paintStrokes': paintStrokes.map((s) => s.toJson()).toList(),
       };
 
   factory Scene3DObject.fromJson(Map<String, dynamic> j) {
@@ -136,6 +187,11 @@ class Scene3DObject {
       material: j['material'] is Map<String, dynamic>
           ? PbrMaterial3D.fromJson(j['material'] as Map<String, dynamic>)
           : PbrMaterial3D(),
+      sculptOffsets: (j['sculptOffsets'] as List?)?.map((e) => (e as num).toDouble()).toList(),
+      paintStrokes: (j['paintStrokes'] as List?)
+          ?.whereType<Map<String, dynamic>>()
+          .map(PaintStroke3D.fromJson)
+          .toList(),
     );
   }
 
@@ -154,6 +210,8 @@ class Scene3DObject {
         scaleZ: scaleZ,
         isVisible: isVisible,
         material: material.clone(),
+        sculptOffsets: List<double>.from(sculptOffsets),
+        paintStrokes: paintStrokes.map((s) => s.clone()).toList(),
       );
 }
 
@@ -706,18 +764,21 @@ animate();
       final hy = o.scaleY * 0.5;
       final hz = o.scaleZ * 0.5;
 
-      if (o.meshType == Mesh3DType.sphere) {
-        const rings = 8;
-        const sectors = 12;
+      if (o.meshType == Mesh3DType.sphere || o.hasSculpt) {
+        const rings = Scene3DObject.sculptRings;
+        const sectors = Scene3DObject.sculptSectors;
         final verts = <List<double>>[];
+        int vIdx = 0;
         for (int rIdx = 0; rIdx <= rings; rIdx++) {
           final phi = math.pi * rIdx / rings;
           for (int sIdx = 0; sIdx <= sectors; sIdx++) {
             final theta = 2 * math.pi * sIdx / sectors;
-            final x = o.posX + math.sin(phi) * math.cos(theta) * hx;
-            final y = o.posY + math.cos(phi) * hy;
-            final z = o.posZ + math.sin(phi) * math.sin(theta) * hz;
+            final disp = 1.0 + (vIdx < o.sculptOffsets.length ? o.sculptOffsets[vIdx] : 0.0);
+            final x = o.posX + math.sin(phi) * math.cos(theta) * hx * disp;
+            final y = o.posY + math.cos(phi) * hy * disp;
+            final z = o.posZ + math.sin(phi) * math.sin(theta) * hz * disp;
             verts.add([x, y, z]);
+            vIdx++;
           }
         }
         for (final v in verts) {
@@ -826,8 +887,83 @@ Material:
 ''';
   }
 
-  /// Export ready-to-import 3D resource packs to any chosen directory.
-  /// Supported formats: 'obj', 'unity', 'blender', 'unreal', 'godot', 'threejs', 'all'
+  /// Generate native Unity Scene (.unity YAML) with Main Camera, Directional Light, and all 3D GameObjects
+  static String generateUnitySceneYaml(Scene3DProject project) {
+    final buf = StringBuffer()
+      ..writeln('%YAML 1.1')
+      ..writeln('%TAG !u! tag:unity3d.com,2011:')
+      ..writeln('--- !u!29 &1')
+      ..writeln('OcclusionCullingSettings:')
+      ..writeln('  m_ObjectHideFlags: 0')
+      ..writeln('--- !u!104 &2')
+      ..writeln('RenderSettings:')
+      ..writeln('  m_AmbientIntensity: 1');
+
+    int fileId = 100;
+    for (final o in project.objects.where((e) => e.isVisible)) {
+      final goId = fileId++;
+      final trId = fileId++;
+      buf
+        ..writeln('--- !u!1 &$goId')
+        ..writeln('GameObject:')
+        ..writeln('  m_Name: ${o.name}')
+        ..writeln('  m_IsActive: 1')
+        ..writeln('  m_Component:')
+        ..writeln('  - component: {fileID: $trId}')
+        ..writeln('--- !u!4 &$trId')
+        ..writeln('Transform:')
+        ..writeln('  m_GameObject: {fileID: $goId}')
+        ..writeln('  m_LocalPosition: {x: ${o.posX}, y: ${o.posY}, z: ${o.posZ}}')
+        ..writeln('  m_LocalScale: {x: ${o.scaleX}, y: ${o.scaleY}, z: ${o.scaleZ}}');
+    }
+    return buf.toString();
+  }
+
+  /// Generate standard glTF 2.0 (.gltf) Scene JSON compatible with Blender, Unity, Unreal, Godot, and Web 3D
+  static String generateGltfSceneJson(Scene3DProject project) {
+    final visible = project.objects.where((e) => e.isVisible).toList();
+    final nodes = <Map<String, dynamic>>[];
+    final materials = <Map<String, dynamic>>[];
+
+    for (int i = 0; i < visible.length; i++) {
+      final o = visible[i];
+      final r = ((o.material.albedoColor >> 16) & 0xFF) / 255.0;
+      final g = ((o.material.albedoColor >> 8) & 0xFF) / 255.0;
+      final b = (o.material.albedoColor & 0xFF) / 255.0;
+      nodes.add({
+        'name': o.name,
+        'translation': [o.posX, o.posY, o.posZ],
+        'scale': [o.scaleX, o.scaleY, o.scaleZ],
+        'extras': {
+          'meshType': o.meshType.name,
+          'hasSculpt': o.hasSculpt,
+          'texturePattern': o.material.texturePattern,
+          'paintStrokeCount': o.paintStrokes.length,
+        },
+      });
+      materials.add({
+        'name': o.material.name,
+        'pbrMetallicRoughness': {
+          'baseColorFactor': [r, g, b, 1.0],
+          'metallicFactor': o.material.metallic,
+          'roughnessFactor': o.material.roughness,
+        },
+      });
+    }
+
+    return const JsonEncoder.withIndent('  ').convert({
+      'asset': {'version': '2.0', 'generator': 'DeckStudio 3D Engine Studio'},
+      'scene': 0,
+      'scenes': [
+        {'name': project.name, 'nodes': List.generate(nodes.length, (i) => i)},
+      ],
+      'nodes': nodes,
+      'materials': materials,
+    });
+  }
+
+  /// Export ready-to-import 3D scenes & resource packs to any chosen directory.
+  /// Supported formats: 'scene', 'obj', 'unity', 'blender', 'unreal', 'godot', 'threejs', 'all'
   static Future<({String exportDir, List<String> files})> exportResourceBundle({
     required Scene3DProject project,
     required String format,
@@ -848,12 +984,20 @@ Material:
       created.add(f.path);
     }
 
+    if (format == 'scene' || format == 'all') {
+      await writeF('Scenes/$baseName.unity', generateUnitySceneYaml(project));
+      await writeF('Scenes/$baseName.tscn', generateGodotTscn(project));
+      await writeF('Scenes/$baseName.gltf', generateGltfSceneJson(project));
+      await writeF('Scenes/$baseName.deck3d.json', const JsonEncoder.withIndent('  ').convert(project.toJson()));
+    }
+
     if (format == 'obj' || format == 'all') {
       await writeF('$baseName.obj', meshData.obj);
       await writeF('$baseName.mtl', meshData.mtl);
     }
 
     if (format == 'unity' || format == 'all') {
+      await writeF('Unity_Resources/Scenes/$baseName.unity', generateUnitySceneYaml(project));
       await writeF('Unity_Resources/Models/$baseName.obj', meshData.obj);
       await writeF('Unity_Resources/Models/$baseName.mtl', meshData.mtl);
       await writeF('Unity_Resources/Editor/DeckStudioSceneSync.cs', generateUnityEditorSyncScript(project));
@@ -863,13 +1007,14 @@ Material:
       }
       await writeF(
         'Unity_Resources/README_Unity.txt',
-        'Unity 프로젝트의 Assets/ 폴더에 Unity_Resources 폴더를 그대로 드래그하면 3D 모델(.obj/.mtl), PBR 머티리얼(.mat), 자동 씬 동기화 스크립트가 즉시 임포트됩니다.',
+        'Unity 프로젝트의 Assets/ 폴더에 Unity_Resources 폴더를 그대로 드래그하면 3D 씬(.unity), 3D 모델(.obj/.mtl), PBR 머티리얼(.mat), 자동 동기화 스크립트가 즉시 임포트됩니다.',
       );
     }
 
     if (format == 'blender' || format == 'all') {
       await writeF('Blender_Resources/$baseName.obj', meshData.obj);
       await writeF('Blender_Resources/$baseName.mtl', meshData.mtl);
+      await writeF('Blender_Resources/$baseName.gltf', generateGltfSceneJson(project));
       await writeF('Blender_Resources/build_scene.py', generateBlenderPythonScript(project, '${root.path}/Blender_Resources/exports'));
       await writeF(
         'Blender_Resources/README_Blender.txt',

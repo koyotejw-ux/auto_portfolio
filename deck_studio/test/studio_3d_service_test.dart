@@ -59,6 +59,11 @@ void main() {
       final tempDir = Directory.systemTemp.createTempSync('deck3d_export_');
       try {
         final proj = Studio3DService.createDefaultProject(name: 'HeroAsset');
+        // Apply ZBrush sculpt displacement & UV paint stroke
+        proj.objects[1].sculptOffsets[20] = 0.45;
+        proj.objects[1].paintStrokes.add(PaintStroke3D(colorValue: 0xFF38BDF8, strokeWidth: 10, points: [[0.2, 0.2], [0.6, 0.6]]));
+        expect(proj.objects[1].hasSculpt, isTrue);
+
         final mesh = Studio3DService.generateWavefrontObjAndMtl(proj);
         expect(mesh.obj, contains('mtllib HeroAsset.mtl'));
         expect(mesh.obj, contains('v '));
@@ -71,7 +76,11 @@ void main() {
           format: 'all',
           outputDir: tempDir.path,
         );
-        expect(res.files.length, greaterThanOrEqualTo(12));
+        expect(res.files.length, greaterThanOrEqualTo(16));
+        expect(File('${res.exportDir}/Scenes/HeroAsset.unity').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Scenes/HeroAsset.tscn').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Scenes/HeroAsset.gltf').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Unity_Resources/Scenes/HeroAsset.unity').existsSync(), isTrue);
         expect(File('${res.exportDir}/HeroAsset.obj').existsSync(), isTrue);
         expect(File('${res.exportDir}/HeroAsset.mtl').existsSync(), isTrue);
         expect(File('${res.exportDir}/Unity_Resources/Materials/Mat_0.mat').existsSync(), isTrue);
@@ -112,6 +121,16 @@ void main() {
       await tester.tap(find.text('큐브'));
       await tester.pumpAndSettle();
       expect(find.textContaining('씬 계층 (6)'), findsOneWidget);
+
+      // Switch to ZBrush Sculpt mode
+      await tester.tap(find.text('ZBrush 스컬프트'));
+      await tester.pumpAndSettle();
+      expect(find.text('ZBrush 스컬프트 브러시'), findsOneWidget);
+
+      // Switch to UV Texture Paint mode
+      await tester.tap(find.text('UV 맵핑 페인트'));
+      await tester.pumpAndSettle();
+      expect(find.text('UV 텍스처 페인트 브러시'), findsOneWidget);
     });
   });
 }
