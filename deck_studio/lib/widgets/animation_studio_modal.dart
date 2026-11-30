@@ -32,6 +32,9 @@ class _AnimationStudioModalState extends State<AnimationStudioModal> with Single
   late List<File> _projectImages;
   String? _selectedLayerId;
   bool _isPlaying = true;
+  bool _isExportingGif = false;
+  bool _isGeneratingAi = false;
+  final TextEditingController _aiMotionCtrl = TextEditingController();
 
   static const List<int> _palette = [
     0xFF0C8CE9,
@@ -71,6 +74,7 @@ class _AnimationStudioModalState extends State<AnimationStudioModal> with Single
 
   @override
   void dispose() {
+    _aiMotionCtrl.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -187,6 +191,121 @@ class _AnimationStudioModalState extends State<AnimationStudioModal> with Single
         ],
       ),
     );
+  }
+
+  Future<void> _runAiMotionGenerate(String prompt) async {
+    if (prompt.trim().isEmpty || _isGeneratingAi) return;
+    setState(() => _isGeneratingAi = true);
+    String? activeImg;
+    for (final l in _project.layers) {
+      if (l.type == MotionLayerType.image && l.imagePath != null) {
+        activeImg = l.imagePath;
+        break;
+      }
+    }
+    final generated = await AnimationStudioService.generateMotionWithAi(
+      prompt: prompt,
+      activeImagePath: activeImg,
+    );
+    if (!mounted) return;
+    setState(() {
+      _project = generated;
+      _selectedLayerId = generated.layers.isNotEmpty ? generated.layers.first.id : null;
+      _isGeneratingAi = false;
+    });
+    _controller.value = 0.0;
+    _startPlayback();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('✨ AI가 "${prompt.trim()}" 모션(${generated.layers.length}개 레이어)을 생성했습니다!'),
+        backgroundColor: const Color(0xFF9747FF),
+      ),
+    );
+  }
+
+  /// Export real animated GIF89a (.gif) + PNG Frame Sequence (frame_00..frame_19.png)
+  Future<void> _exportAnimatedGifAndSequence() async {
+    if (_isExportingGif) return;
+    final wasPlaying = _isPlaying;
+    _controller.stop();
+    setState(() {
+      _isPlaying = false;
+      _isExportingGif = true;
+    });
+
+    try {
+      const frameCount = 20;
+      final baseDir = widget.projectRoot != null && Directory(widget.projectRoot!).existsSync()
+          ? Directory('${widget.projectRoot}/motion_exports')
+          : Directory('${Directory.systemTemp.path}/deckstudio_motion');
+      final safe = _project.name.replaceAll(RegExp(r'[^a-zA-Z0-9_가-힣]'), '_');
+      final outDir = Directory('${baseDir.path}/${safe}_gif_${DateTime.now().millisecondsSinceEpoch}');
+      final seqDir = Directory('${outDir.path}/png_sequence');
+      seqDir.createSync(recursive: true);
+
+      final rgbaFrames = <Uint8List>[];
+      int imgW = 0;
+      int imgH = 0;
+
+      for (int i = 0; i < frameCount; i++) {
+        _controller.value = i / (frameCount - 1);
+        setState(() {});
+        await Future.delayed(const Duration(milliseconds: 24));
+
+        final boundary = _stageCaptureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+        if (boundary == null) continue;
+        final image = await boundary.toImage(pixelRatio: 0.5);
+        imgW = image.width;
+        imgH = image.height;
+        final rgbaData = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final pngData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (rgbaData != null) {
+          rgbaFrames.add(rgbaData.buffer.asUint8List());
+        }
+        if (pngData != null) {
+          final frameNum = i.toString().padLeft(2, '0');
+          await File('${seqDir.path}/frame_$frameNum.png').writeAsBytes(pngData.buffer.asUint8List());
+        }
+      }
+
+      if (rgbaFrames.isNotEmpty && imgW > 0 && imgH > 0) {
+        final delayCs = ((_project.durationMs / frameCount) / 10).round().clamp(3, 30);
+        final gifBytes = AnimationStudioService.encodeAnimatedGif(
+          rgbaFrames: rgbaFrames,
+          width: imgW,
+          height: imgH,
+          delayCs: delayCs,
+        );
+        final gifPath = '${outDir.path}/$safe.gif';
+        await File(gifPath).writeAsBytes(gifBytes);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('✅ 움직이는 GIF + PNG 시퀀스(${rgbaFrames.length}프레임) 저장 완료!\n$gifPath'),
+              backgroundColor: const Color(0xFF10B981),
+              duration: const Duration(seconds: 6),
+              action: Platform.isWindows
+                  ? SnackBarAction(
+                      label: '폴더 열기',
+                      textColor: Colors.white,
+                      onPressed: () => Process.run('explorer', [outDir.path.replaceAll('/', r'\')]),
+                    )
+                  : null,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('GIF 내보내기 오류: $e'), backgroundColor: Colors.redAccent));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingGif = false);
+        if (wasPlaying) _startPlayback();
+      }
+    }
   }
 
   Future<void> _exportLottieJsonFile() async {
@@ -395,6 +514,12 @@ class _AnimationStudioModalState extends State<AnimationStudioModal> with Single
                   ),
                   const SizedBox(width: 4),
                   _headerAction(Icons.file_download_outlined, 'Lottie JSON', _exportLottieJsonFile),
+                  const SizedBox(width: 4),
+                  _headerAction(
+                    _isExportingGif ? Icons.hourglass_top : Icons.gif_box_outlined,
+                    _isExportingGif ? 'GIF 생성 중...' : 'GIF / PNG 시퀀스',
+                    _exportAnimatedGifAndSequence,
+                  ),
                   const SizedBox(width: 6),
                   ElevatedButton.icon(
                     icon: const Icon(Icons.add_to_photos_rounded, size: 14),
@@ -453,6 +578,73 @@ class _AnimationStudioModalState extends State<AnimationStudioModal> with Single
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // AI Motion Generator Box
+        Padding(
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.auto_awesome, size: 13, color: Color(0xFFC084FC)),
+                  SizedBox(width: 5),
+                  Text('AI 모션 자동 생성', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _aiMotionCtrl,
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                      decoration: InputDecoration(
+                        hintText: '예: 아이콘 통통 튀기...',
+                        hintStyle: const TextStyle(color: Color(0xFF7A7A7A), fontSize: 10.5),
+                        isDense: true,
+                        filled: true,
+                        fillColor: const Color(0xFF383838),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide.none),
+                      ),
+                      onSubmitted: _runAiMotionGenerate,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => _runAiMotionGenerate(_aiMotionCtrl.text),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(color: const Color(0xFF9747FF), borderRadius: BorderRadius.circular(6)),
+                      child: Icon(_isGeneratingAi ? Icons.hourglass_top : Icons.send_rounded, size: 13, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: ['아이콘 바운스', '로켓 발사', '하트 좋아요'].map((p) {
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      _aiMotionCtrl.text = p;
+                      _runAiMotionGenerate(p);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(color: const Color(0xFF383838), borderRadius: BorderRadius.circular(10)),
+                      child: Text(p, style: const TextStyle(color: Color(0xFFD4D4D4), fontSize: 9.5)),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1, color: Color(0xFF3E3E3E)),
         Padding(
           padding: const EdgeInsets.all(10),
           child: Wrap(
