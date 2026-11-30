@@ -49,6 +49,63 @@ class _CanvasEditorState extends State<CanvasEditor> {
   Offset? _selectionStart;
   Offset? _selectionEnd;
 
+  // Figma Smart Guides (red snap alignment lines)
+  final List<double> _smartGuideX = [];
+  final List<double> _smartGuideY = [];
+
+  void _applySmartGuidesSnap(DeckElement dragged) {
+    _smartGuideX.clear();
+    _smartGuideY.clear();
+    const threshold = 6.0;
+
+    final dLeft = dragged.x;
+    final dCenterX = dragged.x + dragged.width / 2;
+    final dRight = dragged.x + dragged.width;
+    final dTop = dragged.y;
+    final dCenterY = dragged.y + dragged.height / 2;
+    final dBottom = dragged.y + dragged.height;
+
+    final refX = <double>[960.0];
+    final refY = <double>[540.0];
+    for (final other in widget.slide.elements) {
+      if (other.id == dragged.id || !other.isVisible) continue;
+      refX.addAll([other.x, other.x + other.width / 2, other.x + other.width]);
+      refY.addAll([other.y, other.y + other.height / 2, other.y + other.height]);
+    }
+
+    for (final rx in refX) {
+      if ((dLeft - rx).abs() <= threshold) {
+        dragged.x = rx;
+        _smartGuideX.add(rx);
+        break;
+      } else if ((dCenterX - rx).abs() <= threshold) {
+        dragged.x = rx - dragged.width / 2;
+        _smartGuideX.add(rx);
+        break;
+      } else if ((dRight - rx).abs() <= threshold) {
+        dragged.x = rx - dragged.width;
+        _smartGuideX.add(rx);
+        break;
+      }
+    }
+
+    for (final ry in refY) {
+      if ((dTop - ry).abs() <= threshold) {
+        dragged.y = ry;
+        _smartGuideY.add(ry);
+        break;
+      } else if ((dCenterY - ry).abs() <= threshold) {
+        dragged.y = ry - dragged.height / 2;
+        _smartGuideY.add(ry);
+        break;
+      } else if ((dBottom - ry).abs() <= threshold) {
+        dragged.y = ry - dragged.height;
+        _smartGuideY.add(ry);
+        break;
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -209,9 +266,12 @@ class _CanvasEditorState extends State<CanvasEditor> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFF1E1E1E), // Authentic Figma Infinite Dark Canvas
-      child: InteractiveViewer(
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: Container(
+            color: const Color(0xFF1E1E1E), // Authentic Figma Infinite Dark Canvas
+            child: InteractiveViewer(
         transformationController: _transformController,
         constrained: false,
         boundaryMargin: const EdgeInsets.all(600),
@@ -445,10 +505,19 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                           } else {
                                             elem.x += details.delta.dx;
                                             elem.y += details.delta.dy;
+                                            _applySmartGuidesSnap(elem);
                                           }
                                         });
                                         widget.onSlideModified();
                                       },
+                                onPanEnd: (_) {
+                                  if (_smartGuideX.isNotEmpty || _smartGuideY.isNotEmpty) {
+                                    setState(() {
+                                      _smartGuideX.clear();
+                                      _smartGuideY.clear();
+                                    });
+                                  }
+                                },
                                 child: Container(
                                   decoration: BoxDecoration(
                                     border: isSelected
@@ -576,6 +645,29 @@ class _CanvasEditorState extends State<CanvasEditor> {
                           );
                         }),
 
+                        // Figma-style Smart Guides (red snap lines) & Alt Pixel Spacing Measurement
+                        if (_smartGuideX.isNotEmpty ||
+                            _smartGuideY.isNotEmpty ||
+                            (HardwareKeyboard.instance.isAltPressed &&
+                                widget.selectedElement != null &&
+                                _hoveredElementId != null &&
+                                _hoveredElementId != widget.selectedElement!.id))
+                          Positioned.fill(
+                            child: IgnorePointer(
+                              child: CustomPaint(
+                                painter: _FigmaSmartGuidesPainter(
+                                  guideX: _smartGuideX,
+                                  guideY: _smartGuideY,
+                                  selected: widget.selectedElement,
+                                  hovered: _hoveredElementId == null
+                                      ? null
+                                      : widget.slide.elements.where((e) => e.id == _hoveredElementId).firstOrNull,
+                                  showAltMeasure: HardwareKeyboard.instance.isAltPressed,
+                                ),
+                              ),
+                            ),
+                          ),
+
                         // Figma-style Rubberband / Marquee Selection Box
                         if (_selectionStart != null && _selectionEnd != null)
                           Positioned.fromRect(
@@ -597,7 +689,56 @@ class _CanvasEditorState extends State<CanvasEditor> {
             ),
           ),
         ),
-      );
+      ),
+    ),
+        // Figma Top & Left Pixel Rulers (Shift+R)
+        if (widget.showRulers) ...[
+          Positioned(
+            top: 0,
+            left: 20,
+            right: 0,
+            height: 20,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _FigmaRulerPainter(isHorizontal: true, zoom: widget.zoomScale)),
+            ),
+          ),
+          Positioned(
+            top: 20,
+            left: 0,
+            bottom: 0,
+            width: 20,
+            child: IgnorePointer(
+              child: CustomPaint(painter: _FigmaRulerPainter(isHorizontal: false, zoom: widget.zoomScale)),
+            ),
+          ),
+        ],
+
+        // Bottom-Right Canvas Minimap Navigator
+        Positioned(
+          right: 300,
+          bottom: 72,
+          child: Container(
+            width: 144,
+            height: 81,
+            decoration: BoxDecoration(
+              color: const Color(0xDD242428),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFF424242)),
+              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 12)],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7),
+              child: CustomPaint(
+                painter: _CanvasMinimapPainter(
+                  slide: widget.slide,
+                  selectedId: widget.selectedElement?.id,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildFigmaHandle([Color borderColor = const Color(0xFF0C8CE9)]) {
@@ -2863,4 +3004,143 @@ class _VectorIconElementPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _VectorIconElementPainter old) => true;
+}
+
+class _FigmaSmartGuidesPainter extends CustomPainter {
+  final List<double> guideX;
+  final List<double> guideY;
+  final DeckElement? selected;
+  final DeckElement? hovered;
+  final bool showAltMeasure;
+
+  _FigmaSmartGuidesPainter({
+    required this.guideX,
+    required this.guideY,
+    required this.selected,
+    required this.hovered,
+    required this.showAltMeasure,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final redPaint = Paint()
+      ..color = const Color(0xFFFF3B30)
+      ..strokeWidth = 1.4;
+
+    for (final x in guideX) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), redPaint);
+    }
+    for (final y in guideY) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), redPaint);
+    }
+
+    // Alt-hover pixel spacing measurement between selected & hovered elements
+    if (showAltMeasure && selected != null && hovered != null && selected!.id != hovered!.id) {
+      final a = Rect.fromLTWH(selected!.x, selected!.y, selected!.width, selected!.height);
+      final b = Rect.fromLTWH(hovered!.x, hovered!.y, hovered!.width, hovered!.height);
+
+      // Horizontal gap
+      if (b.left >= a.right) {
+        final dist = (b.left - a.right).round();
+        final y = (a.center.dy + b.center.dy) / 2;
+        _drawMeasure(canvas, Offset(a.right, y), Offset(b.left, y), '${dist}px', redPaint);
+      } else if (a.left >= b.right) {
+        final dist = (a.left - b.right).round();
+        final y = (a.center.dy + b.center.dy) / 2;
+        _drawMeasure(canvas, Offset(b.right, y), Offset(a.left, y), '${dist}px', redPaint);
+      }
+
+      // Vertical gap
+      if (b.top >= a.bottom) {
+        final dist = (b.top - a.bottom).round();
+        final x = (a.center.dx + b.center.dx) / 2;
+        _drawMeasure(canvas, Offset(x, a.bottom), Offset(x, b.top), '${dist}px', redPaint);
+      } else if (a.top >= b.bottom) {
+        final dist = (a.top - b.bottom).round();
+        final x = (a.center.dx + b.center.dx) / 2;
+        _drawMeasure(canvas, Offset(x, b.bottom), Offset(x, a.top), '${dist}px', redPaint);
+      }
+    }
+  }
+
+  void _drawMeasure(Canvas canvas, Offset p1, Offset p2, String label, Paint paint) {
+    canvas.drawLine(p1, p2, paint);
+    final mid = Offset((p1.dx + p2.dx) / 2, (p1.dy + p2.dy) / 2);
+    final tp = TextPainter(
+      text: TextSpan(text: label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final pill = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: mid, width: tp.width + 10, height: tp.height + 4),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(pill, Paint()..color = const Color(0xFFFF3B30));
+    tp.paint(canvas, Offset(mid.dx - tp.width / 2, mid.dy - tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(covariant _FigmaSmartGuidesPainter oldDelegate) => true;
+}
+
+class _FigmaRulerPainter extends CustomPainter {
+  final bool isHorizontal;
+  final double zoom;
+
+  _FigmaRulerPainter({required this.isHorizontal, required this.zoom});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = const Color(0xCC242426));
+    final tickPaint = Paint()..color = const Color(0xFF525252)..strokeWidth = 1;
+    final step = (100.0 * zoom).clamp(40.0, 140.0);
+    final maxLen = isHorizontal ? size.width : size.height;
+
+    for (double p = 0; p < maxLen; p += step) {
+      final pxVal = (p / zoom).round();
+      if (isHorizontal) {
+        canvas.drawLine(Offset(p, size.height - 6), Offset(p, size.height), tickPaint);
+        final tp = TextPainter(
+          text: TextSpan(text: '$pxVal', style: const TextStyle(color: Color(0xFF8C8C8C), fontSize: 8.5)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(p + 3, 2));
+      } else {
+        canvas.drawLine(Offset(size.width - 6, p), Offset(size.width, p), tickPaint);
+        final tp = TextPainter(
+          text: TextSpan(text: '$pxVal', style: const TextStyle(color: Color(0xFF8C8C8C), fontSize: 8)),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        tp.paint(canvas, Offset(2, p + 2));
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _FigmaRulerPainter oldDelegate) => oldDelegate.zoom != zoom;
+}
+
+class _CanvasMinimapPainter extends CustomPainter {
+  final DeckSlide slide;
+  final String? selectedId;
+
+  _CanvasMinimapPainter({required this.slide, required this.selectedId});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final sx = size.width / 1920.0;
+    final sy = size.height / 1080.0;
+
+    canvas.drawRect(Offset.zero & size, Paint()..color = slide.backgroundColor.withValues(alpha: 0.2));
+    for (final e in slide.elements.where((x) => x.isVisible)) {
+      final isSel = e.id == selectedId;
+      final r = Rect.fromLTWH(e.x * sx, e.y * sy, (e.width * sx).clamp(2.0, size.width), (e.height * sy).clamp(2.0, size.height));
+      canvas.drawRect(
+        r,
+        Paint()..color = isSel ? const Color(0xFF0C8CE9) : const Color(0xFF64748B).withValues(alpha: 0.55),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CanvasMinimapPainter oldDelegate) => true;
 }

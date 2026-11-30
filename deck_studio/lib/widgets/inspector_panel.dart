@@ -8,6 +8,7 @@ class InspectorPanel extends StatefulWidget {
   final DeckElement? element;
   final List<DeckElement> selectedElements;
   final DeckSlide? activeSlide;
+  final List<DeckSlide> allSlides;
   final VoidCallback? onSlideUpdated;
   final VoidCallback? onOpenVariables;
   final VoidCallback? onOpenPlayConsole;
@@ -28,6 +29,7 @@ class InspectorPanel extends StatefulWidget {
     required this.element,
     this.selectedElements = const [],
     this.activeSlide,
+    this.allSlides = const [],
     this.onSlideUpdated,
     this.onOpenVariables,
     this.onOpenPlayConsole,
@@ -319,6 +321,95 @@ class _InspectorPanelState extends State<InspectorPanel> {
               ],
             ),
           ),
+
+          // Figma Prototype Interaction Linker (Click -> Navigate to target slide)
+          if (widget.allSlides.length >= 2)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: const BoxDecoration(
+                color: Color(0xFF26262A),
+                border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.touch_app_rounded, size: 13, color: Color(0xFF38BDF8)),
+                      SizedBox(width: 5),
+                      Text('Prototype (클릭 화면 이동)', style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: DropdownButtonHideUnderline(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(color: const Color(0xFF383838), borderRadius: BorderRadius.circular(5)),
+                            child: DropdownButton<String>(
+                              isDense: true,
+                              isExpanded: true,
+                              dropdownColor: const Color(0xFF2C2C2C),
+                              style: const TextStyle(color: Colors.white, fontSize: 10.5),
+                              value: widget.allSlides.any((s) => s.id == elem.props['prototypeTargetSlideId'])
+                                  ? elem.props['prototypeTargetSlideId'] as String
+                                  : '',
+                              items: [
+                                const DropdownMenuItem(value: '', child: Text('연결 없음')),
+                                ...widget.allSlides.map((s) => DropdownMenuItem(value: s.id, child: Text('→ ${s.title}', overflow: TextOverflow.ellipsis))),
+                              ],
+                              onChanged: (v) {
+                                setState(() {
+                                  if (v == null || v.isEmpty) {
+                                    elem.props.remove('prototypeTargetSlideId');
+                                  } else {
+                                    elem.props['prototypeTargetSlideId'] = v;
+                                  }
+                                });
+                                widget.onElementUpdated();
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        flex: 2,
+                        child: DropdownButtonHideUnderline(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: const Color(0xFF383838), borderRadius: BorderRadius.circular(5)),
+                            child: DropdownButton<String>(
+                              isDense: true,
+                              isExpanded: true,
+                              dropdownColor: const Color(0xFF2C2C2C),
+                              style: const TextStyle(color: Color(0xFF38BDF8), fontSize: 10.5),
+                              value: ['fade', 'slide', 'instant'].contains(elem.props['prototypeTransition'])
+                                  ? elem.props['prototypeTransition'] as String
+                                  : 'fade',
+                              items: const [
+                                DropdownMenuItem(value: 'fade', child: Text('Fade')),
+                                DropdownMenuItem(value: 'slide', child: Text('Slide')),
+                                DropdownMenuItem(value: 'instant', child: Text('Instant')),
+                              ],
+                              onChanged: (v) {
+                                if (v != null) {
+                                  setState(() => elem.props['prototypeTransition'] = v);
+                                  widget.onElementUpdated();
+                                }
+                              },
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
 
           // Figma Component & Instance Banner / Actions
           if (elem.isComponent) ...[

@@ -25,8 +25,11 @@ import 'widgets/google_play_console_studio_modal.dart';
 import 'widgets/figjam_studio_modal.dart';
 import 'widgets/studio_3d_modal.dart';
 import 'widgets/animation_studio_modal.dart';
+import 'widgets/command_palette_modal.dart';
+import 'widgets/prototype_player_modal.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/react_project_parser.dart';
+import 'utils/all_in_one_exporter.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
 import 'utils/design_system_sync_service.dart';
@@ -392,6 +395,78 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
         activeSlide: _currentSlide,
         projectRoot: _loadedFlutterProjectPath,
       ),
+    );
+  }
+
+  void _openPrototypePlayer() {
+    showDialog(
+      context: context,
+      builder: (ctx) => PrototypePlayerModal(
+        project: _project,
+        initialSlideIndex: _activeSlideIndex,
+      ),
+    );
+  }
+
+  Future<void> _exportAllInOnePackage() async {
+    final res = await AllInOneExporter.exportAllInOnePackage(
+      project: _project,
+      projectRoot: _loadedFlutterProjectPath,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('📦 올인원 출시 & 포트폴리오 패키지(${res.files.length}개 파일) 생성 완료!\n${res.packageDir}'),
+        backgroundColor: const Color(0xFF10B981),
+        duration: const Duration(seconds: 6),
+        action: Platform.isWindows
+            ? SnackBarAction(
+                label: '폴더 열기',
+                textColor: Colors.white,
+                onPressed: () => Process.run('explorer', [res.packageDir.replaceAll('/', r'\')]),
+              )
+            : null,
+      ),
+    );
+  }
+
+  void _openCommandPalette() {
+    final actions = <CommandPaletteAction>[
+      CommandPaletteAction(id: 'save', title: '원본 코드에 저장 (Flutter / React)', category: 'File', shortcut: 'Ctrl+S', icon: Icons.save_outlined, onExecute: _saveChangesToFlutterFiles),
+      CommandPaletteAction(id: 'import_flutter', title: 'Flutter UI 프로젝트 불러오기', category: 'File', icon: Icons.folder_open_outlined, onExecute: _openFlutterProjectLoader),
+      CommandPaletteAction(id: 'import_react', title: 'React 프로젝트 불러오기 (TSX/JSX/Next)', category: 'File', icon: Icons.code_rounded, onExecute: _openReactProjectLoader),
+      CommandPaletteAction(id: 'import_figma', title: 'Figma URL 직접 가져오기', category: 'File', icon: Icons.link_rounded, onExecute: _openFigmaImportModal),
+      CommandPaletteAction(id: 'present', title: '인터랙티브 프로토타입 실행 (Present)', category: 'Prototype', icon: Icons.play_arrow_rounded, onExecute: _openPrototypePlayer),
+      CommandPaletteAction(id: 'figjam_flow', title: 'FigJam: 유저 플로우 (Flowchart) 자동 분석', category: 'FigJam', icon: Icons.alt_route_rounded, onExecute: () => _openFigJamStudioModal(initialMode: 'flowchart')),
+      CommandPaletteAction(id: 'figjam_ia', title: 'FigJam: 정보 구조도 (IA 트리)', category: 'FigJam', icon: Icons.account_tree_outlined, onExecute: () => _openFigJamStudioModal(initialMode: 'ia')),
+      CommandPaletteAction(id: 'figjam_chart', title: 'FigJam: UX 분석 차트 & 그래프', category: 'FigJam', icon: Icons.bar_chart_rounded, onExecute: () => _openFigJamStudioModal(initialMode: 'chart')),
+      CommandPaletteAction(id: '3d', title: '3D 엔진 스튜디오 (Unity / Unreal / Blender / ZBrush)', category: 'Studio', icon: Icons.view_in_ar_rounded, onExecute: _open3DStudioModal),
+      CommandPaletteAction(id: 'motion', title: '모션 / 애니메이션 스튜디오 (GIF · Lottie · Flutter)', category: 'Studio', icon: Icons.animation_rounded, onExecute: _openMotionStudioModal),
+      CommandPaletteAction(id: 'play_console', title: 'Google Play 콘솔 올인원 스튜디오', category: 'Store', icon: Icons.storefront_outlined, onExecute: _openPlayConsoleStudioModal),
+      CommandPaletteAction(id: 'mockup', title: '기기별 목업 스크린샷 추출', category: 'Store', icon: Icons.devices_outlined, onExecute: _openStoreMockupModal),
+      CommandPaletteAction(id: 'all_in_one', title: '출시 & 포트폴리오 올인원 패키지 내보내기', category: 'Export', icon: Icons.inventory_2_outlined, onExecute: _exportAllInOnePackage),
+      CommandPaletteAction(id: 'variables', title: 'Local Variables (디자인 시스템 & 토큰)', category: 'Design', icon: Icons.tune_rounded, onExecute: _openDesignSystemModal),
+      CommandPaletteAction(id: 'build', title: 'Flutter 앱 빌드 (APK / AAB / Windows)', category: 'Build', icon: Icons.rocket_launch_outlined, onExecute: _openFlutterBuildModal),
+      CommandPaletteAction(id: 'ai', title: 'AI 에이전트 패널 열기', category: 'AI', icon: Icons.auto_awesome, onExecute: () => setState(() { _showUiPanels = true; _rightSidebarTabIndex = 1; })),
+      CommandPaletteAction(id: 'rulers', title: '캔버스 룰러(눈금자) 토글', category: 'View', shortcut: 'Shift+R', icon: Icons.straighten_rounded, onExecute: () => setState(() => _showRulers = !_showRulers)),
+      CommandPaletteAction(id: 'grid', title: 'Layout Grid 토글', category: 'View', shortcut: 'Ctrl+Shift+4', icon: Icons.grid_on_rounded, onExecute: () => setState(() => _showLayoutGrid = !_showLayoutGrid)),
+      CommandPaletteAction(id: 'shortcuts', title: 'Figma 전체 단축키 안내', category: 'Help', shortcut: 'Ctrl+/', icon: Icons.keyboard_outlined, onExecute: _showShortcutsDialog),
+      ..._project.slides.asMap().entries.map((entry) => CommandPaletteAction(
+            id: 'slide_${entry.key}',
+            title: '슬라이드 이동: ${entry.value.title}',
+            category: 'Page ${entry.key + 1}',
+            icon: Icons.web_asset_outlined,
+            onExecute: () => setState(() {
+              _activeSlideIndex = entry.key;
+              _selectedElement = null;
+              _selectedElementIds.clear();
+            }),
+          )),
+    ];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => CommandPaletteModal(actions: actions),
     );
   }
 
@@ -1554,6 +1629,16 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               return;
             }
 
+            // 0. Figma Quick Command Palette (Ctrl + K) & Rulers Toggle (Shift + R)
+            if (isCtrl && !isShift && !isAlt && event.logicalKey == LogicalKeyboardKey.keyK) {
+              _openCommandPalette();
+              return;
+            }
+            if (!isTextInput && !isCtrl && isShift && !isAlt && event.logicalKey == LogicalKeyboardKey.keyR) {
+              setState(() => _showRulers = !_showRulers);
+              return;
+            }
+
             // 1. Copy / Paste / Cut / Copy Properties / Paste Properties / Duplicate
             if (isCtrl && isAlt && event.logicalKey == LogicalKeyboardKey.keyC) {
               _copyProperties();
@@ -1841,6 +1926,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 selectedElement: _selectedElement,
                 selectedElementIds: _selectedElementIds,
                 showLayoutGrid: _showLayoutGrid,
+                showRulers: _showRulers,
                 zoomScale: _zoomScale,
                 onZoomScaleChanged: (newScale) {
                   setState(() => _zoomScale = newScale);
@@ -2075,6 +2161,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                                       .where((e) => _selectedElementIds.contains(e.id))
                                       .toList(),
                                   activeSlide: _currentSlide,
+                                  allSlides: _project.slides,
                                   onSlideUpdated: () {
                                     _recordUndoState();
                                     setState(() {});
@@ -2318,6 +2405,15 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 case 'motion_studio':
                   _openMotionStudioModal();
                   break;
+                case 'command_palette':
+                  _openCommandPalette();
+                  break;
+                case 'all_in_one':
+                  _exportAllInOnePackage();
+                  break;
+                case 'rulers':
+                  setState(() => _showRulers = !_showRulers);
+                  break;
                 case 'components':
                   _openElementLibrary();
                   break;
@@ -2339,6 +2435,8 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               }
             },
             itemBuilder: (ctx) => [
+              _figmaMenuItem('command_palette', Icons.search_rounded, '퀵 커맨드 검색', 'Ctrl+K'),
+              const PopupMenuDivider(height: 8),
               _figmaMenuItem('import_flutter', Icons.folder_open_outlined, 'Flutter UI 불러오기', ''),
               _figmaMenuItem('import_react', Icons.code_rounded, 'React 프로젝트 불러오기 (TSX/JSX/Next)', ''),
               _figmaMenuItem('import_figma', Icons.link_rounded, 'Figma URL 가져오기', ''),
@@ -2359,7 +2457,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               _figmaMenuItem('mockup', Icons.devices_outlined, '기기별 목업 스크린샷', ''),
               _figmaMenuItem('play_console', Icons.storefront_outlined, 'Google Play 콘솔 스튜디오', ''),
               _figmaMenuItem('build', Icons.rocket_launch_outlined, 'Flutter 앱 빌드 (APK/AAB)', ''),
+              _figmaMenuItem('all_in_one', Icons.inventory_2_outlined, '올인원 출시 & 포트폴리오 패키지 내보내기', ''),
               const PopupMenuDivider(height: 8),
+              _figmaMenuItem('rulers', Icons.straighten_rounded, '캔버스 룰러 ${_showRulers ? "끄기" : "켜기"}', 'Shift+R'),
               _figmaMenuItem('grid', _showLayoutGrid ? Icons.grid_on : Icons.grid_off, 'Layout Grid ${_showLayoutGrid ? "끄기" : "켜기"}', 'Ctrl+Shift+4'),
               _figmaMenuItem('shortcuts', Icons.keyboard_outlined, 'Figma 단축키 안내', 'Ctrl+/'),
             ],
@@ -2452,17 +2552,12 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
       ),
       child: Row(
         children: [
-          // Present / Play button (▶)
+          // Present / Interactive Prototype Play button (▶)
           Tooltip(
-            message: 'Present (Fullscreen Preview)',
+            message: 'Present (Interactive Prototype)',
             child: InkWell(
               borderRadius: BorderRadius.circular(6),
-              onTap: () {
-                showDialog(
-                  context: context,
-                  builder: (ctx) => FullscreenExportModal(project: _project),
-                );
-              },
+              onTap: _openPrototypePlayer,
               child: Container(
                 width: 28,
                 height: 28,
