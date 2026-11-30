@@ -204,99 +204,73 @@ def make_slide_11():
     draw.text((lx + 45, card_y + 679), "• 유니버설 가치", font=get_font(11.5, 'bold'), fill=(59, 130, 246))
     draw.text((lx + 155, card_y + 679), "고령층뿐 아니라 전 연령대 사용자 인지 피로도 40% 이상 경감", font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
 
-    # Right Column: AIA Production Work Deliverables & 200자 STAR Method (W=1000)
+    # Right Column: Executive STAR Retrospective (Clean Text & Key Metric Badges, Zero Tiny Thumbnails)
     rx = 820
     rw = 1000
     draw.rounded_rectangle([rx, card_y, rx + rw, card_y + card_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill_badge(draw, left_x=rx + 30, cy=card_y + 35, text="AIA PRODUCTION DELIVERABLES & STAR RETROSPECTIVE", font=get_font(11, 'bold'), theme='green', pad_x=12, height=24)
-    draw.text((rx + 30, card_y + 65), "AIA 실물 설계 작업물 기반 문제해결 STAR 회고", font=get_font(18, 'bold'), fill=TEXT_LIGHT_MAIN)
-    
-    # 4 STAR Cards with Embedded Authentic AIA Screen Mockups
-    # S (Situation): 복잡한 일반모드 화면 (screen_general_main.png)
-    # T (Task): 고령자 친화 메인 게이트 설계 (clean_phone_gate.png)
-    # A (Action): 원터치 핵심 비대면 과업 화면 (inner_pay1.png)
-    # R (Result): 청구 완료 및 대출 상환 성공 (inner_loan1.png)
+    draw_pill_badge(draw, left_x=rx + 30, cy=card_y + 35, text="EXECUTIVE STAR RETROSPECTIVE", font=get_font(11, 'bold'), theme='green', pad_x=14, height=24)
+    draw.text((rx + 30, card_y + 65), "문제 해결 중심 STAR 회고 & 핵심 설계 의사결정", font=get_font(18, 'bold'), fill=TEXT_LIGHT_MAIN)
+
     star_items = [
         {
             "step": "S",
-            "title": "Situation (상황 및 배경)",
-            "text": "보험사 디지털 전환 가속화로 모바일 앱 이용률이 급증했으나, 기존 일반모드는 작은 폰트(12~14pt), 복잡한 증권번호 나열, 수많은 서브메뉴로 인해 65세 이상 고령 고객의 비대면 과업 이탈률이 58%에 달하며 심각한 디지털 소외와 콜센터 과부하가 발생했습니다.",
-            "img": "aia_phase2/core_screens/screen_general_main.png",
-            "img_label": "BEFORE: 일반모드 복잡한 UI"
+            "theme": "red",
+            "title": "Situation · 고령 고객의 비대면 이탈률 58% 및 콜센터 과부하",
+            "kpi": "고령층 이탈률 58%",
+            "text": "보험사 디지털 전환으로 모바일 이용률이 급증했으나, 기존 일반모드는 작은 폰트(12~14pt), 과밀한 계약 정보, 다단계 서브메뉴로 인해 65세 이상 고객의 비대면 완수율이 42%에 머물며 심각한 디지털 소외와 콜센터 상담 폭증이 발생했습니다."
         },
         {
             "step": "T",
-            "title": "Task (과제 및 설계 목표)",
-            "text": "금융위원회 고령자 친화 모바일 앱 가이드라인을 100% 충족하면서, AIA생명 글로벌 표준 디자인 시스템(Qi v3.3) 거버넌스를 엄격히 준수하는 독립적인 '고령자 전용 모드'와 제로-뎁스 5대 핵심 비대면 과업 구조를 확립하는 것을 최우선 목표로 설정했습니다.",
-            "img": "aia_phase2/core_screens/figma_main_sec1_gnb.png",
-            "img_label": "AFTER: 간편홈 메인 게이트"
+            "theme": "blue",
+            "title": "Task · 금융위 가이드라인 100% 충족 & Qi v3.3 기반 간편모드 확립",
+            "kpi": "가이드라인 100% · Qi v3.3",
+            "text": "금융위원회 고령자 친화 모바일 금융앱 가이드라인을 100% 충족하면서 AIA 글로벌 디자인 시스템(Qi v3.3) 거버넌스를 준수하는 독립적 '고령자 간편홈'과 제로-뎁스 5대 핵심 비대면 과업 구조를 확립하는 것을 최우선 과제로 설정했습니다."
         },
         {
             "step": "A",
-            "title": "Action (AIA 실물 설계 및 해결 과정)",
-            "text": "Figma 공식 화면설계서(PLSCMV002) 기반 시니어 전용 18~28pt 폰트 스케일과 56dp 풀와이드 고정 CTA를 설계했습니다. 화면당 1개 과업만 제시하고, 기등록 주거래 계좌 자동 연동과 비밀번호 분실 시 가상계좌 대체 발급 경로를 구축하여 인지적 마찰을 원천 제거했습니다.",
-            "img": "aia_phase2/core_screens/inner_pay1.png",
-            "img_label": "AIA 실물: 보험료 즉시납입 UI"
+            "theme": "blue",
+            "title": "Action · 1-Screen 1-Action 전환 및 원터치 금융 입력 혁신",
+            "kpi": "폰트 2x · 56dp 고정 CTA",
+            "text": "아이콘 헤더를 [이전/취소] 텍스트로 교체하고 총 납입·상환 금액을 최상단에 선제시했습니다. 과밀한 계약 카드는 [더보기] 아코디언과 이자높은순 자동처리·원터치 금액 칩(10만/1백만/전액)으로 단순화하고, 기등록 계좌 연동 및 가상계좌 대체 경로를 구축했습니다."
         },
         {
             "step": "R",
-            "title": "Result (성과 지표 및 유니버설 가치)",
-            "text": "고령층 대상 사용성 테스트에서 과업 완수율 90%(+48%p 개선), 소요시간 50% 단축을 달성했습니다. 배리어프리 디자인이 특정 연령대 전유물이 아닌, 모든 사용자의 인지 피로도를 줄이고 브랜드 신뢰도를 극대화하는 금융 플랫폼의 핵심 경쟁력임을 실증했습니다.",
-            "img": "aia_phase2/core_screens/inner_loan1.png",
-            "img_label": "AIA 실물: 계약대출 상환 UI"
+            "theme": "red",
+            "title": "Result · 과업 완수율 90%(+48%p) 달성 및 유니버설 가치 실증",
+            "kpi": "완수율 90% · 시간 -50%",
+            "text": "고령층 사용성 테스트에서 보험료 납부·대출 상환 완수율 90%(+48%p), 소요시간 50% 단축(6분 30초 → 3분 10초)을 달성했습니다. 배리어프리 설계가 특정 연령대를 넘어 전 연령대 인지 피로도를 40% 이상 줄이는 핵심 플랫폼 경쟁력임을 실증했습니다."
         }
     ]
-    
-    sy = card_y + 105
+
+    sy = card_y + 108
     for s in star_items:
-        draw.rounded_rectangle([rx + 25, sy, rx + rw - 25, sy + 140], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        
-        # Left Badge for Step
-        draw.rounded_rectangle([rx + 40, sy + 15, rx + 75, sy + 50], radius=8, fill=AIA_RED if s["step"] in ['S', 'R'] else (59, 130, 246))
-        draw.text((rx + 57, sy + 32), s["step"], font=get_font(18, 'bold'), fill=(255, 255, 255), anchor='mm')
-        
-        # Title
-        draw.text((rx + 88, sy + 22), s["title"], font=get_font(14.5, 'bold'), fill=TEXT_LIGHT_MAIN)
-        
-        # Text Content (W = rw - 250 to leave room for the right phone mockup)
-        lines = wrap_text(s["text"], get_font(11.5, 'regular'), rw - 280, draw)
-        ly = sy + 52
+        card_h_item = 138
+        accent = AIA_RED if s["theme"] == "red" else (37, 99, 235)
+        draw.rounded_rectangle([rx + 28, sy, rx + rw - 28, sy + card_h_item], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        # Left colored accent bar
+        draw.rounded_rectangle([rx + 28, sy + 14, rx + 33, sy + card_h_item - 14], radius=3, fill=accent)
+
+        # Step Badge
+        draw.rounded_rectangle([rx + 48, sy + 18, rx + 84, sy + 54], radius=9, fill=accent)
+        draw.text((rx + 66, sy + 36), s["step"], font=get_font(18, 'bold'), fill=(255, 255, 255), anchor='mm')
+
+        # Headline Title
+        draw.text((rx + 98, sy + 24), s["title"], font=get_font(15.5, 'bold'), fill=TEXT_LIGHT_MAIN)
+
+        # Right-aligned KPI Pill Badge
+        kpi_font = get_font(11, 'bold')
+        kpi_w = int(draw.textlength(s["kpi"], font=kpi_font)) + 26
+        draw_pill_badge(draw, left_x=rx + rw - 44 - kpi_w, cy=sy + 35, text=s["kpi"], font=kpi_font, theme=s["theme"], pad_x=13, height=24)
+
+        # Full-width readable narrative text
+        lines = wrap_text(s["text"], get_font(13, 'regular'), rw - 155, draw)
+        ly = sy + 64
         for line in lines:
-            draw.text((rx + 88, ly), line, font=get_font(11.5, 'regular'), fill=TEXT_LIGHT_SUB)
-            ly += 17
-            
-        # Right: AIA Real Production Screen Mockup Card (W=130, H=120)
-        mx = rx + rw - 165
-        my = sy + 10
-        mw = 135
-        mh = 120
-        draw.rounded_rectangle([mx, my, mx + mw, my + mh], radius=8, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        
-        # Paste thumbnail
-        if os.path.exists(s["img"]):
-            try:
-                sim = Image.open(s["img"]).convert('RGBA')
-                s_ratio = sim.width / sim.height
-                th_h = mh - 30
-                th_w = int(th_h * s_ratio)
-                if th_w > mw - 12:
-                    th_w = mw - 12
-                    th_h = int(th_w / s_ratio)
-                sim_res = sim.resize((th_w, th_h), Image.Resampling.LANCZOS)
-                px = mx + (mw - th_w) // 2
-                py = my + 6
-                # mini shadow/frame
-                draw.rounded_rectangle([px - 2, py - 2, px + th_w + 2, py + th_h + 2], radius=4, fill=(15, 23, 42))
-                img.paste(sim_res, (px, py), sim_res)
-            except Exception as e:
-                print(f"Error loading {s['img']}: {e}")
-                
-        # Label below mockup
-        draw.text((mx + mw//2, my + mh - 12), s["img_label"], font=get_font(9.5, 'bold'), fill=AIA_RED if s["step"] in ['A', 'R'] else (100, 116, 139), anchor='mm')
-        
+            draw.text((rx + 98, ly), line, font=get_font(13, 'regular'), fill=TEXT_LIGHT_SUB)
+            ly += 21
+
         sy += 150
-        
-    draw_slide_footer(draw, 11, 12, dark_mode=False)
+
     draw_slide_footer(draw, 11, 12, dark_mode=False)
     out_path = os.path.join(OUT_DIR, "slide_11.png")
     img.save(out_path, quality=95)
