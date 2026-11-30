@@ -12,155 +12,109 @@ from deck_common import (
 )
 
 # -------------------------------------------------------------
-# SLIDE 09: UI SCREENS PART 2 (Official Figma - Auto Revival 4-Step Flow)
+# SLIDE 09: UI COMPARISON 02 (Premium Payment & Loan Repayment Before -> After)
 # -------------------------------------------------------------
 def make_slide_09():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
-        draw, 9, 
-        "UI SCREENS · AUTO REVIVAL FLOW", 
-        "UI Screens | ", 
-        "고령자모드 자동부활 신청 4단계 핵심 UI (Figma 원본)", 
-        "부활 대상 계약 선택, 4대 결제 수단 1-Tap 선택, 가상계좌 즉시 발급 및 부활 완료까지 공식 화면설계 반영", 
-        right_badge=("OFFICIAL FIGMA UI", "red")
+        draw, 9,
+        "UI COMPARISON 02 · PAYMENT & LOAN REPAYMENT",
+        "UI Comparison 02 | ",
+        "보험료 납입 & 대출 상환: 일반모드(As-Is) → 고령자모드(To-Be) 비교",
+        "실제 Figma 원본 기반 2대 핵심 금융 업무의 아이콘→텍스트 헤더, 정보 밀도 축소, 원터치 금액 칩 전환 비교",
+        right_badge=("FIGMA BEFORE & AFTER", "red")
     )
-    
-    screens = [
-        ("01. 부활 계약 선택", "figma_revival_01_list_800.png", "자동부활 대상 계약 카드와 당월보험료 포함/제외 옵션을 큰글씨로 직관적으로 선택"),
-        ("02. 결제 방법 선택", "figma_revival_02_paymethod.png", "실시간 계좌이체·신용카드·휴대폰·가상계좌 4대 수단을 대형 터치 버튼으로 1-Tap 선택"),
-        ("03. 가상계좌 즉시 발급", "figma_revival_03_virtual.png", "전용 가상계좌 자동 생성 및 계좌번호 원터치 복사·이용시간 유의사항 명확 안내"),
-        ("04. 부활 결제 완료", "figma_revival_04_result.png", "출금 계좌·총 부활보험료·증권번호 요약 및 대형 체크마크로 안심 완료 피드백")
+
+    panels = [
+        {
+            "x": 100,
+            "tag": "CASE 01 · 보험료 납입",
+            "theme": "red",
+            "title": "과밀 입력 카드 → 총액 선제시 & 더보기 아코디언",
+            "before_img": "general_pay_800.png",
+            "after_img": "figma_pay_01_list_800.png",
+            "diffs": [
+                "• [X] 아이콘 → [이전 / 취소] 텍스트 헤더로 오조작 방지 및 총액(160,000원) 블루 볼드 선제시",
+                "• 5항목·1회/2회 토글·추가납입 입력폼 과밀 노출 → 핵심 3항목 + [더보기] 아코디언으로 단순화"
+            ]
+        },
+        {
+            "x": 975,
+            "tag": "CASE 02 · 보험계약대출 상환",
+            "theme": "blue",
+            "title": "복잡한 건별 3분할 → 이자높은순 자동처리 & 원터치 칩",
+            "before_img": "general_loan_800.png",
+            "after_img": "figma_loan_02_amount.png",
+            "diffs": [
+                "• 수동 정렬(이자높은순)·3분할 버튼·실효 툴팁 제거 → '대출이자가 높은 상품순' 자동 최적화 처리",
+                "• 상환가능 총액(300만원) 선제시 + [10만/1백만/1천만/전액/이자납입] 원터치 칩으로 오입력 차단"
+            ]
+        }
     ]
-    
-    sw = 395
-    sh = 730
-    start_x = 100
-    start_y = 220
-    
-    for i, (stitle, s_file, s_desc) in enumerate(screens):
-        sx = start_x + i * (sw + 23)
-        draw.rounded_rectangle([sx, start_y, sx + sw, start_y + sh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        
-        # Tag & Title (Clean top positioning with generous breathing margin)
-        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=f"STEP 0{i+1}", font=get_font(10.5, 'bold'), theme='red' if i in (0, 3) else 'blue', pad_x=12, height=22)
-        draw.text((sx + 20, start_y + 58), stitle, font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
-        
-        screen_path = os.path.join(CORE_DIR, s_file)
-        draw_phone_mockup(img, screen_path, cx=sx + sw // 2, cy=start_y + 348, phone_w=225, phone_h=485, bezel=6, radius=26)
-        
-        if i < 3:
-            arrow_x = sx + sw + 4
-            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=AIA_RED, width=2, arrow_size=6)
-        
-        draw.rounded_rectangle([sx + 20, start_y + sh - 88, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        lines = wrap_text(s_desc, get_font(11.5, 'regular'), sw - 56, draw)
-        dy = start_y + sh - 74
-        for line in lines:
-            draw.text((sx + 28, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
-            dy += 19
-            
+
+    pw = 845
+    ph = 730
+    py = 220
+
+    for p in panels:
+        px = p["x"]
+        accent = AIA_RED if p["theme"] == "red" else (37, 99, 235)
+        draw.rounded_rectangle([px, py, px + pw, py + ph], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+
+        # Panel Header
+        draw_pill_badge(draw, left_x=px + 24, cy=py + 30, text=p["tag"], font=get_font(11, 'bold'), theme=p["theme"], pad_x=14, height=24)
+        draw.text((px + 24, py + 56), p["title"], font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
+
+        # Mini Before / After Labels above Phones
+        left_cx = px + 210
+        right_cx = px + 635
+        draw_pill_badge(draw, left_x=left_cx - 86, cy=py + 104, text="BEFORE · 일반모드", font=get_font(10.5, 'bold'), theme='gray', pad_x=14, height=22)
+        draw_pill_badge(draw, left_x=right_cx - 90, cy=py + 104, text="AFTER · 고령자모드", font=get_font(10.5, 'bold'), theme=p["theme"], pad_x=14, height=22)
+
+        # Phone Mockups
+        draw_phone_mockup(img, os.path.join(CORE_DIR, p["before_img"]), cx=left_cx, cy=py + 365, phone_w=226, phone_h=475, bezel=6, radius=26)
+        draw_phone_mockup(img, os.path.join(CORE_DIR, p["after_img"]), cx=right_cx, cy=py + 365, phone_w=226, phone_h=475, bezel=6, radius=26)
+
+        # Center Transition Arrow
+        draw_arrow(draw, (left_cx + 135, py + 365), (right_cx - 135, py + 365), col=accent, width=3, arrow_size=8)
+        draw.text(((left_cx + right_cx) // 2, py + 340), "고령자 전환", font=get_font(11.5, 'bold'), fill=accent, anchor='mm')
+
+        # Bottom Diff Summary Card
+        box_fill = (255, 241, 244) if p["theme"] == "red" else (239, 246, 255)
+        box_border = AIA_RED_BORDER if p["theme"] == "red" else (191, 219, 254)
+        draw.rounded_rectangle([px + 22, py + ph - 98, px + pw - 22, py + ph - 18], radius=12, fill=box_fill, outline=box_border, width=1)
+
+        dy = py + ph - 82
+        for line in p["diffs"]:
+            draw.text((px + 36, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
+            dy += 28
+
     draw_slide_footer(draw, 9, 12, dark_mode=False)
     out_path = os.path.join(OUT_DIR, "slide_09.png")
     img.save(out_path, quality=95)
     print(f"Generated: {out_path}")
 
 # -------------------------------------------------------------
-# SLIDE 10: CORE JOURNEY - SENIOR MODE PREMIUM PAYMENT (Official Figma)
+# SLIDE 10: CORE JOURNEY - 4 CORE FINANCIAL SERVICES COMPLETION UI (Official Figma)
 # -------------------------------------------------------------
 def make_slide_10():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
-        draw, 10, 
-        "CORE JOURNEY · PREMIUM PAYMENT", 
-        "Core Journey | ", 
-        "고령자모드 보험료 납입 4단계 핵심 UI (Figma 원본)", 
-        "납입 가능 계약 조회, 4대 결제 수단 선택, 기존 등록 계좌 원터치 연동 및 납입 완료까지 공식 화면설계 반영", 
-        right_badge=("OFFICIAL FIGMA UI", "red")
-    )
-    
-    # 4 Sequential UI Screens for Premium Payment (From authentic Figma file)
-    pay_steps = [
-        {
-            "tag": "STEP 01",
-            "title": "01. 납입 계약 선택",
-            "screen": "figma_pay_01_list_800.png",
-            "desc": "바로 납입 가능한 총 보험료와 보유 계약 리스트를 큰글씨로 한눈에 확인·다중 선택"
-        },
-        {
-            "tag": "STEP 02",
-            "title": "02. 납입 방법 선택",
-            "screen": "figma_pay_02_method.png",
-            "desc": "실시간 계좌이체·신용카드·휴대폰·가상계좌 4대 납입 수단을 1-Tap 대형 버튼으로 선택"
-        },
-        {
-            "tag": "STEP 03",
-            "title": "03. 등록 계좌 즉시 선택",
-            "screen": "figma_pay_03_account.png",
-            "desc": "신한은행·농협 등 기존 등록 계좌 자동 불러오기로 계좌번호 수기 입력 부담 원천 제거"
-        },
-        {
-            "tag": "STEP 04",
-            "title": "04. 보험료 납입 완료",
-            "screen": "figma_pay_05_done.png",
-            "desc": "출금 계좌·총 납입보험료·증권번호 요약 및 대형 체크마크로 명확한 안심 완료 피드백"
-        }
-    ]
-    
-    sw = 395
-    sh = 730
-    start_x = 100
-    start_y = 220
-    
-    for i, step in enumerate(pay_steps):
-        sx = start_x + i * (sw + 23)
-        draw.rounded_rectangle([sx, start_y, sx + sw, start_y + sh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        
-        # Tag & Title (Clean top positioning with generous breathing margin)
-        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=step["tag"], font=get_font(10.5, 'bold'), theme='red' if i in [0, 3] else 'blue', pad_x=12, height=22)
-        draw.text((sx + 20, start_y + 58), step["title"], font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
-        
-        screen_path = os.path.join(CORE_DIR, step["screen"])
-        draw_phone_mockup(img, screen_path, cx=sx + sw // 2, cy=start_y + 348, phone_w=225, phone_h=485, bezel=6, radius=26)
-        
-        if i < 3:
-            arrow_x = sx + sw + 4
-            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=AIA_RED, width=2, arrow_size=6)
-        
-        # Bottom Description Card
-        draw.rounded_rectangle([sx + 20, start_y + sh - 88, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        lines = wrap_text(step["desc"], get_font(11.5, 'regular'), sw - 56, draw)
-        dy = start_y + sh - 74
-        for line in lines:
-            draw.text((sx + 28, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
-            dy += 19
-            
-    draw_slide_footer(draw, 10, 12, dark_mode=False)
-    out_path = os.path.join(OUT_DIR, "slide_10.png")
-    img.save(out_path, quality=95)
-    print(f"Generated: {out_path}")
-
-# -------------------------------------------------------------
-# SLIDE 11: CORE JOURNEY - LOAN REPAYMENT & AUTO TRANSFER (Official Figma)
-# -------------------------------------------------------------
-def make_slide_11_loan_transfer():
-    img = Image.new('RGB', (W, H), BG_LIGHT)
-    draw = ImageDraw.Draw(img)
-    draw_slide_header(
-        draw, 11,
-        "CORE JOURNEY · LOAN & AUTO TRANSFER",
+        draw, 10,
+        "CORE JOURNEY · 4 KEY FINANCIAL FLOWS",
         "Core Journey | ",
-        "고령자모드 대출 상환 & 자동송금 핵심 UI (Figma 원본)",
-        "보험계약대출 간편 금액 설정·바텀시트 최종 확인(PLSDPV233/203)과 자동송금계좌 원터치 신청·완료 화면",
-        right_badge=("OFFICIAL FIGMA UI", "red")
+        "고령자모드 4대 핵심 비대면 업무 완료 UI (Figma 원본)",
+        "자동부활·보험료 납입·대출 상환·자동송금 4대 핵심 금융 여정을 일관된 1-Screen 1-Action 시스템으로 완결",
+        right_badge=("4 CORE JOURNEYS", "red")
     )
 
     steps = [
-        ("LOAN 01", "01. 대출 상환 금액 입력", "figma_loan_02_amount.png", "상환가능 총액(300만원)과 10만·1백만·전액·이자납입 원터치 칩으로 오입력 없이 즉시 입력", "red"),
-        ("LOAN 02", "02. 상환 정보 바텀시트 확인", "figma_loan_03_modal.png", "최종 상환 대상 상품 및 총 상환금액(이자납입 포함)을 직관적인 바텀시트로 1-Tap 확인", "red"),
-        ("TRANSFER 01", "03. 자동송금 대상 계약 선택", "figma_transfer_01_clean.png", "주기적 보험금 자동송금 제도 툴팁 안내와 계약별 등록상태·보험료를 한눈에 확인·선택", "blue"),
-        ("TRANSFER 02", "04. 자동송금 신청 완료", "figma_transfer_02_clean.png", "지정 수령 계좌(신한은행) 및 완료 건수(2건)·계약 요약을 대형 체크마크와 함께 피드백", "blue"),
+        ("REVIVAL · 자동부활", "01. 자동부활 결제·완료", "figma_revival_04_result.png", "출금 계좌·총 부활보험료·증권번호 요약 및 대형 체크마크로 명확한 부활 완료 안심 피드백", "red"),
+        ("PAYMENT · 보험료 납입", "02. 기등록 계좌 즉시 연동", "figma_pay_03_account.png", "신한은행·농협 등 기존 등록 계좌 자동 불러오기로 계좌번호 수기 입력 부담 원천 제거", "red"),
+        ("LOAN · 대출 상환", "03. 상환 정보 바텀시트 확인", "figma_loan_03_modal.png", "최종 상환 대상 상품 및 총 상환금액(이자납입 포함)을 직관적인 바텀시트로 1-Tap 최종 확인", "blue"),
+        ("TRANSFER · 자동송금", "04. 자동송금 신청 완료", "figma_transfer_02_clean.png", "지정 수령 계좌(신한은행) 및 완료 건수(2건)·계약 요약을 대형 체크마크와 함께 명확히 피드백", "blue"),
     ]
 
     sw = 395
@@ -178,10 +132,6 @@ def make_slide_11_loan_transfer():
         screen_path = os.path.join(CORE_DIR, s_file)
         draw_phone_mockup(img, screen_path, cx=sx + sw // 2, cy=start_y + 348, phone_w=225, phone_h=485, bezel=6, radius=26)
 
-        if i in (0, 2):
-            arrow_x = sx + sw + 4
-            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=AIA_RED if i == 0 else (59, 130, 246), width=2, arrow_size=6)
-
         draw.rounded_rectangle([sx + 20, start_y + sh - 88, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
         lines = wrap_text(s_desc, get_font(11.5, 'regular'), sw - 56, draw)
         dy = start_y + sh - 74
@@ -189,19 +139,19 @@ def make_slide_11_loan_transfer():
             draw.text((sx + 28, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
             dy += 19
 
-    draw_slide_footer(draw, 11, 13, dark_mode=False)
-    out_path = os.path.join(OUT_DIR, "slide_11.png")
+    draw_slide_footer(draw, 10, 12, dark_mode=False)
+    out_path = os.path.join(OUT_DIR, "slide_10.png")
     img.save(out_path, quality=95)
     print(f"Generated: {out_path}")
 
 # -------------------------------------------------------------
-# SLIDE 12: PROJECT REFLECTION & OUTCOMES (KPIs, STAR & AIA Production Assets)
+# SLIDE 11: PROJECT REFLECTION & OUTCOMES (KPIs, STAR & AIA Production Assets)
 # -------------------------------------------------------------
 def make_slide_11():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
-        draw, 12, 
+        draw, 11, 
         "PROJECT REFLECTION & OUTCOMES", 
         "Project Reflection & Outcomes | ", 
         "AIA+ 실물 작업물 검증 성과 지표 & 200자 STAR 회고", 
@@ -347,18 +297,18 @@ def make_slide_11():
         sy += 150
         
     draw_slide_footer(draw, 11, 12, dark_mode=False)
-    draw_slide_footer(draw, 12, 13, dark_mode=False)
-    out_path = os.path.join(OUT_DIR, "slide_12.png")
+    draw_slide_footer(draw, 11, 12, dark_mode=False)
+    out_path = os.path.join(OUT_DIR, "slide_11.png")
     img.save(out_path, quality=95)
     print(f"Generated: {out_path}")
 
-# SLIDE 13: OUTRO & SYSTEM ECOSYSTEM (Interactive Prototype Showcase)
+# SLIDE 12: OUTRO & SYSTEM ECOSYSTEM (Interactive Prototype Showcase)
 # -------------------------------------------------------------
 def make_slide_12():
     img = Image.new('RGB', (W, H), BG_DARK)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
-        draw, 13, 
+        draw, 12, 
         "ECOSYSTEM & INTERACTIVE PROTOTYPE", 
         "Ecosystem & Prototype | ", 
         "AIA+ 고령자 친화 인터랙티브 프로토타입 & 에코시스템", 
@@ -507,14 +457,13 @@ def make_slide_12():
     draw.text((rx + rw//2, card_y + 645), "지금 웹 브라우저에서 60fps 인터랙티브 프로토타입 실행하기", font=get_font(15, 'bold'), fill=(255, 255, 255), anchor='mm')
     draw.text((rx + rw//2, card_y + 675), "AIA_Phase2/prototype.html  ·  간편홈 메인 핫스팟 클릭 시 4개 과업 즉시 전환 지원", font=get_font(11.5, 'medium'), fill=(254, 205, 211), anchor='mm')
 
-    draw_slide_footer(draw, 13, 13, dark_mode=True)
-    out_path = os.path.join(OUT_DIR, "slide_13.png")
+    draw_slide_footer(draw, 12, 12, dark_mode=True)
+    out_path = os.path.join(OUT_DIR, "slide_12.png")
     img.save(out_path, quality=95)
     print(f"Generated: {out_path}")
 
 if __name__ == '__main__':
     make_slide_09()
     make_slide_10()
-    make_slide_11_loan_transfer()
     make_slide_11()
     make_slide_12()

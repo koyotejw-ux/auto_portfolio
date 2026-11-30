@@ -522,69 +522,93 @@ def make_slide_08():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
-        draw, 8, 
-        "UI SCREENS · SENIOR MODE MAIN DASHBOARD", 
-        "UI Screens | ", 
-        "고령자모드 간편홈 메인 화면설계 상세 분석 (PLSCMV002)", 
-        "일반/간편 토글, 최대 3건 개인화 알림, 내보험 계약 스와이프, 5대 퀵액션 그리드 및 보험금 청구 접수현황", 
-        right_badge=("OFFICIAL MAIN DESIGN", "red")
+        draw, 8,
+        "UI COMPARISON 01 · HOME DASHBOARD",
+        "UI Comparison 01 | ",
+        "메인화면: 일반모드(As-Is) → 고령자모드(To-Be) 1:1 비교",
+        "배너·설문 중심의 복잡한 일반홈을 [일반홈/간편홈] 원터치 토글, 계약 스와이프, 5대 퀵액션 중심으로 전면 재설계",
+        right_badge=("BEFORE & AFTER", "red")
     )
-    
-    # 4 Sequential UI Columns matching exact uploaded screen layout
-    screens = [
-        (
-            "01. 간편홈 게이트 (상단)", 
-            "figma_main_sec1.png", 
-            "• [일반홈/간편홈] 원터치 토글 헤더\n• 당월 미납 보험료 알림 (미납건 즉시 납부)\n• 다이렉트 치아보험 롤링 배너 (1/3)"
-        ),
-        (
-            "02. 계약 스와이프 (중단)", 
-            "figma_main_sec2.png", 
-            "• 계약자/피보험자/수익자 뱃지 분기\n• 무배당 VITALITY 암보험 월 12,870원\n• 좌우 스와이프 다건 조회 (최대 99개)"
-        ),
-        (
-            "03. 5대 코어 퀵액션 그리드", 
-            "figma_main_sec3.png", 
-            "• [보험금 청구] 1위 업무 대형 레드 강조\n• 보험료 납입, 자동이체 납입관리\n• 계약조회, 고객 정보변경 1-Tap 분기"
-        ),
-        (
-            "04. 실시간 청구/대출 현황", 
-            "figma_main_sec4.png", 
-            "• '보험금 청구 총 2건' 실시간 접수중 뱃지\n• 내 보험 대출 신청 가능 금액 확인\n• 하단 큰글씨 GNB (홈/청구/마이/전체)"
-        )
+
+    card_y = 220
+    card_h = 730
+
+    # 1. LEFT CARD: BEFORE · 일반모드 (x=100, w=500)
+    lx, lw = 100, 500
+    draw.rounded_rectangle([lx, card_y, lx + lw, card_y + card_h], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw_pill_badge(draw, left_x=lx + 24, cy=card_y + 32, text="BEFORE · 일반모드 (As-Is)", font=get_font(11, 'bold'), theme='gray', pad_x=14, height=24)
+    draw.text((lx + 24, card_y + 58), "정보 분산 & 다중 메뉴 구조", font=get_font(17, 'bold'), fill=TEXT_LIGHT_MAIN)
+
+    gen_main_path = os.path.join(CORE_DIR, "screen_general_main_clean.png")
+    draw_phone_mockup(img, gen_main_path, cx=lx + lw // 2, cy=card_y + 345, phone_w=230, phone_h=475, bezel=6, radius=26)
+
+    # Bottom Pain-point Box
+    draw.rounded_rectangle([lx + 20, card_y + card_h - 118, lx + lw - 20, card_y + card_h - 18], radius=12, fill=(255, 241, 244), outline=AIA_RED_BORDER, width=1)
+    pain_points = [
+        "• 마케팅 배너·설문조사·FAQ 등 비핵심 정보 분산",
+        "• 작은 폰트(12~14pt)와 좁은 터치 영역으로 오조작 유발",
+        "• 핵심 업무(청구·납입) 진입까지 3~4 Depth 메뉴 탐색"
     ]
-    
-    sw = 395
-    sh = 730
-    start_x = 100
-    start_y = 220
-    
-    for i, (stitle, s_file, s_desc) in enumerate(screens):
-        sx = start_x + i * (sw + 23)
-        draw.rounded_rectangle([sx, start_y, sx + sw, start_y + sh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        
-        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=f"SECTION 0{i+1}", font=get_font(10.5, 'bold'), theme='red' if i in [0, 1] else 'blue', pad_x=12, height=22)
-        draw.text((sx + 20, start_y + 58), stitle, font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
-        
-        screen_path = os.path.join(CORE_DIR, s_file)
-        if not os.path.exists(screen_path):
-            screen_path = os.path.join(CORE_DIR, "screen_senior_main_official.png")
-            
-        draw_phone_mockup(img, screen_path, cx=sx + sw // 2, cy=start_y + 338, phone_w=225, phone_h=465, bezel=6, radius=26)
-        
-        if i < 3:
-            arrow_x = sx + sw + 4
-            draw_arrow(draw, (arrow_x, start_y + 338), (arrow_x + 15, start_y + 338), col=AIA_RED, width=2, arrow_size=6)
-        
-        # Bottom Description Specs Card (Height=95)
-        draw.rounded_rectangle([sx + 15, start_y + sh - 105, sx + sw - 15, start_y + sh - 15], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        
-        desc_lines = s_desc.split('\n')
-        dy = start_y + sh - 93
-        for line in desc_lines:
-            draw.text((sx + 24, dy), line, font=get_font(11, 'medium'), fill=TEXT_LIGHT_MAIN)
-            dy += 24
-            
+    py = card_y + card_h - 104
+    for pt in pain_points:
+        draw.text((lx + 34, py), pt, font=get_font(11.5, 'medium'), fill=(159, 18, 57))
+        py += 27
+
+    # 2. CENTER BRIDGE: 4대 전환 규칙 (x=618, w=304)
+    cx_box, cw_box = 618, 304
+    # Arrow from Left to Center, Center to Right
+    draw_arrow(draw, (lx + lw + 4, card_y + 345), (cx_box - 4, card_y + 345), col=AIA_RED, width=3, arrow_size=8)
+    draw_arrow(draw, (cx_box + cw_box + 4, card_y + 345), (940 - 4, card_y + 345), col=AIA_RED, width=3, arrow_size=8)
+
+    draw.rounded_rectangle([cx_box, card_y + 115, cx_box + cw_box, card_y + 615], radius=16, fill=CARD_LIGHT, outline=AIA_RED_BORDER, width=2)
+    draw_pill_badge(draw, left_x=cx_box + 20, cy=card_y + 148, text="UX TRANSFORMATION", font=get_font(10.5, 'bold'), theme='red', pad_x=12, height=22)
+    draw.text((cx_box + 20, card_y + 174), "고령자모드 4대 전환 규칙", font=get_font(16, 'bold'), fill=TEXT_LIGHT_MAIN)
+
+    rules = [
+        ("01", "폰트 1.3~2배 확대", "18~28pt 고대비 타이포그래피"),
+        ("02", "정보 밀도 -55% 축소", "마케팅·부가 배너 과감히 제거"),
+        ("03", "1-Tap 5대 퀵액션", "보험금 청구 등 핵심업무 전면화"),
+        ("04", "원터치 모드 전환", "상단 [일반홈/간편홈] 즉시 토글")
+    ]
+    ry = card_y + 220
+    for rnum, rtitle, rsub in rules:
+        draw.rounded_rectangle([cx_box + 18, ry, cx_box + cw_box - 18, ry + 84], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw_pill_badge(draw, left_x=cx_box + 28, cy=ry + 24, text=rnum, font=get_num_font(10.5, 'bold'), theme='red', pad_x=8, height=20)
+        draw.text((cx_box + 72, ry + 15), rtitle, font=get_font(13.5, 'bold'), fill=TEXT_LIGHT_MAIN)
+        draw.text((cx_box + 28, ry + 48), rsub, font=get_font(11, 'regular'), fill=TEXT_LIGHT_SUB)
+        ry += 96
+
+    # 3. RIGHT CARD: AFTER · 고령자모드 간편홈 (x=940, w=880)
+    rx, rw = 940, 880
+    draw.rounded_rectangle([rx, card_y, rx + rw, card_y + card_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT_ACCENT, width=2)
+    draw_pill_badge(draw, left_x=rx + 28, cy=card_y + 32, text="AFTER · 고령자모드 간편홈 (PLSCMV002)", font=get_font(11, 'bold'), theme='red', pad_x=14, height=24)
+    draw.text((rx + 28, card_y + 58), "원터치 게이트 · 계약 스와이프 · 5대 코어 퀵액션", font=get_font(17, 'bold'), fill=TEXT_LIGHT_MAIN)
+
+    sen_top = os.path.join(CORE_DIR, "figma_main_sec1.png")
+    sen_mid = os.path.join(CORE_DIR, "figma_main_sec3.png")
+    draw_phone_mockup(img, sen_top, cx=rx + 235, cy=card_y + 345, phone_w=230, phone_h=475, bezel=6, radius=26)
+    draw_arrow(draw, (rx + 382, card_y + 345), (rx + 498, card_y + 345), col=(148, 163, 184), width=2, arrow_size=7)
+    draw.text((rx + 440, card_y + 325), "스크롤", font=get_font(11, 'bold'), fill=TEXT_LIGHT_SUB, anchor='mm')
+    draw_phone_mockup(img, sen_mid, cx=rx + 645, cy=card_y + 345, phone_w=230, phone_h=475, bezel=6, radius=26)
+
+    # Bottom Solution Box (2 columns)
+    draw.rounded_rectangle([rx + 24, card_y + card_h - 118, rx + rw - 24, card_y + card_h - 18], radius=12, fill=(240, 253, 244), outline=(187, 247, 208), width=1)
+    sol_left = [
+        "• 상단 [일반홈/간편홈] 토글 & 당월 미납 즉시 알림",
+        "• 계약자/피보험자/수익자 뱃지 & 좌우 스와이프 조회",
+        "• 월 납입 보험료(12,870원) 대형 볼드 가독성 확보"
+    ]
+    sol_right = [
+        "• [보험금 청구] 1위 업무 대형 AIA 레드 버튼 강조",
+        "• 보험료 납입·자동이체·계약조회·정보변경 1-Tap 진입",
+        "• 실시간 청구 접수현황(2건) & 큰글씨 하단 GNB"
+    ]
+    sy_l = card_y + card_h - 104
+    for sl, sr in zip(sol_left, sol_right):
+        draw.text((rx + 40, sy_l), sl, font=get_font(11.5, 'medium'), fill=(20, 83, 45))
+        draw.text((rx + 455, sy_l), sr, font=get_font(11.5, 'medium'), fill=(20, 83, 45))
+        sy_l += 27
+
     draw_slide_footer(draw, 8, 12, dark_mode=False)
     out_path = os.path.join(OUT_DIR, "slide_08.png")
     img.save(out_path, quality=95)

@@ -183,8 +183,8 @@ def draw_slide_header(draw, slide_num, category_kr, title_bold, title_accent, su
     sub_col = TEXT_DARK_SUB if dark_mode else TEXT_LIGHT_SUB
     draw.text((100, 166), subtitle_kr, font=get_font(14.5, 'regular'), fill=sub_col)
 
-def draw_slide_footer(draw, slide_num, total_slides=13, dark_mode=False):
-    total_slides = 13
+def draw_slide_footer(draw, slide_num, total_slides=12, dark_mode=False):
+    total_slides = 12
     line_col = (40, 50, 68) if dark_mode else (226, 232, 240)
     draw.line([(100, 995), (1820, 995)], fill=line_col, width=1)
     
