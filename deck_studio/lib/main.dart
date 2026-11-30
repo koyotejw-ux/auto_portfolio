@@ -90,6 +90,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
 
   // Figma Toolbar Mode & Undo/Redo Stacks
   FigmaToolMode _currentToolMode = FigmaToolMode.select;
+  int _viewportResetToken = 0;
   final List<String> _undoStack = [];
   final List<String> _redoStack = [];
   double _zoomScale = 0.55;
@@ -1609,6 +1610,19 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
         focusNode: _keyboardFocusNode,
         autofocus: true,
         onKeyEvent: (event) {
+          // Space key hold/release activates temporary Figma Hand pan mode
+          if (event.logicalKey == LogicalKeyboardKey.space &&
+              (event is KeyDownEvent || event is KeyUpEvent)) {
+            final currentFocus = FocusManager.instance.primaryFocus;
+            final isText = currentFocus != null &&
+                currentFocus.context != null &&
+                (currentFocus.context!.widget is EditableText ||
+                    currentFocus.debugLabel?.contains('EditableText') == true);
+            if (!isText) {
+              setState(() {});
+              return;
+            }
+          }
           if (event is KeyDownEvent) {
             // When an inline text field is actively editing or typing in inspector, let the text field handle the key
             final currentFocus = FocusManager.instance.primaryFocus;
@@ -1627,7 +1641,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               return;
             }
 
-            // 0. Figma Quick Command Palette (Ctrl + K) & Rulers Toggle (Shift + R)
+            // 0. Figma Quick Command Palette (Ctrl + K), Rulers (Shift + R) & Alt Alignment (Alt+A/H/D/W/V/S)
             if (isCtrl && !isShift && !isAlt && event.logicalKey == LogicalKeyboardKey.keyK) {
               _openCommandPalette();
               return;
@@ -1635,6 +1649,27 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
             if (!isTextInput && !isCtrl && isShift && !isAlt && event.logicalKey == LogicalKeyboardKey.keyR) {
               setState(() => _showRulers = !_showRulers);
               return;
+            }
+            if (!isTextInput && !isCtrl && !isShift && isAlt) {
+              if (event.logicalKey == LogicalKeyboardKey.keyA) {
+                _selectedElementIds.length >= 2 ? _alignSelectedBatch('left') : _alignSelected('left');
+                return;
+              } else if (event.logicalKey == LogicalKeyboardKey.keyH) {
+                _selectedElementIds.length >= 2 ? _alignSelectedBatch('hcenter') : _alignSelected('center_h');
+                return;
+              } else if (event.logicalKey == LogicalKeyboardKey.keyD) {
+                _selectedElementIds.length >= 2 ? _alignSelectedBatch('right') : _alignSelected('right');
+                return;
+              } else if (event.logicalKey == LogicalKeyboardKey.keyW) {
+                _selectedElementIds.length >= 2 ? _alignSelectedBatch('top') : _alignSelected('top');
+                return;
+              } else if (event.logicalKey == LogicalKeyboardKey.keyV) {
+                _selectedElementIds.length >= 2 ? _alignSelectedBatch('vcenter') : _alignSelected('center_v');
+                return;
+              } else if (event.logicalKey == LogicalKeyboardKey.keyS) {
+                _selectedElementIds.length >= 2 ? _alignSelectedBatch('bottom') : _alignSelected('bottom');
+                return;
+              }
             }
 
             // 1. Copy / Paste / Cut / Copy Properties / Paste Properties / Duplicate
@@ -1926,6 +1961,8 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 showLayoutGrid: _showLayoutGrid,
                 showRulers: _showRulers,
                 zoomScale: _zoomScale,
+                toolMode: _currentToolMode,
+                viewportResetToken: _viewportResetToken,
                 onZoomScaleChanged: (newScale) {
                   setState(() => _zoomScale = newScale);
                 },
@@ -2183,6 +2220,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                                   onGroupAutoLayout: _groupSelectedIntoAutoLayout,
                                   onUngroupAutoLayout: _ungroupSelectedElement,
                                   onAlignElements: _alignSelectedBatch,
+                                  onAlignSingle: _alignSelected,
                                 )
                               : AiAgentPanel(
                                   currentProject: _project,
@@ -2624,6 +2662,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                     break;
                   case 'fit':
                     _zoomScale = 0.55;
+                    _viewportResetToken++;
                     break;
                   case '50':
                     _zoomScale = 0.50;

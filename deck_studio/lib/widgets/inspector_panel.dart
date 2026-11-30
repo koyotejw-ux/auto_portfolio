@@ -23,6 +23,7 @@ class InspectorPanel extends StatefulWidget {
   final ValueChanged<AutoLayoutDirection>? onGroupAutoLayout;
   final VoidCallback? onUngroupAutoLayout;
   final ValueChanged<String>? onAlignElements;
+  final ValueChanged<String>? onAlignSingle;
 
   const InspectorPanel({
     super.key,
@@ -44,6 +45,7 @@ class InspectorPanel extends StatefulWidget {
     this.onGroupAutoLayout,
     this.onUngroupAutoLayout,
     this.onAlignElements,
+    this.onAlignSingle,
   });
 
   @override
@@ -322,6 +324,28 @@ class _InspectorPanelState extends State<InspectorPanel> {
             ),
           ),
 
+          // Authentic Figma 6-icon Canvas Alignment Bar (for single selected element)
+          if (widget.onAlignSingle != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: const BoxDecoration(
+                color: Color(0xFF28282C),
+                border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _buildSingleAlignIcon('left', Icons.align_horizontal_left, '좌측 정렬 (Alt+A)'),
+                  _buildSingleAlignIcon('center_h', Icons.align_horizontal_center, '수평 중앙 정렬 (Alt+H)'),
+                  _buildSingleAlignIcon('right', Icons.align_horizontal_right, '우측 정렬 (Alt+D)'),
+                  Container(width: 1, height: 16, color: const Color(0xFF3E3E3E)),
+                  _buildSingleAlignIcon('top', Icons.align_vertical_top, '상단 정렬 (Alt+W)'),
+                  _buildSingleAlignIcon('center_v', Icons.align_vertical_center, '수직 중앙 정렬 (Alt+V)'),
+                  _buildSingleAlignIcon('bottom', Icons.align_vertical_bottom, '하단 정렬 (Alt+S)'),
+                ],
+              ),
+            ),
+
           // Figma Prototype Interaction Linker (Click -> Navigate to target slide)
           if (widget.allSlides.length >= 2)
             Container(
@@ -494,16 +518,21 @@ class _InspectorPanelState extends State<InspectorPanel> {
             ),
           ] else ...[
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              color: const Color(0xFF181818),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: const BoxDecoration(
+                color: Color(0xFF26262A),
+                border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('컴포넌트 미지정 요소', style: TextStyle(color: Color(0xFF737373), fontSize: 10)),
+                  const Flexible(
+                    child: Text('일반 요소', style: TextStyle(color: Color(0xFFA3A3A3), fontSize: 10.5), overflow: TextOverflow.ellipsis),
+                  ),
                   TextButton.icon(
-                    icon: const Icon(Icons.auto_awesome, size: 12, color: Color(0xFFA78BFA)),
-                    label: const Text('컴포넌트 만들기 (Ctrl+Alt+K)', style: TextStyle(fontSize: 10, color: Color(0xFFA78BFA))),
-                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    icon: const Icon(Icons.diamond_outlined, size: 12, color: Color(0xFFC084FC)),
+                    label: const Text('컴포넌트화', style: TextStyle(fontSize: 10.5, color: Color(0xFFC084FC), fontWeight: FontWeight.w600)),
+                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 6)),
                     onPressed: widget.onToggleMainComponent,
                   ),
                 ],
@@ -513,19 +542,23 @@ class _InspectorPanelState extends State<InspectorPanel> {
 
           // Action Button: 원클릭 코드 내보내기 (Flutter / HTML / Figma)
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            color: const Color(0xFF141414),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: const BoxDecoration(
+              color: Color(0xFF26262A),
+              border: Border(bottom: BorderSide(color: Color(0xFF3C3C3C))),
+            ),
             child: ElevatedButton.icon(
-              icon: const Icon(Icons.copy_all, size: 16),
+              icon: const Icon(Icons.copy_all, size: 15),
               label: const Text(
-                'Flutter / HTML / Figma 소스 복사',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                'Flutter / HTML / Figma 코드 복사',
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0052FF),
+                backgroundColor: const Color(0xFF0C8CE9),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
               ),
               onPressed: _openCodeExport,
             ),
@@ -641,7 +674,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _buildFieldLabel('너비 (W)'),
+                              Flexible(child: _buildFieldLabel('W')),
                               _buildSizingModeDropdown(elem.horizontalSizing, (mode) {
                                 setState(() {
                                   elem.horizontalSizing = mode;
@@ -678,7 +711,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _buildFieldLabel('높이 (H)'),
+                              Flexible(child: _buildFieldLabel('H')),
                               _buildSizingModeDropdown(elem.verticalSizing, (mode) {
                                 setState(() {
                                   elem.verticalSizing = mode;
@@ -728,27 +761,27 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 // 2.2 피그마식 수직 정렬 (Top / Middle / Bottom)
                 Row(
                   children: [
-                    _buildVerticalAlignButton('상단 (Top)', TextVerticalAlign.top, Icons.vertical_align_top, ts.verticalAlign),
+                    _buildVerticalAlignButton('상단', TextVerticalAlign.top, Icons.vertical_align_top, ts.verticalAlign),
                     const SizedBox(width: 6),
-                    _buildVerticalAlignButton('세로 중앙 (Middle)', TextVerticalAlign.middle, Icons.vertical_align_center, ts.verticalAlign),
+                    _buildVerticalAlignButton('중앙', TextVerticalAlign.middle, Icons.vertical_align_center, ts.verticalAlign),
                     const SizedBox(width: 6),
-                    _buildVerticalAlignButton('하단 (Bottom)', TextVerticalAlign.bottom, Icons.vertical_align_bottom, ts.verticalAlign),
+                    _buildVerticalAlignButton('하단', TextVerticalAlign.bottom, Icons.vertical_align_bottom, ts.verticalAlign),
                   ],
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
                 // 2.5 오토레이아웃 상위/내부 정렬 (Parent/Self Alignment)
-                _buildSectionHeader(Icons.align_horizontal_left, '오토레이아웃 축 정렬 (AutoLayout Align)'),
+                _buildSectionHeader(Icons.align_horizontal_left, '오토레이아웃 정렬'),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildAutoLayoutAlignBtn('시작 (Start)', AutoLayoutAlignment.start, Icons.align_horizontal_left, elem.autoLayoutAlignment),
-                    const SizedBox(width: 6),
-                    _buildAutoLayoutAlignBtn('중앙 (Center)', AutoLayoutAlignment.center, Icons.align_horizontal_center, elem.autoLayoutAlignment),
-                    const SizedBox(width: 6),
-                    _buildAutoLayoutAlignBtn('끝 (End)', AutoLayoutAlignment.end, Icons.align_horizontal_right, elem.autoLayoutAlignment),
-                    const SizedBox(width: 6),
-                    _buildAutoLayoutAlignBtn('균등 (Between)', AutoLayoutAlignment.spaceBetween, Icons.space_bar, elem.autoLayoutAlignment),
+                    _buildAutoLayoutAlignBtn('시작', AutoLayoutAlignment.start, Icons.align_horizontal_left, elem.autoLayoutAlignment),
+                    const SizedBox(width: 4),
+                    _buildAutoLayoutAlignBtn('중앙', AutoLayoutAlignment.center, Icons.align_horizontal_center, elem.autoLayoutAlignment),
+                    const SizedBox(width: 4),
+                    _buildAutoLayoutAlignBtn('끝', AutoLayoutAlignment.end, Icons.align_horizontal_right, elem.autoLayoutAlignment),
+                    const SizedBox(width: 4),
+                    _buildAutoLayoutAlignBtn('균등', AutoLayoutAlignment.spaceBetween, Icons.space_bar, elem.autoLayoutAlignment),
                   ],
                 ),
                 const SizedBox(height: 18),
@@ -1356,15 +1389,18 @@ class _InspectorPanelState extends State<InspectorPanel> {
   Widget _buildSectionHeader(IconData icon, String title) {
     return Row(
       children: [
-        Icon(icon, size: 14, color: const Color(0xFF0052FF)),
+        Icon(icon, size: 13.5, color: const Color(0xFF0C8CE9)),
         const SizedBox(width: 6),
-        Text(
-          title,
-          style: const TextStyle(
-            color: Color(0xFF64748B),
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              color: Color(0xFFD4D4D4),
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -1376,17 +1412,20 @@ class _InspectorPanelState extends State<InspectorPanel> {
       height: 20,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: const Color(0xFF383838),
         borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: const Color(0xFF4A4A4A)),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<SizingMode>(
           value: mode,
           isDense: true,
-          style: const TextStyle(fontSize: 10, color: Color(0xFF0052FF), fontWeight: FontWeight.bold),
+          iconSize: 14,
+          dropdownColor: const Color(0xFF2C2C2C),
+          style: const TextStyle(fontSize: 9.5, color: Color(0xFF60A5FA), fontWeight: FontWeight.w700),
           items: const [
             DropdownMenuItem(value: SizingMode.fixed, child: Text('Fixed')),
-            DropdownMenuItem(value: SizingMode.hug, child: Text('Hug (Auto)')),
+            DropdownMenuItem(value: SizingMode.hug, child: Text('Hug')),
             DropdownMenuItem(value: SizingMode.fill, child: Text('Fill')),
           ],
           onChanged: (val) {
@@ -1402,30 +1441,32 @@ class _InspectorPanelState extends State<InspectorPanel> {
       return Container(
         height: 36,
         alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFF0052FF)),
+          color: const Color(0xFF1E3A5F),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFF0C8CE9)),
         ),
         child: const Text(
-          'Hug (내용 맞춤 Auto)',
-          style: TextStyle(fontSize: 11, color: Color(0xFF0052FF), fontWeight: FontWeight.bold),
+          'Hug (Auto)',
+          style: TextStyle(fontSize: 11, color: Color(0xFF93C5FD), fontWeight: FontWeight.bold),
+          overflow: TextOverflow.ellipsis,
         ),
       );
     } else if (mode == SizingMode.fill) {
       return Container(
         height: 36,
         alignment: Alignment.centerLeft,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFEFF6FF),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: const Color(0xFF0052FF)),
+          color: const Color(0xFF1E3A5F),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFF0C8CE9)),
         ),
         child: const Text(
-          'Fill (부모 채움)',
-          style: TextStyle(fontSize: 11, color: Color(0xFF0052FF), fontWeight: FontWeight.bold),
+          'Fill',
+          style: TextStyle(fontSize: 11, color: Color(0xFF93C5FD), fontWeight: FontWeight.bold),
+          overflow: TextOverflow.ellipsis,
         ),
       );
     }
@@ -1676,9 +1717,12 @@ class _InspectorPanelState extends State<InspectorPanel> {
             children: [
               Icon(Icons.anchor_rounded, size: 13, color: Color(0xFF38BDF8)),
               SizedBox(width: 6),
-              Text(
-                '앵커 / 제약조건 (Constraints)',
-                style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 11, fontWeight: FontWeight.w800),
+              Expanded(
+                child: Text(
+                  '앵커 / 제약조건 (Constraints)',
+                  style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 11, fontWeight: FontWeight.w700),
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ],
           ),
@@ -2087,6 +2131,23 @@ class _InspectorPanelState extends State<InspectorPanel> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSingleAlignIcon(String mode, IconData icon, String tooltip) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: () => widget.onAlignSingle?.call(mode),
+        borderRadius: BorderRadius.circular(5),
+        hoverColor: const Color(0xFF3E3E3E),
+        child: Container(
+          width: 32,
+          height: 26,
+          alignment: Alignment.center,
+          child: Icon(icon, size: 15, color: const Color(0xFFE0E0E0)),
+        ),
       ),
     );
   }

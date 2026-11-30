@@ -103,29 +103,34 @@ class FigmaToolbar extends StatelessWidget {
     final isAutoLayout = selectedElement != null &&
         selectedElement!.autoLayoutDirection != AutoLayoutDirection.none;
 
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: _surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _border, width: 1),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+    final maxToolbarW = (MediaQuery.of(context).size.width - 540).clamp(320.0, 960.0);
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxToolbarW),
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: _border, width: 1),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x66000000),
+              blurRadius: 24,
+              offset: Offset(0, 8),
+            ),
+            BoxShadow(
+              color: Color(0x33000000),
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
           // Core Figma UI3 Tool Group
           _buildToolButton(
             mode: FigmaToolMode.select,
@@ -269,6 +274,8 @@ class FigmaToolbar extends StatelessWidget {
             ),
           ],
         ],
+      ),
+      ),
       ),
     );
   }

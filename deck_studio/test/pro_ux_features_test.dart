@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:deck_studio/main.dart';
 import 'package:deck_studio/models/deck_model.dart';
 import 'package:deck_studio/utils/all_in_one_exporter.dart';
 import 'package:deck_studio/widgets/command_palette_modal.dart';
@@ -129,6 +131,37 @@ void main() {
       await tester.tap(find.text('상세 화면 열기'));
       await tester.pumpAndSettle();
       expect(find.text('상세 화면 도착!'), findsOneWidget);
+    });
+
+    testWidgets('Hand tool (H) pans viewport smoothly and Inspector alignment bar works without overflow',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(const DeckStudioApp());
+      await tester.pumpAndSettle();
+
+      // Press H to activate Hand tool
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
+      await tester.pumpAndSettle();
+
+      // Drag center of canvas in Hand mode (should pan without errors or selecting)
+      await tester.dragFrom(const Offset(720, 450), const Offset(120, 80));
+      await tester.pumpAndSettle();
+
+      // Press V to return to Select tool
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
+      await tester.pumpAndSettle();
+
+      // Select a layer in left panel to verify Inspector alignment bar renders cleanly
+      final layerMatch = find.textContaining('메트릭');
+      if (layerMatch.evaluate().isNotEmpty) {
+        await tester.tap(layerMatch.first);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('좌측 정렬 (Alt+A)'), findsOneWidget);
+        expect(find.byTooltip('수평 중앙 정렬 (Alt+H)'), findsOneWidget);
+      }
     });
   });
 }

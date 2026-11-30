@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/deck_model.dart';
 import 'figma_assets_panel.dart';
+import 'figma_toolbar.dart';
 import 'icon_drawing_modal.dart';
 
 class CanvasEditor extends StatefulWidget {
@@ -18,6 +19,8 @@ class CanvasEditor extends StatefulWidget {
   final double zoomScale;
   final ValueChanged<double>? onZoomScaleChanged;
   final ValueChanged<String>? onContextMenuAction;
+  final FigmaToolMode toolMode;
+  final int viewportResetToken;
 
   const CanvasEditor({
     super.key,
@@ -32,6 +35,8 @@ class CanvasEditor extends StatefulWidget {
     this.zoomScale = 0.55,
     this.onZoomScaleChanged,
     this.onContextMenuAction,
+    this.toolMode = FigmaToolMode.select,
+    this.viewportResetToken = 0,
   });
 
   @override
@@ -106,27 +111,43 @@ class _CanvasEditorState extends State<CanvasEditor> {
     }
   }
 
+  bool _isHandDragging = false;
+
+  bool get _isHandActive =>
+      widget.toolMode == FigmaToolMode.hand ||
+      HardwareKeyboard.instance.logicalKeysPressed.contains(LogicalKeyboardKey.space);
+
   @override
   void initState() {
     super.initState();
-    _applyZoomMatrix(widget.zoomScale);
+    _applyZoomMatrix(widget.zoomScale, recenter: true);
   }
 
   @override
   void didUpdateWidget(covariant CanvasEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((oldWidget.zoomScale - widget.zoomScale).abs() > 0.005) {
+    if (oldWidget.viewportResetToken != widget.viewportResetToken) {
+      _applyZoomMatrix(widget.zoomScale, recenter: true);
+    } else if ((oldWidget.zoomScale - widget.zoomScale).abs() > 0.005) {
       _applyZoomMatrix(widget.zoomScale);
     }
   }
 
-  void _applyZoomMatrix(double scale) {
+  void _applyZoomMatrix(double scale, {bool recenter = false}) {
     final current = _transformController.value;
-    final tx = current.storage[12];
-    final ty = current.storage[13];
+    final tx = recenter ? 140.0 : (current.storage[12] == 0 ? 140.0 : current.storage[12]);
+    final ty = recenter ? 40.0 : (current.storage[13] == 0 ? 40.0 : current.storage[13]);
     _transformController.value = Matrix4.identity()
-      ..translate(tx == 0 ? 120.0 : tx, ty == 0 ? 48.0 : ty)
-      ..scale(scale);
+      ..setTranslationRaw(tx, ty, 0.0)
+      ..scaleByDouble(scale, scale, 1.0, 1.0);
+  }
+
+  void _panViewportBy(Offset delta) {
+    final m = _transformController.value.clone();
+    final tx = m.storage[12] + delta.dx;
+    final ty = m.storage[13] + delta.dy;
+    m.setTranslationRaw(tx, ty, 0.0);
+    _transformController.value = m;
   }
 
   @override
@@ -701,6 +722,22 @@ class _CanvasEditorState extends State<CanvasEditor> {
       ),
     ),
     ),
+        // Full-bleed Hand Tool / Space-Hold Panning Overlay (intercepts all canvas drags when Hand tool is active!)
+        if (_isHandActive)
+          Positioned.fill(
+            child: MouseRegion(
+              cursor: _isHandDragging ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanStart: (_) => setState(() => _isHandDragging = true),
+                onPanUpdate: (d) => _panViewportBy(d.delta),
+                onPanEnd: (_) => setState(() => _isHandDragging = false),
+                onPanCancel: () => setState(() => _isHandDragging = false),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+
         // Figma Top & Left Pixel Rulers (Shift+R)
         if (widget.showRulers) ...[
           Positioned(
