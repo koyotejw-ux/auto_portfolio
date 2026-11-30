@@ -247,12 +247,10 @@ def make_slide_11():
         card_h_item = 138
         accent = AIA_RED if s["theme"] == "red" else (37, 99, 235)
         draw.rounded_rectangle([rx + 28, sy, rx + rw - 28, sy + card_h_item], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        # Left colored accent bar
-        draw.rounded_rectangle([rx + 28, sy + 14, rx + 33, sy + card_h_item - 14], radius=3, fill=accent)
 
         # Step Badge
-        draw.rounded_rectangle([rx + 48, sy + 18, rx + 84, sy + 54], radius=9, fill=accent)
-        draw.text((rx + 66, sy + 36), s["step"], font=get_font(18, 'bold'), fill=(255, 255, 255), anchor='mm')
+        draw.rounded_rectangle([rx + 46, sy + 18, rx + 82, sy + 54], radius=9, fill=accent)
+        draw.text((rx + 64, sy + 36), s["step"], font=get_font(18, 'bold'), fill=(255, 255, 255), anchor='mm')
 
         # Headline Title
         draw.text((rx + 98, sy + 24), s["title"], font=get_font(15.5, 'bold'), fill=TEXT_LIGHT_MAIN)
