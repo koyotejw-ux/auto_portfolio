@@ -225,11 +225,72 @@ class _ProjectScanResult {
 /// `showDialog`, `MaterialApp.home`), then builds BFS-layered Flowcharts & IA Trees.
 class FlutterArchitectureAnalyzer {
   static String _friendlyName(String className) {
+    final low = className.toLowerCase();
+    // UX/UI standard screen & component naming dictionary
+    if (low == 'myapp' || (low.endsWith('app') && !low.contains('bar'))) return '앱 진입 (시작)';
+    if (low.contains('splash')) return '스플래시 (로딩)';
+    if (low.contains('onboarding')) return '온보딩 (첫 방문 안내)';
+    if (low.contains('home') && !low.contains('studio')) return '홈 (메인 대시보드)';
+    if (low.contains('deckstudiohome')) return '메인 디자인 캔버스';
+    if (low.contains('simulator')) return '시뮬레이터 화면';
+    if (low.contains('scenariohistory') || low == 'historyscreen') return '저장된 시나리오 내역';
+    if (low.contains('portfolioreport')) return '포트폴리오 리포트';
+    if (low.contains('report')) return '분석 리포트';
+    if (low.contains('targetprice')) return '목표가 계산 화면';
+    if (low.contains('settings')) return '환경 설정';
+    if (low.contains('help')) return '도움말 / 가이드';
+    if (low.contains('aivoice')) return 'AI 음성 입력 시트';
+    if (low.contains('celebration')) return '축하 / 보상 팝업';
+    if (low.contains('masterguide') || low.contains('guide')) return '사용 가이드 오버레이';
+    if (low.contains('login') || low.contains('signin')) return '로그인 화면';
+    if (low.contains('signup') || low.contains('register')) return '회원가입 화면';
+    if (low.contains('profile')) return '프로필 / 마이페이지';
+    if (low.contains('search')) return '검색 화면';
+    if (low.contains('detail')) return '상세 화면';
+    if (low.contains('notification')) return '알림 센터';
+    if (low.contains('figjam')) return '플로우차트 / IA 보드';
+    if (low.contains('playconsole')) return '스토어 에셋 스튜디오';
+    if (low.contains('storemockup')) return '기기별 목업 캡처';
+    if (low.contains('designsystem')) return '디자인 시스템 / 토큰';
+    if (low.contains('versionhistory')) return '버전 히스토리 팝업';
+    if (low.contains('flutterprojectloader')) return '프로젝트 불러오기 팝업';
+    if (low.contains('flutterbuild')) return '앱 빌드 센터';
+    if (low.contains('figmaimport')) return 'Figma 가져오기 팝업';
+    if (low.contains('elementlibrary')) return '컴포넌트 라이브러리';
+    if (low.contains('aiagent')) return 'AI 디자인 어시스턴트';
+    if (low.contains('fullscreenexport')) return '프레젠테이션 미리보기';
+
     final cleaned = className
         .replaceAll(RegExp(r'(Screen|Page|View|Modal|Dialog|Sheet|Widget)$'), '')
         .trim();
     if (cleaned.isEmpty) return className;
-    return cleaned.replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ');
+    final spaced = cleaned.replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ');
+    if (low.contains('modal') || low.contains('dialog')) return '$spaced 팝업';
+    if (low.contains('sheet') || low.contains('panel')) return '$spaced 시트';
+    if (low.contains('overlay')) return '$spaced 오버레이';
+    return '$spaced 화면';
+  }
+
+  static String _friendlyCondition(String rawCond) {
+    final low = rawCond.toLowerCase();
+    if (low.contains('onboarding')) return '온보딩 완료 여부?';
+    if (low.contains('login') || low.contains('auth') || low.contains('signedin')) return '로그인 여부?';
+    if (low.contains('first')) return '최초 실행 여부?';
+    if (low.contains('premium') || low.contains('pro') || low.contains('subscribed')) return '구독 / 프리미엄 여부?';
+    if (low.contains('empty')) return '데이터 존재 여부?';
+    return '$rawCond 조건?';
+  }
+
+  static String _uxRoleSubtitle(String category, {int? depth}) {
+    final prefix = depth != null ? '$depth단계 · ' : '';
+    switch (category) {
+      case 'entry':
+        return '${prefix}앱 시작점 (진입)';
+      case 'modal':
+        return '${prefix}팝업 / 바텀시트 (오버레이)';
+      default:
+        return depth == 1 ? '${prefix}주요 화면' : '${prefix}상세 / 기능 화면';
+    }
   }
 
   static _ProjectScanResult? _scanProject(String? projectRoot) {
@@ -335,7 +396,7 @@ class FlutterArchitectureAnalyzer {
           if (!already) {
             decisions.add(_ScannedDecision(
               fromClass: cls,
-              conditionLabel: '$cond?',
+              conditionLabel: _friendlyCondition(cond),
               trueTargetClass: trueCls,
               falseTargetClass: falseCls,
             ));
@@ -361,7 +422,7 @@ class FlutterArchitectureAnalyzer {
         final callMatches = RegExp('\\b$target\\s*\\(').allMatches(content).toList();
         if (callMatches.isEmpty) continue;
 
-        String label = 'Navigate';
+        String label = '화면 이동';
         bool isDashed = false;
         bool foundContext = false;
 
@@ -369,27 +430,27 @@ class FlutterArchitectureAnalyzer {
           final start = (m.start - 220).clamp(0, content.length);
           final ctx = content.substring(start, m.start);
           if (ctx.contains('showModalBottomSheet')) {
-            label = 'Bottom Sheet';
+            label = '바텀시트 열기';
             isDashed = true;
             foundContext = true;
             break;
           } else if (ctx.contains('showDialog')) {
-            label = 'Dialog';
+            label = '팝업 열기';
             isDashed = true;
             foundContext = true;
             break;
           } else if (ctx.contains('pushReplacement')) {
-            label = 'Replace';
+            label = '화면 전환';
             isDashed = false;
             foundContext = true;
             break;
           } else if (ctx.contains('Navigator.push') || ctx.contains('MaterialPageRoute')) {
-            label = 'Push';
+            label = '화면 이동';
             isDashed = false;
             foundContext = true;
             break;
           } else if (ctx.contains('initialFlow') || ctx.contains('initialScreen') || ctx.contains('home:')) {
-            label = 'Route';
+            label = '바로 진입';
             isDashed = false;
             foundContext = true;
             break;
@@ -400,10 +461,10 @@ class FlutterArchitectureAnalyzer {
         if (!foundContext) {
           final tLow = target.toLowerCase();
           if (tLow.contains('modal') || tLow.contains('dialog') || tLow.contains('sheet') || tLow.contains('panel') || tLow.contains('overlay')) {
-            label = 'Overlay / Sheet';
+            label = '오버레이 표시';
             isDashed = true;
           } else {
-            label = 'Embed / Route';
+            label = '연결 화면';
           }
         }
 
@@ -480,7 +541,7 @@ class FlutterArchitectureAnalyzer {
       nodes.add(FigJamNode(
         id: id,
         title: s.displayName,
-        subtitle: s.filePath,
+        subtitle: _uxRoleSubtitle(s.category),
         type: isEntry
             ? FigJamNodeType.iaRoot
             : (s.category == 'modal' ? FigJamNodeType.modal : FigJamNodeType.screen),
@@ -509,21 +570,22 @@ class FlutterArchitectureAnalyzer {
       if (fromId == null || trueId == null || falseId == null) continue;
 
       final decId = 'dec_${d.fromClass}_$i';
+      final isOnboarding = d.conditionLabel.contains('온보딩');
       nodes.add(FigJamNode(
         id: decId,
         title: d.conditionLabel,
-        subtitle: 'Branch',
+        subtitle: '조건 분기',
         type: FigJamNodeType.decision,
         x: 0,
         y: 0,
-        width: 175,
-        height: 108,
+        width: 185,
+        height: 112,
         colorValue: 0xFFF59E0B,
       ));
 
-      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: fromId, toId: decId, label: 'Check'));
-      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: decId, toId: trueId, label: 'Yes'));
-      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: decId, toId: falseId, label: 'No', isDashed: true));
+      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: fromId, toId: decId, label: '상태 확인'));
+      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: decId, toId: trueId, label: isOnboarding ? '기존 유저' : '예'));
+      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: decId, toId: falseId, label: isOnboarding ? '신규 유저' : '아니오', isDashed: true));
       addedEdgeKeys.add('$fromId->$decId');
       addedEdgeKeys.add('$decId->$trueId');
       addedEdgeKeys.add('$decId->$falseId');
@@ -614,7 +676,7 @@ class FlutterArchitectureAnalyzer {
     assert(screenByClass.isNotEmpty);
 
     return FigJamBoardData(
-      title: '${scan.projectName} — UX/UI Flowchart (실제 경로 기반)',
+      title: '${scan.projectName} — 유저 플로우 (UX Flowchart)',
       mode: 'flowchart',
       nodes: nodes,
       edges: edges,
@@ -695,8 +757,8 @@ class FlutterArchitectureAnalyzer {
         nodeIdByClass[cls] = id;
         nodes.add(FigJamNode(
           id: id,
-          title: depth == 0 ? '${s.displayName} (Root)' : s.displayName,
-          subtitle: 'Depth $depth · ${s.filePath}',
+          title: depth == 0 ? '${s.displayName} (최상위)' : s.displayName,
+          subtitle: _uxRoleSubtitle(s.category, depth: depth),
           type: depth == 0
               ? FigJamNodeType.iaRoot
               : (s.category == 'modal' ? FigJamNodeType.modal : FigJamNodeType.screen),
@@ -750,7 +812,7 @@ class FlutterArchitectureAnalyzer {
         nodes.add(FigJamNode(
           id: id,
           title: s.displayName,
-          subtitle: s.filePath,
+          subtitle: _uxRoleSubtitle(s.category),
           type: s.category == 'modal' ? FigJamNodeType.modal : FigJamNodeType.screen,
           x: 320.0 + i * 245.0,
           y: auxY,
@@ -781,7 +843,7 @@ class FlutterArchitectureAnalyzer {
     );
 
     return FigJamBoardData(
-      title: '${scan.projectName} — Information Architecture (IA Tree)',
+      title: '${scan.projectName} — 정보 구조도 (IA 트리)',
       mode: 'ia',
       nodes: nodes,
       edges: edges,
@@ -799,13 +861,13 @@ class FlutterArchitectureAnalyzer {
 
     final hasReal = screens.isNotEmpty;
     return FigJamBoardData(
-      title: hasReal ? '${scan!.projectName} — UX Architecture Analytics' : 'Product Metrics & Charts',
+      title: hasReal ? '${scan!.projectName} — UX 구조 분석 차트' : '서비스 지표 및 UX 차트',
       mode: 'chart',
       nodes: [
         FigJamNode(
           id: 'chart_bar_1',
-          title: hasReal ? '화면 구성 분포 (Bar Chart)' : '핵심 퍼널 전환율 (Bar Chart)',
-          subtitle: hasReal ? '자동 분석된 Flutter UI 구성요소' : '온보딩 → 핵심기능 → 재방문',
+          title: hasReal ? '화면 유형별 분포 (막대 차트)' : '핵심 퍼널 전환율 (막대 차트)',
+          subtitle: hasReal ? '앱 내 화면 · 팝업 · 시트 구성 현황' : '온보딩 → 핵심기능 → 재방문',
           type: FigJamNodeType.chart,
           x: 80,
           y: 80,
@@ -815,9 +877,9 @@ class FlutterArchitectureAnalyzer {
           chartType: 'bar',
           chartItems: hasReal
               ? [
-                  FigJamChartItem(label: 'Entry', value: entryCnt == 0 ? 1 : entryCnt, colorValue: 0xFF0C8CE9),
-                  FigJamChartItem(label: 'Screens', value: screenCnt == 0 ? 1 : screenCnt, colorValue: 0xFF10B981),
-                  FigJamChartItem(label: 'Modals', value: modalCnt == 0 ? 1 : modalCnt, colorValue: 0xFF9747FF),
+                  FigJamChartItem(label: '진입 화면', value: entryCnt == 0 ? 1 : entryCnt, colorValue: 0xFF0C8CE9),
+                  FigJamChartItem(label: '핵심 화면', value: screenCnt == 0 ? 1 : screenCnt, colorValue: 0xFF10B981),
+                  FigJamChartItem(label: '팝업/시트', value: modalCnt == 0 ? 1 : modalCnt, colorValue: 0xFF9747FF),
                 ]
               : [
                   FigJamChartItem(label: '방문', value: 100, colorValue: 0xFF0C8CE9),
@@ -828,7 +890,7 @@ class FlutterArchitectureAnalyzer {
         ),
         FigJamNode(
           id: 'chart_pie_1',
-          title: '화면 비중 (Donut Chart)',
+          title: '화면 비중 (도넛 차트)',
           subtitle: '카테고리별 비율 요약',
           type: FigJamNodeType.chart,
           x: 510,
@@ -838,9 +900,9 @@ class FlutterArchitectureAnalyzer {
           colorValue: 0xFF9747FF,
           chartType: 'pie',
           chartItems: [
-            FigJamChartItem(label: 'Core UI', value: hasReal ? (screenCnt + entryCnt).clamp(1, 99) : 55, colorValue: 0xFF0C8CE9),
-            FigJamChartItem(label: 'Modals', value: hasReal ? modalCnt.clamp(1, 99) : 25, colorValue: 0xFF9747FF),
-            FigJamChartItem(label: 'Decisions', value: hasReal ? (scan!.decisions.length.toDouble()).clamp(1, 99) : 20, colorValue: 0xFF10B981),
+            FigJamChartItem(label: '핵심 화면', value: hasReal ? (screenCnt + entryCnt).clamp(1, 99) : 55, colorValue: 0xFF0C8CE9),
+            FigJamChartItem(label: '팝업/시트', value: hasReal ? modalCnt.clamp(1, 99) : 25, colorValue: 0xFF9747FF),
+            FigJamChartItem(label: '조건 분기', value: hasReal ? (scan!.decisions.length.toDouble()).clamp(1, 99) : 20, colorValue: 0xFF10B981),
           ],
         ),
         FigJamNode(

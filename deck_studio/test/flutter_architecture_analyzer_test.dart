@@ -32,9 +32,14 @@ void main() {
         ]),
       );
 
-      // 2. Verify real ternary decision diamond (`hasSeenOnboarding?`) is generated
+      // 2. Verify real ternary decision diamond is localized in UX/UI terminology (`온보딩 완료 여부?`)
       final decisionNodes = flow.nodes.where((n) => n.type == FigJamNodeType.decision).toList();
-      expect(decisionNodes.any((d) => d.title.contains('hasSeenOnboarding')), isTrue);
+      expect(decisionNodes.any((d) => d.title.contains('온보딩 완료 여부')), isTrue);
+
+      // Verify UX/UI Korean screen labels (no raw file paths in subtitle)
+      final homeNode = flow.nodes.firstWhere((n) => n.className == 'HomeScreen');
+      expect(homeNode.title, '홈 (메인 대시보드)');
+      expect(homeNode.subtitle, isNot(contains('.dart')));
 
       // Helper to check directed edge between two classes
       FigJamEdge? findEdge(String fromCls, String toCls) {
@@ -46,23 +51,23 @@ void main() {
         return null;
       }
 
-      // 3. Verify exact real navigation transitions & transition types
-      expect(findEdge('OnboardingScreen', 'HomeScreen')?.label, 'Replace');
-      expect(findEdge('HomeScreen', 'SimulatorScreen')?.label, 'Push');
-      expect(findEdge('HomeScreen', 'ScenarioHistoryScreen')?.label, 'Push');
-      expect(findEdge('HomeScreen', 'PortfolioReportScreen')?.label, 'Push');
-      expect(findEdge('HomeScreen', 'SettingsScreen')?.label, 'Push');
-      expect(findEdge('HomeScreen', 'HelpScreen')?.label, 'Push');
+      // 3. Verify exact real navigation transitions in UX/UI designer terminology
+      expect(findEdge('OnboardingScreen', 'HomeScreen')?.label, '화면 전환');
+      expect(findEdge('HomeScreen', 'SimulatorScreen')?.label, '화면 이동');
+      expect(findEdge('HomeScreen', 'ScenarioHistoryScreen')?.label, '화면 이동');
+      expect(findEdge('HomeScreen', 'PortfolioReportScreen')?.label, '화면 이동');
+      expect(findEdge('HomeScreen', 'SettingsScreen')?.label, '화면 이동');
+      expect(findEdge('HomeScreen', 'HelpScreen')?.label, '화면 이동');
 
       final aiSheetEdge = findEdge('HomeScreen', 'AiVoicePanel');
       expect(aiSheetEdge, isNotNull);
-      expect(aiSheetEdge!.label, 'Bottom Sheet');
+      expect(aiSheetEdge!.label, '바텀시트 열기');
       expect(aiSheetEdge.isDashed, isTrue);
 
-      expect(findEdge('AiVoicePanel', 'SimulatorScreen')?.label, 'Push');
-      expect(findEdge('ScenarioHistoryScreen', 'SimulatorScreen')?.label, 'Push');
-      expect(findEdge('SettingsScreen', 'OnboardingScreen')?.label, 'Push');
-      expect(findEdge('SettingsScreen', 'HelpScreen')?.label, 'Push');
+      expect(findEdge('AiVoicePanel', 'SimulatorScreen')?.label, '화면 이동');
+      expect(findEdge('ScenarioHistoryScreen', 'SimulatorScreen')?.label, '화면 이동');
+      expect(findEdge('SettingsScreen', 'OnboardingScreen')?.label, '화면 이동');
+      expect(findEdge('SettingsScreen', 'HelpScreen')?.label, '화면 이동');
 
       // 4. Verify non-overlapping BFS layout coordinates
       for (int i = 0; i < flow.nodes.length; i++) {
@@ -119,15 +124,15 @@ void main() {
 
       // Verify Flowchart mode + Cross-Verification badge rendered cleanly
       expect(find.text('FigJam Studio'), findsOneWidget);
-      expect(find.text('실제 코드 경로 교차검증 완료'), findsOneWidget);
+      expect(find.text('실제 앱 경로 교차검증 완료'), findsOneWidget);
 
       // Switch to IA Tree tab
-      await tester.tap(find.text('IA Tree'));
+      await tester.tap(find.text('정보 구조도 (IA)'));
       await tester.pumpAndSettle();
-      expect(find.text('실제 코드 경로 교차검증 완료'), findsOneWidget);
+      expect(find.text('실제 앱 경로 교차검증 완료'), findsOneWidget);
 
       // Switch to Charts & Graphs tab
-      await tester.tap(find.text('Charts & Graphs'));
+      await tester.tap(find.text('UX 차트'));
       await tester.pumpAndSettle();
       expect(find.text('막대차트'), findsOneWidget);
 

@@ -503,11 +503,11 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
                   const SizedBox(width: 10),
 
                   // Mode Switcher: Flowchart | IA Tree | Charts
-                  _buildModePill('flowchart', 'UX Flowchart', Icons.alt_route_rounded),
+                  _buildModePill('flowchart', '유저 플로우', Icons.alt_route_rounded),
                   const SizedBox(width: 4),
-                  _buildModePill('ia', 'IA Tree', Icons.account_tree_outlined),
+                  _buildModePill('ia', '정보 구조도 (IA)', Icons.account_tree_outlined),
                   const SizedBox(width: 4),
-                  _buildModePill('chart', 'Charts & Graphs', Icons.bar_chart_rounded),
+                  _buildModePill('chart', 'UX 차트', Icons.bar_chart_rounded),
                   const SizedBox(width: 14),
 
                   // Auto-analyze from Flutter project
@@ -888,10 +888,10 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
-        const Text('Board Overview', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+        const Text('보드 요약', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         Text(
-          '노드 ${_currentBoard.nodes.length}개 · 연결선 ${_currentBoard.edges.length}개',
+          '화면/요소 ${_currentBoard.nodes.length}개 · 연결 흐름 ${_currentBoard.edges.length}개',
           style: const TextStyle(color: Color(0xFF999999), fontSize: 11),
         ),
         if (vr != null) ...[
@@ -911,16 +911,15 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
                     Icon(Icons.verified_rounded, size: 14, color: Color(0xFF34D399)),
                     SizedBox(width: 5),
                     Text(
-                      '실제 코드 경로 교차검증 완료',
+                      '실제 앱 경로 교차검증 완료',
                       style: TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.bold),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '진입점: ${vr.entryClass ?? "-"}\n'
-                  '화면 ${vr.totalScreens} · 모달/패널 ${vr.totalModals} · 분기 ${vr.totalDecisions}\n'
-                  '검출 경로 ${vr.totalRealEdges}개${vr.unlinkedClasses.isNotEmpty ? " · 미연결 ${vr.unlinkedClasses.length}개" : ""}',
+                  '주요 화면 ${vr.totalScreens} · 팝업/시트 ${vr.totalModals} · 분기 ${vr.totalDecisions}\n'
+                  '연결 흐름 ${vr.totalRealEdges}개${vr.unlinkedClasses.isNotEmpty ? " · 미연결 ${vr.unlinkedClasses.length}개" : ""}',
                   style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 10.5, height: 1.45),
                 ),
               ],
@@ -939,7 +938,7 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
             padding: EdgeInsets.symmetric(vertical: 14),
             child: Divider(height: 1, color: Color(0xFF3E3E3E)),
           ),
-          const Text('연결 경로 (Connectors)', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
+          const Text('화면 연결 흐름', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           ..._currentBoard.edges.map((e) {
             final from = _currentBoard.nodes.where((n) => n.id == e.fromId).firstOrNull?.title ?? e.fromId;
@@ -978,7 +977,7 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Node Properties', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+            const Text('선택 요소 속성', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
             IconButton(
               icon: const Icon(Icons.delete_outline, size: 16, color: Color(0xFFF87171)),
               onPressed: _deleteSelectedNode,
