@@ -584,8 +584,8 @@ def make_slide_08():
     draw_pill_badge(draw, left_x=rx + 28, cy=card_y + 32, text="AFTER · 고령자모드 간편홈 (PLSCMV002)", font=get_font(11, 'bold'), theme='red', pad_x=14, height=24)
     draw.text((rx + 28, card_y + 58), "원터치 게이트 · 계약 스와이프 · 5대 코어 퀵액션", font=get_font(17, 'bold'), fill=TEXT_LIGHT_MAIN)
 
-    sen_top = os.path.join(CORE_DIR, "figma_main_sec1.png")
-    sen_mid = os.path.join(CORE_DIR, "figma_main_sec3.png")
+    sen_top = os.path.join(CORE_DIR, "figma_main_sec1_gnb.png")
+    sen_mid = os.path.join(CORE_DIR, "figma_main_sec3_gnb.png")
     draw_phone_mockup(img, sen_top, cx=rx + 235, cy=card_y + 345, phone_w=230, phone_h=475, bezel=6, radius=26)
     draw_arrow(draw, (rx + 382, card_y + 345), (rx + 498, card_y + 345), col=(148, 163, 184), width=2, arrow_size=7)
     draw.text((rx + 440, card_y + 325), "스크롤", font=get_font(11, 'bold'), fill=TEXT_LIGHT_SUB, anchor='mm')
