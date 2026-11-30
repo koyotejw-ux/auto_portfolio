@@ -934,12 +934,21 @@ def make_slide_09_launcher_flow():
     bot_items = [
         ("05. 전체 앱 서랍 (24종)", "컬러 코딩 전체 IoT 앱 그리드", "ui_05_app_drawer_all.png", "teal"),
         ("06. 앱 실행 스플래시", "도메인 컬러 기반 즉각 전환 피드백", "ui_06_app_splash.png", "blue"),
-        ("07. 실시간 통화 · 문열기", "고화질 영상 · 대형 CTA · 볼륨 슬라이더", "ui_07_call_ui.png", "red")
+        ("07. 실시간 통화 · 문열기", "고화질 영상 · 대형 CTA · 볼륨 슬라이더", "ui_prod_call.png", "red")
     ]
     sh_bot = 0
     for idx, (pill_t, cap_t, fn, th) in enumerate(bot_items):
         sx = 100 + idx * (sw + gap)
-        sh_bot = paste_screen(fn, sx, bot_y, sw)
+        if fn == "ui_prod_call.png":
+            # Match hardware bezel of steps 01-06
+            bw_b, bh_b = sw, sh_bot
+            draw.rounded_rectangle([sx, bot_y, sx + bw_b, bot_y + bh_b], radius=14, fill=(24, 29, 38), outline=(71, 85, 105), width=2)
+            im_c = Image.open(os.path.join(ASSETS_DIR, fn)).convert('RGB').resize((bw_b - 22, bh_b - 22), Image.Resampling.LANCZOS)
+            m_c = Image.new('L', im_c.size, 0)
+            ImageDraw.Draw(m_c).rounded_rectangle([0, 0, im_c.width - 1, im_c.height - 1], radius=6, fill=255)
+            img.paste(im_c, (sx + 11, bot_y + 11), m_c)
+        else:
+            sh_bot = paste_screen(fn, sx, bot_y, sw)
         draw_pill(draw, cx=sx + sw // 2, cy=bot_y + sh_bot + 24, text=pill_t, font=get_font(10.5, 'bold'), theme=th, solid=(idx == 2), pad_x=12, height=24)
         draw.text((sx + sw // 2, bot_y + sh_bot + 48), cap_t, font=get_font(11, 'medium'), fill=TEXT_SUB, anchor='mm')
         if idx < 2:
@@ -1057,65 +1066,115 @@ def make_slide_10_systembar_bg():
     print("Generated slide_10.png")
 
 # -------------------------------------------------------------
-# SLIDE 11: APP CONNECTION & FUNCTIONS SCREEN SHOWCASE
+# SLIDE 11: CORE FUNCTIONS PRODUCTION UI SHOWCASE (5 AUTHENTIC SCREENS)
 # -------------------------------------------------------------
 def make_slide_11_app_functions():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 11, "APP CONNECTION & FUNCTIONS",
-        "APP Connection & Functions | ", "이마주 2.0 · IoT 모바일 앱 양방향 연동 및 전체 상용 기능 화면",
-        "월패드 마이홈 계정을 중심으로 모바일 앱과 실시간 동기화되며, 소통·제어·정보 3대 도메인 컬러로 전체 기능 화면을 표준화했습니다.",
-        right_badge=("ECOSYSTEM & UI GALLERY", "red")
+        draw, 11, "CORE FUNCTIONS · PRODUCTION UI",
+        "Core Functions UI | ", "소통(Blue) · 제어(Orange) 5대 핵심 상용 UI 고도화",
+        "실제 양산 적용된 화상통화·메모·조명·환기·엘리베이터 5대 핵심 화면을 도메인 컬러 코딩과 공통 하단 시스템바로 표준화했습니다.",
+        right_badge=("PRODUCTION UI 5종", "red")
     )
 
-    cy, ch = 215, 745
-    # LEFT ZONE: APP CONNECTION (x=100, w=760)
-    lx, lw = 100, 760
-    draw.rounded_rectangle([lx, cy, lx + lw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_l = draw_pill(draw, left_x=lx + 26, cy=cy + 34, text="APP CONNECTION", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
-    draw.text((lx + 26 + bw_l + 12, cy + 34), "월패드 마이홈 ↔ 이마주 2.0 & IoT 앱 계정 연동", font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    def paste_wallpad_frame(fname, x, y, w, h, bezel=6, radius=14):
+        # Outer dark titanium wallpad frame + soft drop shadow
+        sh = Image.new('RGBA', (w + 32, h + 32), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle([14, 14, w + 18, h + 18], radius=radius + 2, fill=(15, 23, 42, 75))
+        sh = sh.filter(ImageFilter.GaussianBlur(8))
+        img.paste(sh, (x - 16, y - 10), sh)
 
-    ac_src = Image.open(os.path.join(ASSETS_DIR, "ui_10_app_connection.png")).convert('RGBA')
-    ac_crop = ac_src.crop((30, 102, ac_src.width - 20, 960))
-    aw_max, ah_max = lw - 52, ch - 165
-    sc = min(aw_max / ac_crop.width, ah_max / ac_crop.height)
-    tw_a, th_a = int(ac_crop.width * sc), int(ac_crop.height * sc)
-    img.paste(ac_crop.resize((tw_a, th_a), Image.Resampling.LANCZOS), (lx + (lw - tw_a) // 2, cy + 64), ac_crop.resize((tw_a, th_a), Image.Resampling.LANCZOS))
+        draw.rounded_rectangle([x, y, x + w, y + h], radius=radius, fill=(20, 25, 36), outline=(71, 85, 105), width=1)
+        im = Image.open(os.path.join(ASSETS_DIR, fname)).convert('RGB')
+        iw, ih = w - bezel * 2, h - bezel * 2
+        res = im.resize((iw, ih), Image.Resampling.LANCZOS)
+        mask = Image.new('L', (iw, ih), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, iw - 1, ih - 1], radius=max(4, radius - 5), fill=255)
+        img.paste(res, (x + bezel, y + bezel), mask)
 
-    draw.rounded_rectangle([lx + 26, cy + ch - 84, lx + lw - 26, cy + ch - 22], radius=12, fill=(255, 241, 244), outline=(254, 205, 211), width=1)
-    draw.text((lx + lw // 2, cy + ch - 53), "회원가입 → 월패드 마이홈 로그인 → 이마주 2.0 & IoT 모바일 앱 원격 제어 실시간 동기화", font=get_font(11.5, 'bold'), fill=HT_DARK, anchor='mm')
-
-    # RIGHT ZONE: FUNCTIONS SCREEN (3 COLOR-CODED DOMAIN STRIPS) (x=885, w=935)
-    rx, rw = 885, 935
-    draw.rounded_rectangle([rx, cy, rx + rw, cy + ch], radius=16, fill=(15, 23, 42), outline=(51, 65, 85), width=1)
-    bw_r = draw_pill(draw, left_x=rx + 26, cy=cy + 34, text="FUNCTIONS SCREEN", font=get_font(10, 'bold'), theme='red', solid=True, pad_x=10, height=24)
-    draw.text((rx + 26 + bw_r + 12, cy + 34), "소통(Blue) · 제어(Orange) · 정보(Teal) 전체 상용 기능 화면", font=get_font(13, 'bold'), fill=(248, 250, 252), anchor='lm')
-
-    fn_src = Image.open(os.path.join(ASSETS_DIR, "ui_11_functions_screen.jpg")).convert('RGB')
-    # Split tall showcase cleanly into 3 domain panels side-by-side!
-    strips = [
-        ("01. 소통 (Communication)", "세대현관·공동현관·통화·메모", (0, 50, fn_src.width, 315), (99, 102, 241)),
-        ("02. 제어 (Home Control)", "조명·환기·난방·대기전력·설정", (0, 318, fn_src.width, 655), (249, 115, 22)),
-        ("03. 정보 (Smart Info)", "에너지 통계·방문·택배·생활정보", (0, 658, fn_src.width, 1015), (20, 184, 166))
+    # TOP ROW (y=214, h=350): 2 Large Communication Cards (Indigo Blue #6378FF)
+    top_y, top_h = 214, 350
+    top_w = 848
+    comm_cards = [
+        (
+            100, "COMMUNICATION 01", "세대현관 화상통화 & 원격 문열기", "ui_prod_call.png",
+            [
+                ("5대 통화 채널", "세대현관·공동현관·세대통화·경비실·일반전화 상단 탭 통합"),
+                ("원터치 핵심 CTA", "방문자 고화질 영상 하단 [통화종료·문열기·화면저장] 대형 배치"),
+                ("직관적 볼륨/타이머", "좌측 00:25 통화 타이머 및 우측 세로 볼륨 슬라이더 직관 제어")
+            ]
+        ),
+        (
+            972, "COMMUNICATION 02", "가족 음성 · 영상 메모 녹화", "ui_prod_memo.png",
+            [
+                ("대형 상태 피드백", "시니어도 한눈에 인지하는 대형 그라데이션 마이크 & 저장 토스트"),
+                ("1-Tap 모드 전환", "하단 [영상 / 음성] 토글과 오렌지 원형 녹음 버튼으로 오조작 방지"),
+                ("공통 시스템바 고정", "모든 서브 앱 하단에 뒤로·홈·멀티태스킹·상태 아이콘 일관 고정")
+            ]
+        )
     ]
-    cw_s = (rw - 52 - 32) // 3
-    for idx, (st, sd, box, col) in enumerate(strips):
-        sx = rx + 26 + idx * (cw_s + 16)
-        sy = cy + 72
-        crop = fn_src.crop(box)
-        target_h = 540
-        res = crop.resize((cw_s, target_h), Image.Resampling.LANCZOS)
-        mask = Image.new('L', (cw_s, target_h), 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, cw_s, target_h], radius=12, fill=255)
-        img.paste(res, (sx, sy), mask)
-        draw.rounded_rectangle([sx, sy, sx + cw_s, sy + target_h], radius=12, outline=col, width=2)
 
-        # Domain caption underneath
-        draw.rounded_rectangle([sx, sy + target_h + 16, sx + cw_s, cy + ch - 22], radius=10, fill=(30, 41, 59), outline=(51, 65, 85), width=1)
-        draw.rounded_rectangle([sx + 14, sy + target_h + 30, sx + 22, sy + target_h + 52], radius=4, fill=col)
-        draw.text((sx + 32, sy + target_h + 41), st, font=get_font(12, 'bold'), fill=(255, 255, 255), anchor='lm')
-        draw.text((sx + 14, sy + target_h + 68), sd, font=get_font(10.5, 'regular'), fill=(148, 163, 184), anchor='lm')
+    for cx0, badge_t, title_t, fn, specs in comm_cards:
+        draw.rounded_rectangle([cx0, top_y, cx0 + top_w, top_y + top_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        bw = draw_pill(draw, left_x=cx0 + 22, cy=top_y + 28, text=badge_t, font=get_font(9.5, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
+        draw.text((cx0 + 22 + bw + 12, top_y + 28), title_t, font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+
+        # Left crisp framed wallpad screen (w=448, h=276)
+        paste_wallpad_frame(fn, cx0 + 22, top_y + 54, 448, 276, bezel=6, radius=14)
+
+        # Right UX spec cards (x=cx0+490, w=336)
+        sx0 = cx0 + 488
+        sw0 = top_w - 510
+        sy = top_y + 56
+        for st, sd in specs:
+            draw.rounded_rectangle([sx0, sy, sx0 + sw0, sy + 82], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+            draw.text((sx0 + 14, sy + 14), st, font=get_font(11.5, 'bold'), fill=(79, 70, 229))
+            lines = wrap_text(sd, get_font(10.5, 'regular'), sw0 - 28, draw)
+            ly = sy + 36
+            for l in lines[:2]:
+                draw.text((sx0 + 14, ly), l, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
+                ly += 18
+            sy += 92
+
+    # BOTTOM ROW (y=584, h=376): 3 Crisp Home Control Cards (Warm Orange #F05A1A)
+    bot_y, bot_h = 584, 376
+    bot_w = 558
+    bot_gap = 23
+    ctrl_cards = [
+        (
+            "CONTROL 01 · 조명", "실별 8단 디밍 & 전체 ON/OFF", "ui_prod_lighting.png",
+            "거실·큰방·작은방 등 6개 실별 밝기(도트 숫자 3·8단 레벨바)와 로딩·미연결 상태를 직관 시각화"
+        ),
+        (
+            "CONTROL 02 · 환기", "3단 풍량 블레이드 & 트러블 알림", "ui_prod_ventilation.png",
+            "거실·화장실 탭 분기, 약·중·강 회전 블레이드 상태 표현 및 트러블 스윙 발생 시 즉시 경고·예약"
+        ),
+        (
+            "CONTROL 03 · 엘리베이터", "LED 도트 매트릭스 원격 콜", "ui_prod_elevator.png",
+            "1.5m 원거리에서도 즉각 판독되는 대형 LED 도트 층수(↑ B2) 표시기와 우측 상/하 원터치 호출 버튼"
+        )
+    ]
+
+    for idx, (btag, btitle, fn, bdesc) in enumerate(ctrl_cards):
+        bx = 100 + idx * (bot_w + bot_gap)
+        draw.rounded_rectangle([bx, bot_y, bx + bot_w, bot_y + bot_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        # Orange pill badge matching real Home Control domain header (#F05A1A)
+        bw_c = int(draw.textlength(btag, font=get_font(9.5, 'bold'))) + 20
+        draw.rounded_rectangle([bx + 20, bot_y + 16, bx + 20 + bw_c, bot_y + 38], radius=11, fill=(240, 90, 26))
+        draw.text((bx + 20 + bw_c // 2, bot_y + 27), btag, font=get_font(9.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+        draw.text((bx + 20 + bw_c + 12, bot_y + 27), btitle, font=get_font(13.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+
+        # Framed production screen centered (w=396, h=244)
+        paste_wallpad_frame(fn, bx + (bot_w - 396) // 2, bot_y + 50, 396, 244, bezel=6, radius=13)
+
+        # Bottom concise description strip
+        draw.rounded_rectangle([bx + 20, bot_y + 306, bx + bot_w - 20, bot_y + bot_h - 14], radius=10, fill=(255, 247, 237), outline=(254, 215, 170), width=1)
+        lines = wrap_text(bdesc, get_font(10.5, 'medium'), bot_w - 64, draw)
+        ly = bot_y + 316
+        for l in lines[:2]:
+            draw.text((bx + 32, ly), l, font=get_font(10.5, 'medium'), fill=(124, 45, 18))
+            ly += 18
 
     draw_footer(draw, 11)
     img.save(os.path.join(OUT_DIR, "slide_11.png"), quality=95)
@@ -1268,8 +1327,8 @@ def make_slide_13():
         ("HT Crimson", "#F40044", (244, 0, 68)),
         ("Wallpad Dark", "#0F172A", (15, 23, 42)),
         ("Card Glass", "#1E293B", (30, 41, 59)),
-        ("IoT Blue", "#3B82F6", (59, 130, 246)),
-        ("Security Org", "#F97316", (249, 115, 22)),
+        ("Comm Indigo", "#6378FF", (99, 120, 255)),
+        ("Control Org", "#F05A1A", (240, 90, 26)),
         ("Info Teal", "#14B8A6", (20, 184, 166)),
         ("Success Grn", "#10B981", (16, 185, 129)),
         ("Alert Amber", "#F59E0B", (245, 158, 11)),
@@ -1432,7 +1491,7 @@ def make_slide_14():
     stars = [
         ("S · Situation (상황)", "기존 주력 리눅스 월패드는 건설사별 커스텀 요구와 신규 IoT 서비스 확장에 한계가 있었으며, 복잡한 메뉴와 낮은 시인성으로 전 세대 사용자의 불편이 누적되고 있었습니다."),
         ("T · Task (과제)", "부팅·초기동기화·런처·앱서랍까지 완전히 새로운 Android Custom OS 아키텍처를 설계하고, 20대부터 70대 시니어까지 학습 없이 쓰는 스마트홈 UX를 구축해야 했습니다."),
-        ("A · Action (실행)", "경쟁 4사 벤치마킹과 3세대 페르소나·5단계 여정맵을 통해 업계 최초로 3대 카테고리 앱 서랍, 공통 시스템바, 실시간 통합 알림 및 도어폰·로비폰·이마주 2.0 연동 시나리오를 설계했습니다."),
+        ("A · Action (실행)", "경쟁 4사 벤치마킹과 3세대 페르소나를 바탕으로 소통(Blue)·제어(Orange) 도메인 컬러 체계, 공통 시스템바, 실별 8단 디밍·환기 블레이드·LED 도트 매트릭스 엘리베이터 등 5대 핵심 상용 UI와 도어폰·이마주 2.0 연동을 표준화했습니다."),
         ("R · Result (성과)", "현대건설·현대엔지니어링·대우건설 등 국내 1군 건설사 단지에 차세대 안드로이드 월패드 라인업을 성공적으로 안착시키며 HT의 핵심 플래그십 OS 표준을 확립했습니다.")
     ]
     sc_w = (sw - 52 - 60) // 4
