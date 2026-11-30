@@ -12,25 +12,25 @@ from deck_common import (
 )
 
 # -------------------------------------------------------------
-# SLIDE 09: UI SCREENS PART 2 (Virtual Account, PIN, Signature, Revival)
+# SLIDE 09: UI SCREENS PART 2 (Official Figma - Auto Revival 4-Step Flow)
 # -------------------------------------------------------------
 def make_slide_09():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
         draw, 9, 
-        "UI SCREENS · EXPANDED SERVICES", 
+        "UI SCREENS · AUTO REVIVAL FLOW", 
         "UI Screens | ", 
-        "가상계좌, 인증 및 부활 서비스 화면 (Row 2)", 
-        "가상계좌 즉시 발급, 48px 대형 PIN 키패드, 간편 전자서명 수단 선택, 실효부활", 
-        right_badge=("PRODUCTION UI", "blue")
+        "고령자모드 자동부활 신청 4단계 핵심 UI (Figma 원본)", 
+        "부활 대상 계약 선택, 4대 결제 수단 1-Tap 선택, 가상계좌 즉시 발급 및 부활 완료까지 공식 화면설계 반영", 
+        right_badge=("OFFICIAL FIGMA UI", "red")
     )
     
     screens = [
-        ("05. 본인인증 & 주민번호", "figma_id_verification.png", "주민등록번호 뒤 7자리 간편 입력 및 보안 인증"),
-        ("06. 보험사 다이렉트 선택", "figma_select_insurer.png", "AIA생명 및 주요 제휴 보험사 간편 조회/선택"),
-        ("07. 전자서명 확인/완료", "figma_signature_done.png", "터치 전자서명 날인 및 수령 계좌 1-Tap 확정"),
-        ("08. 대형 PIN 키패드", "screen_login_pin.png", "48px 대형 숫자 키패드로 오터치 방지 간편 인증")
+        ("01. 부활 계약 선택", "figma_revival_01_list_800.png", "자동부활 대상 계약 카드와 당월보험료 포함/제외 옵션을 큰글씨로 직관적으로 선택"),
+        ("02. 결제 방법 선택", "figma_revival_02_paymethod.png", "실시간 계좌이체·신용카드·휴대폰·가상계좌 4대 수단을 대형 터치 버튼으로 1-Tap 선택"),
+        ("03. 가상계좌 즉시 발급", "figma_revival_03_virtual.png", "전용 가상계좌 자동 생성 및 계좌번호 원터치 복사·이용시간 유의사항 명확 안내"),
+        ("04. 부활 결제 완료", "figma_revival_04_result.png", "출금 계좌·총 부활보험료·증권번호 요약 및 대형 체크마크로 안심 완료 피드백")
     ]
     
     sw = 395
@@ -42,25 +42,23 @@ def make_slide_09():
         sx = start_x + i * (sw + 23)
         draw.rounded_rectangle([sx, start_y, sx + sw, start_y + sh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
         
-        # Tag & Title (Clean top positioning with generous 25px breathing margin)
-        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=f"SCREEN 0{i+5}", font=get_font(10.5, 'bold'), theme='blue' if i<3 else 'purple', pad_x=12, height=22)
+        # Tag & Title (Clean top positioning with generous breathing margin)
+        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=f"STEP 0{i+1}", font=get_font(10.5, 'bold'), theme='red' if i in (0, 3) else 'blue', pad_x=12, height=22)
         draw.text((sx + 20, start_y + 58), stitle, font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
         
         screen_path = os.path.join(CORE_DIR, s_file)
-        if not os.path.exists(screen_path) and s_file == "screen_general_main_clean.png":
-            screen_path = os.path.join(CORE_DIR, "screen_general_main.png")
         draw_phone_mockup(img, screen_path, cx=sx + sw // 2, cy=start_y + 348, phone_w=225, phone_h=485, bezel=6, radius=26)
         
         if i < 3:
             arrow_x = sx + sw + 4
-            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=(59, 130, 246), width=2, arrow_size=6)
+            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=AIA_RED, width=2, arrow_size=6)
         
-        draw.rounded_rectangle([sx + 20, start_y + sh - 85, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw.rounded_rectangle([sx + 20, start_y + sh - 88, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
         lines = wrap_text(s_desc, get_font(11.5, 'regular'), sw - 56, draw)
         dy = start_y + sh - 74
         for line in lines:
             draw.text((sx + 28, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
-            dy += 18
+            dy += 19
             
     draw_slide_footer(draw, 9, 12, dark_mode=False)
     out_path = os.path.join(OUT_DIR, "slide_09.png")
