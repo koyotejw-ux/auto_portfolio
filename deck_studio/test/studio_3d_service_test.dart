@@ -88,6 +88,19 @@ void main() {
         expect(File('${res.exportDir}/Unreal_Resources/HeroAsset.uproject').existsSync(), isTrue);
         expect(File('${res.exportDir}/Godot_Resources/main.tscn').existsSync(), isTrue);
         expect(File('${res.exportDir}/Web3D_ThreeJS/index.html').existsSync(), isTrue);
+
+        // Round-trip test: Import the exported Wavefront .obj back into a Scene3DObject
+        final imported = Studio3DService.importObjFile('${res.exportDir}/HeroAsset.obj');
+        expect(imported, isNotNull);
+        expect(imported!.meshType, Mesh3DType.customObj);
+        expect(imported.customVertices.length, greaterThan(10));
+        expect(imported.customFaces.length, greaterThan(6));
+
+        // 3-Axis Euler rotation math check (90 deg Y rotation maps (1,0,0) -> (0,0,-1))
+        final rotObj = Scene3DObject(id: 'r1', name: 'Rot', meshType: Mesh3DType.cube, rotY: 90);
+        final rotatedPt = Studio3DService.transformLocalPoint(1, 0, 0, rotObj);
+        expect(rotatedPt[0], closeTo(0.0, 0.001));
+        expect(rotatedPt[2], closeTo(-1.0, 0.001));
       } finally {
         if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
       }
@@ -131,6 +144,11 @@ void main() {
       await tester.tap(find.text('UV 맵핑 페인트'));
       await tester.pumpAndSettle();
       expect(find.text('UV 텍스처 페인트 브러시'), findsOneWidget);
+      expect(find.text('UV 텍스처 PNG 저장'), findsOneWidget);
+
+      // Verify Undo & OBJ Import buttons exist
+      expect(find.text('실행취소'), findsOneWidget);
+      expect(find.text('OBJ 불러오기'), findsOneWidget);
     });
   });
 }

@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -27,13 +29,20 @@ class Studio3DModal extends StatefulWidget {
 
 class _Studio3DModalState extends State<Studio3DModal> {
   final GlobalKey _viewportCaptureKey = GlobalKey();
+  final GlobalKey _uvCanvasCaptureKey = GlobalKey();
   late Scene3DProject _project;
   String? _selectedObjectId;
 
-  // Interactive 3D Orbit Camera
+  // Interactive 3D Orbit Camera + Wireframe + Pan
   double _yaw = -0.65;
   double _pitch = 0.42;
   double _zoom = 1.0;
+  Offset _panOffset = Offset.zero;
+  bool _wireframeMode = false;
+
+  // 3D Scene Undo / Redo Snapshot Stacks
+  final List<String> _undoStack = [];
+  final List<String> _redoStack = [];
 
   // ZBrush Sculpting & UV Texture Paint Mode
   String _editMode = 'object'; // 'object', 'sculpt', 'paint'
@@ -90,6 +99,123 @@ class _Studio3DModalState extends State<Studio3DModal> {
     super.dispose();
   }
 
+  void _recordUndo() {
+    _undoStack.add(jsonEncode(_project.toJson()));
+    if (_undoStack.length > 30) _undoStack.removeAt(0);
+    _redoStack.clear();
+  }
+
+  void _undo() {
+    if (_undoStack.isEmpty) return;
+    _redoStack.add(jsonEncode(_project.toJson()));
+    final prev = jsonDecode(_undoStack.removeLast()) as Map<String, dynamic>;
+    setState(() {
+      _project = Scene3DProject.fromJson(prev, dir: _project.projectDir);
+      if (!_project.objects.any((o) => o.id == _selectedObjectId)) {
+        _selectedObjectId = null;
+      }
+    });
+  }
+
+  void _redo() {
+    if (_redoStack.isEmpty) return;
+    _undoStack.add(jsonEncode(_project.toJson()));
+    final next = jsonDecode(_redoStack.removeLast()) as Map<String, dynamic>;
+    setState(() {
+      _project = Scene3DProject.fromJson(next, dir: _project.projectDir);
+      if (!_project.objects.any((o) => o.id == _selectedObjectId)) {
+        _selectedObjectId = null;
+      }
+    });
+  }
+
+  Future<void> _importExternalObjModel() async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: '3D 모델(.obj) 불러오기',
+      type: FileType.custom,
+      allowedExtensions: ['obj'],
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+    final imported = Studio3DService.importObjFile(picked.first.path!);
+    if (!mounted) return;
+    if (imported == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('유효한 Wavefront .obj 메시를 읽지 못했습니다.'), backgroundColor: Colors.redAccent),
+      );
+      return;
+    }
+    _recordUndo();
+    setState(() {
+      _project.objects.add(imported);
+      _selectObject(imported);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('✅ 3D 모델 [${imported.name}] 임포트 완료! (정점 ${imported.customVertices.length} · 면 ${imported.customFaces.length})'),
+        backgroundColor: const Color(0xFF10B981),
+      ),
+    );
+  }
+
+  Future<void> _pickExternalTexture(Scene3DObject obj) async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: 'PBR 텍스처 이미지(.png / .jpg) 선택',
+      type: FileType.image,
+    );
+    if (picked.isEmpty || picked.first.path == null || !mounted) return;
+    _recordUndo();
+    setState(() => obj.material.albedoTexturePath = picked.first.path!);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('🖼 텍스처 맵 연결 완료: ${picked.first.name}'), backgroundColor: const Color(0xFF0C8CE9)),
+    );
+  }
+
+  Future<void> _bakeUvPaintToPng(Scene3DObject obj) async {
+    try {
+      final boundary = _uvCanvasCaptureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 2.0);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) return;
+      final texDir = Directory('${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures');
+      if (!texDir.existsSync()) texDir.createSync(recursive: true);
+      final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      final path = '${texDir.path}/${safe}_uv_${DateTime.now().millisecondsSinceEpoch}.png';
+      await File(path).writeAsBytes(bytes.buffer.asUint8List());
+      if (!mounted) return;
+      setState(() => obj.material.albedoTexturePath = path);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('✅ UV 페인트 텍스처 PNG 저장 및 머티리얼 연결 완료!\n$path'), backgroundColor: const Color(0xFF10B981)),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('텍스처 저장 오류: $e')));
+      }
+    }
+  }
+
+  /// 3D Screen Picking: find closest projected 3D object to tap position
+  void _pickObjectInViewport(Offset tapPos, Size size) {
+    Scene3DObject? best;
+    double bestDist = 72.0;
+    for (final o in _project.objects.where((e) => e.isVisible)) {
+      final cy = math.cos(_yaw), sy = math.sin(_yaw);
+      final x1 = o.posX * cy - o.posZ * sy;
+      final z1 = o.posX * sy + o.posZ * cy;
+      final cp = math.cos(_pitch), sp = math.sin(_pitch);
+      final y2 = o.posY * cp - z1 * sp;
+      final z2 = o.posY * sp + z1 * cp;
+      final persp = (12.0 / (12.0 - z2).clamp(1.5, 40.0)) * 68.0 * _zoom;
+      final screenPos = Offset(size.width / 2 + _panOffset.dx + x1 * persp, size.height / 2 + _panOffset.dy - y2 * persp);
+      final dist = (screenPos - tapPos).distance;
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = o;
+      }
+    }
+    _selectObject(best);
+  }
+
   void _selectObject(Scene3DObject? obj) {
     setState(() {
       _selectedObjectId = obj?.id;
@@ -98,6 +224,7 @@ class _Studio3DModalState extends State<Studio3DModal> {
   }
 
   void _addPrimitive(Mesh3DType type) {
+    _recordUndo();
     final idx = _project.objects.length + 1;
     final label = switch (type) {
       Mesh3DType.cube => '큐브 $idx',
@@ -107,6 +234,7 @@ class _Studio3DModalState extends State<Studio3DModal> {
       Mesh3DType.plane => '바닥 평면 $idx',
       Mesh3DType.light => '조명 $idx',
       Mesh3DType.camera => '카메라 $idx',
+      Mesh3DType.customObj => '임포트 3D 모델 $idx',
     };
     final obj = Scene3DObject(
       id: 'obj_${DateTime.now().microsecondsSinceEpoch}',
@@ -316,9 +444,9 @@ class _Studio3DModalState extends State<Studio3DModal> {
                       ),
                       TextButton(
                         onPressed: () async {
-                          final picked = await FilePicker.getDirectoryPath(dialogTitle: '3D 리소스 내보내기 폴더 선택');
-                          if (picked != null && picked.isNotEmpty) {
-                            setLocal(() => targetDir = picked);
+                          final picked = await FilePicker.pickFiles(dialogTitle: '내보낼 위치의 임의 파일 선택 (또는 기본 폴더 사용)');
+                          if (picked.isNotEmpty && picked.first.path != null) {
+                            setLocal(() => targetDir = File(picked.first.path!).parent.path);
                           }
                         },
                         child: const Text('폴더 변경', style: TextStyle(fontSize: 11)),
@@ -377,8 +505,8 @@ class _Studio3DModalState extends State<Studio3DModal> {
                   format: selectedFormat,
                   outputDir: targetDir,
                 );
+                if (ctx.mounted) Navigator.pop(ctx);
                 if (!mounted) return;
-                Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text('✅ 3D 리소스 ${res.files.length}개 파일 내보내기 완료!\n${res.exportDir}'),
@@ -503,42 +631,62 @@ class _Studio3DModalState extends State<Studio3DModal> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            '${obj.name} — UV 텍스처 맵핑 캔버스 (직접 드로잉 · 스트로크 ${obj.paintStrokes.length}개)',
-            style: const TextStyle(color: Color(0xFFE5E5E5), fontSize: 12, fontWeight: FontWeight.w600),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${obj.name} — UV 텍스처 맵핑 캔버스 (스트로크 ${obj.paintStrokes.length}개)',
+                style: const TextStyle(color: Color(0xFFE5E5E5), fontSize: 12, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.save_alt_rounded, size: 13),
+                label: const Text('UV 텍스처 PNG 저장', style: TextStyle(fontSize: 11)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF9747FF),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                ),
+                onPressed: () => _bakeUvPaintToPng(obj),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          Container(
-            width: 440,
-            height: 440,
-            decoration: BoxDecoration(
-              color: Color(obj.material.albedoColor),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF9747FF), width: 2),
-              boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24)],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: GestureDetector(
-                onPanStart: (d) {
-                  final u = (d.localPosition.dx / 440.0).clamp(0.0, 1.0);
-                  final v = (d.localPosition.dy / 440.0).clamp(0.0, 1.0);
-                  final st = PaintStroke3D(colorValue: _paintColor, strokeWidth: _paintWidth, points: [[u, v]]);
-                  setState(() {
-                    _activePaintStroke = st;
-                    obj.paintStrokes.add(st);
-                  });
-                },
-                onPanUpdate: (d) {
-                  if (_activePaintStroke == null) return;
-                  final u = (d.localPosition.dx / 440.0).clamp(0.0, 1.0);
-                  final v = (d.localPosition.dy / 440.0).clamp(0.0, 1.0);
-                  setState(() => _activePaintStroke!.points.add([u, v]));
-                },
-                onPanEnd: (_) => _activePaintStroke = null,
-                child: CustomPaint(
-                  painter: _UvTexturePainter(strokes: obj.paintStrokes),
-                  child: const SizedBox.expand(),
+          RepaintBoundary(
+            key: _uvCanvasCaptureKey,
+            child: Container(
+              width: 440,
+              height: 440,
+              decoration: BoxDecoration(
+                color: Color(obj.material.albedoColor),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFF9747FF), width: 2),
+                boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 24)],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: GestureDetector(
+                  onPanStart: (d) {
+                    final u = (d.localPosition.dx / 440.0).clamp(0.0, 1.0);
+                    final v = (d.localPosition.dy / 440.0).clamp(0.0, 1.0);
+                    final st = PaintStroke3D(colorValue: _paintColor, strokeWidth: _paintWidth, points: [[u, v]]);
+                    setState(() {
+                      _activePaintStroke = st;
+                      obj.paintStrokes.add(st);
+                    });
+                  },
+                  onPanUpdate: (d) {
+                    if (_activePaintStroke == null) return;
+                    final u = (d.localPosition.dx / 440.0).clamp(0.0, 1.0);
+                    final v = (d.localPosition.dy / 440.0).clamp(0.0, 1.0);
+                    setState(() => _activePaintStroke!.points.add([u, v]));
+                  },
+                  onPanEnd: (_) => _activePaintStroke = null,
+                  child: CustomPaint(
+                    painter: _UvTexturePainter(strokes: obj.paintStrokes),
+                    child: const SizedBox.expand(),
+                  ),
                 ),
               ),
             ),
@@ -697,34 +845,54 @@ class _Studio3DModalState extends State<Studio3DModal> {
                                   child: _buildUvTexturePaintCanvas(sel),
                                 )
                               : LayoutBuilder(
-                                  builder: (ctx, constraints) => RepaintBoundary(
-                                    key: _viewportCaptureKey,
-                                    child: GestureDetector(
-                                      onPanStart: _editMode == 'sculpt'
-                                          ? (d) => _applyZBrushSculptAt(d.localPosition, constraints.biggest)
-                                          : null,
-                                      onPanUpdate: (d) {
-                                        if (_editMode == 'sculpt') {
-                                          _applyZBrushSculptAt(d.localPosition, constraints.biggest);
-                                        } else {
-                                          setState(() {
-                                            _yaw += d.delta.dx * 0.01;
-                                            _pitch = (_pitch + d.delta.dy * 0.01).clamp(-1.2, 1.35);
-                                          });
-                                        }
-                                      },
-                                      child: Container(
-                                        color: const Color(0xFF18181C),
-                                        child: CustomPaint(
-                                          painter: _Viewport3DPainter(
-                                            objects: _project.objects,
-                                            selectedId: _selectedObjectId,
-                                            yaw: _yaw,
-                                            pitch: _pitch,
-                                            zoom: _zoom,
-                                            sculptMode: _editMode == 'sculpt',
+                                  builder: (ctx, constraints) => Listener(
+                                    onPointerSignal: (signal) {
+                                      if (signal is PointerScrollEvent) {
+                                        setState(() {
+                                          final delta = signal.scrollDelta.dy > 0 ? -0.1 : 0.1;
+                                          _zoom = (_zoom + delta).clamp(0.35, 3.0);
+                                        });
+                                      }
+                                    },
+                                    child: RepaintBoundary(
+                                      key: _viewportCaptureKey,
+                                      child: GestureDetector(
+                                        onTapDown: _editMode == 'object'
+                                            ? (d) => _pickObjectInViewport(d.localPosition, constraints.biggest)
+                                            : null,
+                                        onPanStart: _editMode == 'sculpt'
+                                            ? (d) {
+                                                _recordUndo();
+                                                _applyZBrushSculptAt(d.localPosition, constraints.biggest);
+                                              }
+                                            : null,
+                                        onPanUpdate: (d) {
+                                          if (_editMode == 'sculpt') {
+                                            _applyZBrushSculptAt(d.localPosition, constraints.biggest);
+                                          } else if (HardwareKeyboard.instance.isShiftPressed) {
+                                            setState(() => _panOffset += d.delta);
+                                          } else {
+                                            setState(() {
+                                              _yaw += d.delta.dx * 0.01;
+                                              _pitch = (_pitch + d.delta.dy * 0.01).clamp(-1.35, 1.35);
+                                            });
+                                          }
+                                        },
+                                        child: Container(
+                                          color: const Color(0xFF18181C),
+                                          child: CustomPaint(
+                                            painter: _Viewport3DPainter(
+                                              objects: _project.objects,
+                                              selectedId: _selectedObjectId,
+                                              yaw: _yaw,
+                                              pitch: _pitch,
+                                              zoom: _zoom,
+                                              panOffset: _panOffset,
+                                              wireframeMode: _wireframeMode,
+                                              sculptMode: _editMode == 'sculpt',
+                                            ),
+                                            child: const SizedBox.expand(),
                                           ),
-                                          child: const SizedBox.expand(),
                                         ),
                                       ),
                                     ),
@@ -732,29 +900,41 @@ class _Studio3DModalState extends State<Studio3DModal> {
                                 ),
                         ),
 
-                        // Top-center Mode Switcher (Object / ZBrush Sculpt / UV Paint)
+                        // Top-left Mode Switcher (Object / ZBrush Sculpt / UV Paint)
                         Positioned(
                           top: 12,
-                          left: 0,
-                          right: 0,
-                          child: Center(child: _buildModeSwitchBar()),
+                          left: 14,
+                          child: _buildModeSwitchBar(),
                         ),
 
-                        // Top-right Zoom controls
+                        // Top-right Camera Presets, Wireframe & Zoom controls
                         Positioned(
                           right: 14,
                           top: 12,
                           child: Row(
                             children: [
-                              _hudIconBtn(Icons.zoom_out, () => setState(() => _zoom = (_zoom - 0.15).clamp(0.4, 2.4))),
+                              _hudTextBtn('Front', () => setState(() { _yaw = 0.0; _pitch = 0.0; _panOffset = Offset.zero; })),
+                              const SizedBox(width: 3),
+                              _hudTextBtn('Top', () => setState(() { _yaw = 0.0; _pitch = 1.35; _panOffset = Offset.zero; })),
+                              const SizedBox(width: 3),
+                              _hudTextBtn('Side', () => setState(() { _yaw = -1.57; _pitch = 0.0; _panOffset = Offset.zero; })),
+                              const SizedBox(width: 6),
+                              _hudIconBtn(
+                                _wireframeMode ? Icons.grid_on_rounded : Icons.grid_4x4_rounded,
+                                () => setState(() => _wireframeMode = !_wireframeMode),
+                                isActive: _wireframeMode,
+                              ),
+                              const SizedBox(width: 4),
+                              _hudIconBtn(Icons.zoom_out, () => setState(() => _zoom = (_zoom - 0.15).clamp(0.35, 3.0))),
                               const SizedBox(width: 4),
                               _hudIconBtn(Icons.center_focus_strong, () => setState(() {
                                 _yaw = -0.65;
                                 _pitch = 0.42;
                                 _zoom = 1.0;
+                                _panOffset = Offset.zero;
                               })),
                               const SizedBox(width: 4),
-                              _hudIconBtn(Icons.zoom_in, () => setState(() => _zoom = (_zoom + 0.15).clamp(0.4, 2.4))),
+                              _hudIconBtn(Icons.zoom_in, () => setState(() => _zoom = (_zoom + 0.15).clamp(0.35, 3.0))),
                             ],
                           ),
                         ),
@@ -796,7 +976,7 @@ class _Studio3DModalState extends State<Studio3DModal> {
     );
   }
 
-  Widget _hudIconBtn(IconData icon, VoidCallback onTap) {
+  Widget _hudIconBtn(IconData icon, VoidCallback onTap, {bool isActive = false}) {
     return InkWell(
       borderRadius: BorderRadius.circular(6),
       onTap: onTap,
@@ -804,11 +984,29 @@ class _Studio3DModalState extends State<Studio3DModal> {
         width: 28,
         height: 28,
         decoration: BoxDecoration(
+          color: isActive ? const Color(0xFF0C8CE9) : const Color(0xCC2C2C2C),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: isActive ? const Color(0xFF38BDF8) : const Color(0xFF424242)),
+        ),
+        child: Icon(icon, size: 15, color: Colors.white),
+      ),
+    );
+  }
+
+  Widget _hudTextBtn(String label, VoidCallback onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 7),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
           color: const Color(0xCC2C2C2C),
           borderRadius: BorderRadius.circular(6),
           border: Border.all(color: const Color(0xFF424242)),
         ),
-        child: Icon(icon, size: 15, color: Colors.white),
+        child: Text(label, style: const TextStyle(color: Color(0xFFE0E0E0), fontSize: 10.5, fontWeight: FontWeight.w500)),
       ),
     );
   }
@@ -868,9 +1066,15 @@ class _Studio3DModalState extends State<Studio3DModal> {
                     );
                   }),
                   const SizedBox(width: 10),
+                  _headerAction(Icons.undo_rounded, '실행취소', _undoStack.isNotEmpty ? _undo : () {}),
+                  const SizedBox(width: 4),
+                  _headerAction(Icons.redo_rounded, '다시실행', _redoStack.isNotEmpty ? _redo : () {}),
+                  const SizedBox(width: 6),
                   _headerAction(Icons.add_box_outlined, '신규', _createNewProjectDialog),
                   const SizedBox(width: 4),
                   _headerAction(Icons.folder_open_outlined, '열기', _openProjectPickerDialog),
+                  const SizedBox(width: 4),
+                  _headerAction(Icons.upload_file_outlined, 'OBJ 불러오기', _importExternalObjModel),
                   const SizedBox(width: 4),
                   _headerAction(Icons.save_outlined, '저장/동기화', _saveAndSyncProject),
                   const SizedBox(width: 4),
@@ -1257,12 +1461,42 @@ class _Studio3DModalState extends State<Studio3DModal> {
         _sliderRow('Y', obj.posY, -3, 5, (v) => setState(() => obj.posY = v)),
         _sliderRow('Z', obj.posZ, -5, 5, (v) => setState(() => obj.posZ = v)),
         const SizedBox(height: 8),
+        const Text('회전 (Rotation °)', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11)),
+        _sliderRow('RX', obj.rotX, -180, 180, (v) => setState(() => obj.rotX = v)),
+        _sliderRow('RY', obj.rotY, -180, 180, (v) => setState(() => obj.rotY = v)),
+        _sliderRow('RZ', obj.rotZ, -180, 180, (v) => setState(() => obj.rotZ = v)),
+        const SizedBox(height: 8),
         const Text('크기 (Scale)', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11)),
         _sliderRow('W', obj.scaleX, 0.2, 8, (v) => setState(() => obj.scaleX = v)),
         _sliderRow('H', obj.scaleY, 0.1, 6, (v) => setState(() => obj.scaleY = v)),
         _sliderRow('D', obj.scaleZ, 0.2, 8, (v) => setState(() => obj.scaleZ = v)),
 
         const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: Color(0xFF3E3E3E))),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('텍스처 이미지 맵핑', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11)),
+            InkWell(
+              borderRadius: BorderRadius.circular(5),
+              onTap: () => _pickExternalTexture(obj),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(color: const Color(0xFF383838), borderRadius: BorderRadius.circular(5)),
+                child: const Text('이미지 선택', style: TextStyle(color: Color(0xFF38BDF8), fontSize: 10.5)),
+              ),
+            ),
+          ],
+        ),
+        if (obj.material.albedoTexturePath != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '연결됨: ${obj.material.albedoTexturePath!.replaceAll(r"\", "/").split("/").last}',
+              style: const TextStyle(color: Color(0xFF34D399), fontSize: 10),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        const SizedBox(height: 10),
         const Text('무료 PBR 머티리얼 프리셋', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11)),
         const SizedBox(height: 6),
         Wrap(
@@ -1367,6 +1601,8 @@ class _Viewport3DPainter extends CustomPainter {
   final double yaw;
   final double pitch;
   final double zoom;
+  final Offset panOffset;
+  final bool wireframeMode;
   final bool sculptMode;
 
   _Viewport3DPainter({
@@ -1375,6 +1611,8 @@ class _Viewport3DPainter extends CustomPainter {
     required this.yaw,
     required this.pitch,
     required this.zoom,
+    this.panOffset = Offset.zero,
+    this.wireframeMode = false,
     this.sculptMode = false,
   });
 
@@ -1388,10 +1626,15 @@ class _Viewport3DPainter extends CustomPainter {
     return _Vec3(x1, y2, z2);
   }
 
+  _Vec3 _worldRot(double lx, double ly, double lz, Scene3DObject o) {
+    final p = Studio3DService.transformLocalPoint(lx, ly, lz, o);
+    return _rotate(_Vec3(p[0], p[1], p[2]));
+  }
+
   Offset _project(_Vec3 r, Size size) {
-    final dist = 12.0;
+    const dist = 12.0;
     final persp = (dist / (dist - r.z).clamp(1.5, 40.0)) * 68.0 * zoom;
-    return Offset(size.width / 2 + r.x * persp, size.height / 2 - r.y * persp);
+    return Offset(size.width / 2 + panOffset.dx + r.x * persp, size.height / 2 + panOffset.dy - r.y * persp);
   }
 
   @override
@@ -1422,6 +1665,30 @@ class _Viewport3DPainter extends CustomPainter {
     for (final o in objects.where((e) => e.isVisible)) {
       final isSel = o.id == selectedId;
       final baseColor = Color(o.material.albedoColor);
+
+      if (o.meshType == Mesh3DType.customObj && o.customVertices.isNotEmpty) {
+        final transformed = o.customVertices.map((v) => _worldRot(v[0], v[1], v[2], o)).toList();
+        for (int fIdx = 0; fIdx < o.customFaces.length; fIdx++) {
+          final f = o.customFaces[fIdx];
+          if (f.length < 3) continue;
+          double depth = 0;
+          final pts = <Offset>[];
+          bool valid = true;
+          for (final vi in f) {
+            if (vi < 0 || vi >= transformed.length) {
+              valid = false;
+              break;
+            }
+            depth += transformed[vi].z;
+            pts.add(_project(transformed[vi], size));
+          }
+          if (!valid) continue;
+          depth /= f.length;
+          final shade = (0.58 + (fIdx % 5) * 0.08 + o.material.emissive * 0.25).clamp(0.3, 1.0);
+          faces.add(_Face3D(pts, depth, _shadeColor(baseColor, shade), isSel));
+        }
+        continue;
+      }
 
       if (o.hasSculpt || (sculptMode && isSel && o.meshType != Mesh3DType.light && o.meshType != Mesh3DType.camera)) {
         const rings = Scene3DObject.sculptRings;
@@ -1497,20 +1764,18 @@ class _Viewport3DPainter extends CustomPainter {
         continue;
       }
 
-      // Box / Plane / Cylinder approximated as shaded 3D prism
-      final hx = o.scaleX * 0.5;
-      final hy = o.scaleY * 0.5;
-      final hz = o.scaleZ * 0.5;
-      final verts = [
-        _rotate(_Vec3(o.posX - hx, o.posY - hy, o.posZ - hz)),
-        _rotate(_Vec3(o.posX + hx, o.posY - hy, o.posZ - hz)),
-        _rotate(_Vec3(o.posX + hx, o.posY + hy, o.posZ - hz)),
-        _rotate(_Vec3(o.posX - hx, o.posY + hy, o.posZ - hz)),
-        _rotate(_Vec3(o.posX - hx, o.posY - hy, o.posZ + hz)),
-        _rotate(_Vec3(o.posX + hx, o.posY - hy, o.posZ + hz)),
-        _rotate(_Vec3(o.posX + hx, o.posY + hy, o.posZ + hz)),
-        _rotate(_Vec3(o.posX - hx, o.posY + hy, o.posZ + hz)),
+      // Box / Plane / Cylinder with full 3-axis Euler Rotation
+      const localBoxVerts = [
+        [-0.5, -0.5, -0.5],
+        [0.5, -0.5, -0.5],
+        [0.5, 0.5, -0.5],
+        [-0.5, 0.5, -0.5],
+        [-0.5, -0.5, 0.5],
+        [0.5, -0.5, 0.5],
+        [0.5, 0.5, 0.5],
+        [-0.5, 0.5, 0.5],
       ];
+      final verts = localBoxVerts.map((v) => _worldRot(v[0], v[1], v[2], o)).toList();
       const quadIdx = [
         [0, 1, 2, 3], // back
         [4, 5, 6, 7], // front
@@ -1540,13 +1805,17 @@ class _Viewport3DPainter extends CustomPainter {
         path.lineTo(f.pts[i].dx, f.pts[i].dy);
       }
       path.close();
-      canvas.drawPath(path, Paint()..color = f.color);
+      if (!wireframeMode) {
+        canvas.drawPath(path, Paint()..color = f.color);
+      }
       canvas.drawPath(
         path,
         Paint()
-          ..color = f.isSelected ? const Color(0xFF0C8CE9) : Colors.black.withValues(alpha: 0.25)
+          ..color = f.isSelected
+              ? const Color(0xFF0C8CE9)
+              : (wireframeMode ? const Color(0xFF38BDF8).withValues(alpha: 0.75) : Colors.black.withValues(alpha: 0.25))
           ..style = PaintingStyle.stroke
-          ..strokeWidth = f.isSelected ? 1.8 : 0.8,
+          ..strokeWidth = f.isSelected ? 1.8 : (wireframeMode ? 1.0 : 0.8),
       );
     }
 

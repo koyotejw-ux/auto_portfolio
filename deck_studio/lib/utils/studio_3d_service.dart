@@ -19,6 +19,7 @@ enum Mesh3DType {
   plane,
   light,
   camera,
+  customObj,
 }
 
 class PbrMaterial3D {
@@ -28,6 +29,7 @@ class PbrMaterial3D {
   double roughness;
   double emissive;
   String texturePattern; // 'none', 'checker', 'grid', 'wood', 'brick', 'noise'
+  String? albedoTexturePath; // Optional external PNG/JPG texture file path
 
   PbrMaterial3D({
     this.name = 'Default PBR',
@@ -36,6 +38,7 @@ class PbrMaterial3D {
     this.roughness = 0.45,
     this.emissive = 0.0,
     this.texturePattern = 'none',
+    this.albedoTexturePath,
   });
 
   Map<String, dynamic> toJson() => {
@@ -45,6 +48,7 @@ class PbrMaterial3D {
         'roughness': roughness,
         'emissive': emissive,
         'texturePattern': texturePattern,
+        if (albedoTexturePath != null) 'albedoTexturePath': albedoTexturePath,
       };
 
   factory PbrMaterial3D.fromJson(Map<String, dynamic> j) => PbrMaterial3D(
@@ -54,6 +58,7 @@ class PbrMaterial3D {
         roughness: (j['roughness'] as num?)?.toDouble() ?? 0.45,
         emissive: (j['emissive'] as num?)?.toDouble() ?? 0.0,
         texturePattern: j['texturePattern'] as String? ?? 'none',
+        albedoTexturePath: j['albedoTexturePath'] as String?,
       );
 
   PbrMaterial3D clone() => PbrMaterial3D(
@@ -63,6 +68,7 @@ class PbrMaterial3D {
         roughness: roughness,
         emissive: emissive,
         texturePattern: texturePattern,
+        albedoTexturePath: albedoTexturePath,
       );
 }
 
@@ -122,6 +128,9 @@ class Scene3DObject {
   List<double> sculptOffsets;
   /// Freehand UV texture paint strokes drawn directly onto the object's texture map
   List<PaintStroke3D> paintStrokes;
+  /// Optional imported Wavefront .obj geometry (normalized local vertices & 0-based face indices)
+  List<List<double>> customVertices;
+  List<List<int>> customFaces;
 
   Scene3DObject({
     required this.id,
@@ -140,11 +149,15 @@ class Scene3DObject {
     PbrMaterial3D? material,
     List<double>? sculptOffsets,
     List<PaintStroke3D>? paintStrokes,
+    List<List<double>>? customVertices,
+    List<List<int>>? customFaces,
   })  : material = material ?? PbrMaterial3D(),
         sculptOffsets = sculptOffsets != null && sculptOffsets.length == sculptVertexCount
             ? List<double>.from(sculptOffsets)
             : List<double>.filled(sculptVertexCount, 0.0),
-        paintStrokes = paintStrokes ?? [];
+        paintStrokes = paintStrokes ?? [],
+        customVertices = customVertices ?? [],
+        customFaces = customFaces ?? [];
 
   bool get hasSculpt => sculptOffsets.any((v) => v.abs() > 0.001);
 
@@ -159,6 +172,8 @@ class Scene3DObject {
         'material': material.toJson(),
         if (hasSculpt) 'sculptOffsets': sculptOffsets,
         if (paintStrokes.isNotEmpty) 'paintStrokes': paintStrokes.map((s) => s.toJson()).toList(),
+        if (customVertices.isNotEmpty) 'customVertices': customVertices,
+        if (customFaces.isNotEmpty) 'customFaces': customFaces,
       };
 
   factory Scene3DObject.fromJson(Map<String, dynamic> j) {
@@ -192,6 +207,14 @@ class Scene3DObject {
           ?.whereType<Map<String, dynamic>>()
           .map(PaintStroke3D.fromJson)
           .toList(),
+      customVertices: ((j['customVertices'] as List?) ?? [])
+          .whereType<List>()
+          .map((v) => v.map((n) => (n as num).toDouble()).toList())
+          .toList(),
+      customFaces: ((j['customFaces'] as List?) ?? [])
+          .whereType<List>()
+          .map((f) => f.map((n) => (n as num).toInt()).toList())
+          .toList(),
     );
   }
 
@@ -212,6 +235,8 @@ class Scene3DObject {
         material: material.clone(),
         sculptOffsets: List<double>.from(sculptOffsets),
         paintStrokes: paintStrokes.map((s) => s.clone()).toList(),
+        customVertices: customVertices.map((v) => List<double>.from(v)).toList(),
+        customFaces: customFaces.map((f) => List<int>.from(f)).toList(),
       );
 }
 
@@ -717,6 +742,113 @@ animate();
 ''';
   }
 
+  /// Apply object's Scale -> 3-Axis Euler Rotation (X, Y, Z in degrees) -> Translation
+  static List<double> transformLocalPoint(double lx, double ly, double lz, Scene3DObject o) {
+    double x = lx * o.scaleX;
+    double y = ly * o.scaleY;
+    double z = lz * o.scaleZ;
+
+    if (o.rotX != 0) {
+      final rad = o.rotX * math.pi / 180.0;
+      final c = math.cos(rad), s = math.sin(rad);
+      final ny = y * c - z * s;
+      final nz = y * s + z * c;
+      y = ny;
+      z = nz;
+    }
+    if (o.rotY != 0) {
+      final rad = o.rotY * math.pi / 180.0;
+      final c = math.cos(rad), s = math.sin(rad);
+      final nx = x * c + z * s;
+      final nz = -x * s + z * c;
+      x = nx;
+      z = nz;
+    }
+    if (o.rotZ != 0) {
+      final rad = o.rotZ * math.pi / 180.0;
+      final c = math.cos(rad), s = math.sin(rad);
+      final nx = x * c - y * s;
+      final ny = x * s + y * c;
+      x = nx;
+      y = ny;
+    }
+    return [x + o.posX, y + o.posY, z + o.posZ];
+  }
+
+  /// Import an external Wavefront .obj 3D model file into a Scene3DObject (auto-centered & normalized)
+  static Scene3DObject? importObjFile(String filePath) {
+    final file = File(filePath);
+    if (!file.existsSync()) return null;
+
+    final rawVerts = <List<double>>[];
+    final faces = <List<int>>[];
+
+    for (final rawLine in file.readAsLinesSync()) {
+      final line = rawLine.trim();
+      if (line.startsWith('v ')) {
+        final parts = line.split(RegExp(r'\s+'));
+        if (parts.length >= 4) {
+          final x = double.tryParse(parts[1]);
+          final y = double.tryParse(parts[2]);
+          final z = double.tryParse(parts[3]);
+          if (x != null && y != null && z != null) {
+            rawVerts.add([x, y, z]);
+          }
+        }
+      } else if (line.startsWith('f ')) {
+        final parts = line.split(RegExp(r'\s+')).skip(1).toList();
+        final idxs = <int>[];
+        for (final p in parts) {
+          final vToken = p.split('/').first;
+          final parsed = int.tryParse(vToken);
+          if (parsed != null) {
+            final zeroBased = parsed > 0 ? parsed - 1 : rawVerts.length + parsed;
+            if (zeroBased >= 0 && zeroBased < rawVerts.length) {
+              idxs.add(zeroBased);
+            }
+          }
+        }
+        if (idxs.length >= 3) {
+          faces.add(idxs);
+        }
+      }
+    }
+
+    if (rawVerts.isEmpty || faces.isEmpty) return null;
+
+    // Normalize to fit inside [-0.7, 0.7] centered at origin
+    double minX = rawVerts[0][0], maxX = rawVerts[0][0];
+    double minY = rawVerts[0][1], maxY = rawVerts[0][1];
+    double minZ = rawVerts[0][2], maxZ = rawVerts[0][2];
+    for (final v in rawVerts) {
+      if (v[0] < minX) minX = v[0];
+      if (v[0] > maxX) maxX = v[0];
+      if (v[1] < minY) minY = v[1];
+      if (v[1] > maxY) maxY = v[1];
+      if (v[2] < minZ) minZ = v[2];
+      if (v[2] > maxZ) maxZ = v[2];
+    }
+    final cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+    final maxExtent = math.max(maxX - minX, math.max(maxY - minY, maxZ - minZ)).clamp(0.001, double.infinity);
+    final normVerts = rawVerts
+        .map((v) => [(v[0] - cx) / maxExtent * 1.4, (v[1] - cy) / maxExtent * 1.4, (v[2] - cz) / maxExtent * 1.4])
+        .toList();
+
+    final baseName = file.path.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.obj$', caseSensitive: false), '');
+    return Scene3DObject(
+      id: 'obj_import_${DateTime.now().microsecondsSinceEpoch}',
+      name: '$baseName (Imported)',
+      meshType: Mesh3DType.customObj,
+      posY: 0.2,
+      scaleX: 1.5,
+      scaleY: 1.5,
+      scaleZ: 1.5,
+      material: PbrMaterial3D(name: '${baseName}_Mat', albedoColor: 0xFF38BDF8, metallic: 0.25, roughness: 0.4),
+      customVertices: normVerts,
+      customFaces: faces.take(1200).toList(),
+    );
+  }
+
   /// Generate real Wavefront .obj (3D mesh vertices, UVs, faces) and .mtl (PBR materials)
   /// that can be directly dragged & dropped into Unity, Blender, Unreal Engine, and Godot!
   static ({String obj, String mtl}) generateWavefrontObjAndMtl(Scene3DProject project) {
@@ -753,18 +885,28 @@ animate();
         ..writeln('Ns ${((1.0 - o.material.roughness) * 200).clamp(10, 200).toStringAsFixed(1)}')
         ..writeln('Pm ${o.material.metallic.toStringAsFixed(3)}')
         ..writeln('Pr ${o.material.roughness.toStringAsFixed(3)}')
-        ..writeln('d 1.0')
-        ..writeln();
+        ..writeln('d 1.0');
+      if (o.material.albedoTexturePath != null && o.material.albedoTexturePath!.isNotEmpty) {
+        final texName = o.material.albedoTexturePath!.replaceAll(r'\', '/').split('/').last;
+        mtl.writeln('map_Kd Textures/$texName');
+      }
+      mtl.writeln();
 
       obj
         ..writeln('o $safeName')
         ..writeln('usemtl $matName');
 
-      final hx = o.scaleX * 0.5;
-      final hy = o.scaleY * 0.5;
-      final hz = o.scaleZ * 0.5;
-
-      if (o.meshType == Mesh3DType.sphere || o.hasSculpt) {
+      if (o.meshType == Mesh3DType.customObj && o.customVertices.isNotEmpty) {
+        for (final v in o.customVertices) {
+          final tv = transformLocalPoint(v[0], v[1], v[2], o);
+          obj.writeln('v ${tv[0].toStringAsFixed(4)} ${tv[1].toStringAsFixed(4)} ${tv[2].toStringAsFixed(4)}');
+        }
+        for (final f in o.customFaces) {
+          final faceTokens = f.map((i) => '${vertexOffset + i}').join(' ');
+          obj.writeln('f $faceTokens');
+        }
+        vertexOffset += o.customVertices.length;
+      } else if (o.meshType == Mesh3DType.sphere || o.hasSculpt) {
         const rings = Scene3DObject.sculptRings;
         const sectors = Scene3DObject.sculptSectors;
         final verts = <List<double>>[];
@@ -774,10 +916,12 @@ animate();
           for (int sIdx = 0; sIdx <= sectors; sIdx++) {
             final theta = 2 * math.pi * sIdx / sectors;
             final disp = 1.0 + (vIdx < o.sculptOffsets.length ? o.sculptOffsets[vIdx] : 0.0);
-            final x = o.posX + math.sin(phi) * math.cos(theta) * hx * disp;
-            final y = o.posY + math.cos(phi) * hy * disp;
-            final z = o.posZ + math.sin(phi) * math.sin(theta) * hz * disp;
-            verts.add([x, y, z]);
+            verts.add(transformLocalPoint(
+              math.sin(phi) * math.cos(theta) * 0.5 * disp,
+              math.cos(phi) * 0.5 * disp,
+              math.sin(phi) * math.sin(theta) * 0.5 * disp,
+              o,
+            ));
             vIdx++;
           }
         }
@@ -797,15 +941,15 @@ animate();
         vertexOffset += verts.length;
       } else if (o.meshType == Mesh3DType.cone) {
         const segs = 12;
-        obj.writeln('v ${o.posX.toStringAsFixed(4)} ${(o.posY + hy).toStringAsFixed(4)} ${o.posZ.toStringAsFixed(4)}');
+        final apex = transformLocalPoint(0, 0.5, 0, o);
+        obj.writeln('v ${apex[0].toStringAsFixed(4)} ${apex[1].toStringAsFixed(4)} ${apex[2].toStringAsFixed(4)}');
         final apexIdx = vertexOffset;
         vertexOffset++;
         final baseStart = vertexOffset;
         for (int k = 0; k < segs; k++) {
           final ang = 2 * math.pi * k / segs;
-          final x = o.posX + math.cos(ang) * hx;
-          final z = o.posZ + math.sin(ang) * hz;
-          obj.writeln('v ${x.toStringAsFixed(4)} ${(o.posY - hy).toStringAsFixed(4)} ${z.toStringAsFixed(4)}');
+          final bp = transformLocalPoint(math.cos(ang) * 0.5, -0.5, math.sin(ang) * 0.5, o);
+          obj.writeln('v ${bp[0].toStringAsFixed(4)} ${bp[1].toStringAsFixed(4)} ${bp[2].toStringAsFixed(4)}');
         }
         vertexOffset += segs;
         for (int k = 0; k < segs; k++) {
@@ -818,12 +962,14 @@ animate();
         final topStart = vertexOffset;
         for (int k = 0; k < segs; k++) {
           final ang = 2 * math.pi * k / segs;
-          obj.writeln('v ${(o.posX + math.cos(ang) * hx).toStringAsFixed(4)} ${(o.posY + hy).toStringAsFixed(4)} ${(o.posZ + math.sin(ang) * hz).toStringAsFixed(4)}');
+          final tp = transformLocalPoint(math.cos(ang) * 0.5, 0.5, math.sin(ang) * 0.5, o);
+          obj.writeln('v ${tp[0].toStringAsFixed(4)} ${tp[1].toStringAsFixed(4)} ${tp[2].toStringAsFixed(4)}');
         }
         final botStart = vertexOffset + segs;
         for (int k = 0; k < segs; k++) {
           final ang = 2 * math.pi * k / segs;
-          obj.writeln('v ${(o.posX + math.cos(ang) * hx).toStringAsFixed(4)} ${(o.posY - hy).toStringAsFixed(4)} ${(o.posZ + math.sin(ang) * hz).toStringAsFixed(4)}');
+          final bp = transformLocalPoint(math.cos(ang) * 0.5, -0.5, math.sin(ang) * 0.5, o);
+          obj.writeln('v ${bp[0].toStringAsFixed(4)} ${bp[1].toStringAsFixed(4)} ${bp[2].toStringAsFixed(4)}');
         }
         vertexOffset += segs * 2;
         for (int k = 0; k < segs; k++) {
@@ -831,18 +977,19 @@ animate();
           obj.writeln('f ${topStart + k} ${botStart + k} ${botStart + next} ${topStart + next}');
         }
       } else {
-        // Cube / Plane 8-vertex box
-        final boxVerts = [
-          [o.posX - hx, o.posY - hy, o.posZ - hz],
-          [o.posX + hx, o.posY - hy, o.posZ - hz],
-          [o.posX + hx, o.posY + hy, o.posZ - hz],
-          [o.posX - hx, o.posY + hy, o.posZ - hz],
-          [o.posX - hx, o.posY - hy, o.posZ + hz],
-          [o.posX + hx, o.posY - hy, o.posZ + hz],
-          [o.posX + hx, o.posY + hy, o.posZ + hz],
-          [o.posX - hx, o.posY + hy, o.posZ + hz],
+        // Cube / Plane 8-vertex box with 3-axis rotation
+        const localVerts = [
+          [-0.5, -0.5, -0.5],
+          [0.5, -0.5, -0.5],
+          [0.5, 0.5, -0.5],
+          [-0.5, 0.5, -0.5],
+          [-0.5, -0.5, 0.5],
+          [0.5, -0.5, 0.5],
+          [0.5, 0.5, 0.5],
+          [-0.5, 0.5, 0.5],
         ];
-        for (final v in boxVerts) {
+        for (final lv in localVerts) {
+          final v = transformLocalPoint(lv[0], lv[1], lv[2], o);
           obj.writeln('v ${v[0].toStringAsFixed(4)} ${v[1].toStringAsFixed(4)} ${v[2].toStringAsFixed(4)}');
         }
         const faces = [
@@ -1038,6 +1185,18 @@ Material:
 
     if (format == 'threejs' || format == 'all') {
       await writeF('Web3D_ThreeJS/index.html', generateThreeJsHtml(project));
+    }
+
+    // Copy any external mapped texture images into Textures/ so .mtl map_Kd resolves immediately
+    for (final o in project.objects) {
+      final tp = o.material.albedoTexturePath;
+      if (tp != null && tp.isNotEmpty && File(tp).existsSync()) {
+        final texName = tp.replaceAll(r'\', '/').split('/').last;
+        final dest = File('${root.path}/Textures/$texName');
+        if (!dest.parent.existsSync()) dest.parent.createSync(recursive: true);
+        await File(tp).copy(dest.path);
+        created.add(dest.path);
+      }
     }
 
     return (exportDir: root.path, files: created);
