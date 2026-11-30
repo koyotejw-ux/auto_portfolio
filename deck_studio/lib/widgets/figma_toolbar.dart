@@ -47,6 +47,7 @@ class FigmaToolbar extends StatelessWidget {
   final VoidCallback? onOpenAiAgent;
   final VoidCallback? onOpenPlayConsole;
   final VoidCallback? onOpenFigJam;
+  final VoidCallback? onOpen3DStudio;
 
   const FigmaToolbar({
     super.key,
@@ -85,6 +86,7 @@ class FigmaToolbar extends StatelessWidget {
     this.onOpenAiAgent,
     this.onOpenPlayConsole,
     this.onOpenFigJam,
+    this.onOpen3DStudio,
   });
 
   static const Color _surface = Color(0xFF2C2C2C);
@@ -223,6 +225,16 @@ class FigmaToolbar extends StatelessWidget {
               tooltip: 'FigJam Flowchart / IA / Charts',
               accentColor: const Color(0xFF10B981),
               onPressed: onOpenFigJam!,
+            ),
+          ],
+          if (onOpen3DStudio != null) ...[
+            const SizedBox(width: 4),
+            _buildActionChip(
+              icon: Icons.view_in_ar_rounded,
+              label: '3D',
+              tooltip: '3D Engine Studio (Unity / Unreal / Blender / Godot)',
+              accentColor: const Color(0xFF38BDF8),
+              onPressed: onOpen3DStudio!,
             ),
           ],
           if (onOpenAiAgent != null) ...[

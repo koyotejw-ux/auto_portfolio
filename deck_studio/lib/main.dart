@@ -22,6 +22,7 @@ import 'widgets/figma_shortcuts_modal.dart';
 import 'widgets/store_mockup_screenshot_modal.dart';
 import 'widgets/google_play_console_studio_modal.dart';
 import 'widgets/figjam_studio_modal.dart';
+import 'widgets/studio_3d_modal.dart';
 import 'utils/flutter_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
@@ -331,6 +332,29 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
       builder: (ctx) => GooglePlayConsoleStudioModal(
         activeSlide: _currentSlide,
         projectRoot: _loadedFlutterProjectPath,
+      ),
+    );
+  }
+
+  void _open3DStudioModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => Studio3DModal(
+        workspaceRoot: _loadedFlutterProjectPath,
+        onInsertToCanvas: (renderElem) {
+          _recordUndoState();
+          setState(() {
+            _currentSlide.elements.add(renderElem);
+            _selectedElement = renderElem;
+            _selectedElementIds = {renderElem.id};
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('3D 씬 [${renderElem.name}]을 현재 슬라이드에 삽입했습니다!'),
+              backgroundColor: const Color(0xFF0C8CE9),
+            ),
+          );
+        },
       ),
     );
   }
@@ -2025,6 +2049,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   onOpenComponentLibrary: _openElementLibrary,
                   onOpenDesignSystem: _openDesignSystemModal,
                   onOpenFigJam: () => _openFigJamStudioModal(initialMode: 'flowchart'),
+                  onOpen3DStudio: _open3DStudioModal,
                   onOpenAiAgent: () {
                     setState(() {
                       _showUiPanels = true;
@@ -2201,6 +2226,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 case 'figjam_chart':
                   _openFigJamStudioModal(initialMode: 'chart');
                   break;
+                case 'studio_3d':
+                  _open3DStudioModal();
+                  break;
                 case 'components':
                   _openElementLibrary();
                   break;
@@ -2231,7 +2259,8 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               const PopupMenuDivider(height: 8),
               _figmaMenuItem('figjam_flow', Icons.alt_route_rounded, 'FigJam: UX/UI Flowchart 자동 분석', ''),
               _figmaMenuItem('figjam_ia', Icons.account_tree_outlined, 'FigJam: IA (정보구조도) 트리', ''),
-              _figmaMenuItem('figjam_chart', Icons.bar_chart_rounded, 'FigJam: 차트 & 그래프 보드', ''),
+              _figmaMenuItem('figjam_chart', Icons.bar_chart_rounded, 'FigJam: UX 차트 & 그래프', ''),
+              _figmaMenuItem('studio_3d', Icons.view_in_ar_rounded, '3D 엔진 스튜디오 (Unity / Unreal / Blender)', ''),
               const PopupMenuDivider(height: 8),
               _figmaMenuItem('variables', Icons.tune_rounded, 'Local Variables (디자인 시스템)', ''),
               _figmaMenuItem('components', Icons.grid_view_rounded, '컴포넌트 라이브러리', 'Shift+I'),

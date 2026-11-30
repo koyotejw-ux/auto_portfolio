@@ -1,0 +1,88 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:deck_studio/utils/studio_3d_service.dart';
+import 'package:deck_studio/widgets/studio_3d_modal.dart';
+
+void main() {
+  group('Studio3DService — Engine CRUD, Blender/Unity/Unreal Sync & AI', () {
+    test('creates, saves, lists, exports native engine files, and deletes 3D projects', () async {
+      final tempDir = Directory.systemTemp.createTempSync('deck3d_test_');
+      try {
+        // 1. Unity project + Blender script
+        final unityProj = Studio3DService.createDefaultProject(name: 'TestUnityApp', engine: Engine3DType.unity);
+        final unityDir = await Studio3DService.saveProjectToDisk(unityProj, tempDir.path);
+        expect(File('$unityDir/scene.deck3d.json').existsSync(), isTrue);
+        expect(File('$unityDir/blender/build_scene.py').existsSync(), isTrue);
+        expect(File('$unityDir/Assets/Editor/DeckStudioSceneSync.cs').existsSync(), isTrue);
+
+        // 2. Unreal project (.uproject + Python Editor sync)
+        final unrealProj = Studio3DService.createDefaultProject(name: 'TestUnrealApp', engine: Engine3DType.unreal);
+        final unrealDir = await Studio3DService.saveProjectToDisk(unrealProj, tempDir.path);
+        expect(File('$unrealDir/TestUnrealApp.uproject').existsSync(), isTrue);
+        expect(File('$unrealDir/Content/Python/deck_studio_unreal_sync.py').existsSync(), isTrue);
+
+        // 3. Godot 4 project (.tscn + project.godot)
+        final godotProj = Studio3DService.createDefaultProject(name: 'TestGodotApp', engine: Engine3DType.godot);
+        final godotDir = await Studio3DService.saveProjectToDisk(godotProj, tempDir.path);
+        expect(File('$godotDir/project.godot').existsSync(), isTrue);
+        expect(File('$godotDir/main.tscn').existsSync(), isTrue);
+
+        // 4. List & Delete
+        final listed = Studio3DService.listProjects(tempDir.path);
+        expect(listed.length, 3);
+
+        final deleted = await Studio3DService.deleteProjectFromDisk(unityProj);
+        expect(deleted, isTrue);
+        expect(Studio3DService.listProjects(tempDir.path).length, 2);
+      } finally {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      }
+    });
+
+    test('generates valid Blender, Unity, Unreal, Godot, Three.js scripts and procedural AI 3D scenes', () async {
+      final proj = Studio3DService.createDefaultProject(name: 'CyberDemo');
+      expect(Studio3DService.generateBlenderPythonScript(proj, './out'), contains('export_scene.gltf'));
+      expect(Studio3DService.generateUnityEditorSyncScript(proj), contains('MenuItem("DeckStudio/Sync 3D Scene'));
+      expect(Studio3DService.generateUnrealPythonScript(proj), contains('unreal.StaticMeshActor'));
+      expect(Studio3DService.generateGodotTscn(proj), contains('[gd_scene format=3]'));
+      expect(Studio3DService.generateThreeJsHtml(proj), contains('THREE.WebGLRenderer'));
+
+      final aiObjs = await Studio3DService.generateOrModifySceneWithAi(
+        prompt: '사이버펑크 네온 도시',
+        currentObjects: proj.objects,
+      );
+      expect(aiObjs.length, greaterThanOrEqualTo(4));
+    });
+
+    testWidgets('renders Studio3DModal cleanly without layout overflow and allows adding primitives',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+
+      final tempDir = Directory.systemTemp.createTempSync('deck3d_widget_');
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: Scaffold(body: Studio3DModal(workspaceRoot: tempDir.path)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('3D Engine Studio'), findsOneWidget);
+      expect(find.text('UNITY'), findsOneWidget);
+      expect(find.text('UNREAL'), findsOneWidget);
+      expect(find.text('Blender GLB/FBX'), findsOneWidget);
+
+      // Tap '+ 큐브' in bottom dock
+      await tester.tap(find.text('큐브'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('씬 계층 (6)'), findsOneWidget);
+    });
+  });
+}
