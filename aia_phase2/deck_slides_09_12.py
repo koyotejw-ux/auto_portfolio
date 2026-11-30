@@ -66,45 +66,45 @@ def make_slide_09():
     print(f"Generated: {out_path}")
 
 # -------------------------------------------------------------
-# SLIDE 10: CORE JOURNEY - SENIOR MODE CLAIMS (고령자모드 보험금 청구 전용)
+# SLIDE 10: CORE JOURNEY - SENIOR MODE PREMIUM PAYMENT (Official Figma)
 # -------------------------------------------------------------
 def make_slide_10():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
         draw, 10, 
-        "CORE JOURNEY · SENIOR CLAIMS", 
+        "CORE JOURNEY · PREMIUM PAYMENT", 
         "Core Journey | ", 
-        "고령자모드 보험금 청구 화면설계 및 4단계 UI", 
-        "화면설계서 원본 기반: 서류 준비 안내, 영수증 OCR 촬영, 수령 계좌 선택, 청구서 접수 완료까지 4단계 엔드투엔드", 
-        right_badge=("SENIOR CLAIMS CORE", "green")
+        "고령자모드 보험료 납입 4단계 핵심 UI (Figma 원본)", 
+        "납입 가능 계약 조회, 4대 결제 수단 선택, 기존 등록 계좌 원터치 연동 및 납입 완료까지 공식 화면설계 반영", 
+        right_badge=("OFFICIAL FIGMA UI", "red")
     )
     
-    # 4 Sequential UI Screens for Insurance Claims (From authentic Figma file)
-    claim_steps = [
+    # 4 Sequential UI Screens for Premium Payment (From authentic Figma file)
+    pay_steps = [
         {
             "tag": "STEP 01",
-            "title": "청구 서류 준비 안내",
-            "screen": "figma_claim_step1.png",
-            "desc": "병원비 청구 필수 서류 안내 및 간편 청구 가이드 제공으로 서류 누락 원천 방지"
+            "title": "01. 납입 계약 선택",
+            "screen": "figma_pay_01_list_800.png",
+            "desc": "바로 납입 가능한 총 보험료와 보유 계약 리스트를 큰글씨로 한눈에 확인·다중 선택"
         },
         {
             "tag": "STEP 02",
-            "title": "서류 등록 & 사진 촬영",
-            "screen": "figma_claim_step2.png",
-            "desc": "진단서/영수증 글씨 식별 안내, 구겨짐·그림자 자동 보정 및 모바일 사진 업로드"
+            "title": "02. 납입 방법 선택",
+            "screen": "figma_pay_02_method.png",
+            "desc": "실시간 계좌이체·신용카드·휴대폰·가상계좌 4대 납입 수단을 1-Tap 대형 버튼으로 선택"
         },
         {
             "tag": "STEP 03",
-            "title": "청구 정보 & 전자서명",
-            "screen": "figma_claim_step3.png",
-            "desc": "지정 수령 계좌(카카오뱅크 등) 자동 세팅 및 원터치 전자서명 날인 지원"
+            "title": "03. 등록 계좌 즉시 선택",
+            "screen": "figma_pay_03_account.png",
+            "desc": "신한은행·농협 등 기존 등록 계좌 자동 불러오기로 계좌번호 수기 입력 부담 원천 제거"
         },
         {
             "tag": "STEP 04",
-            "title": "내용 최종확인 및 제출",
-            "screen": "figma_claim_step4.png",
-            "desc": "피보험자·사고내용 최종 확인, 1-Tap 청구서 제출 및 실시간 접수 번호 발급"
+            "title": "04. 보험료 납입 완료",
+            "screen": "figma_pay_05_done.png",
+            "desc": "출금 계좌·총 납입보험료·증권번호 요약 및 대형 체크마크로 명확한 안심 완료 피드백"
         }
     ]
     
@@ -113,12 +113,12 @@ def make_slide_10():
     start_x = 100
     start_y = 220
     
-    for i, step in enumerate(claim_steps):
+    for i, step in enumerate(pay_steps):
         sx = start_x + i * (sw + 23)
         draw.rounded_rectangle([sx, start_y, sx + sw, start_y + sh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
         
-        # Tag & Title (Clean top positioning with generous 25px breathing margin)
-        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=step["tag"], font=get_font(10.5, 'bold'), theme='green' if i in [0, 3] else 'blue', pad_x=12, height=22)
+        # Tag & Title (Clean top positioning with generous breathing margin)
+        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=step["tag"], font=get_font(10.5, 'bold'), theme='red' if i in [0, 3] else 'blue', pad_x=12, height=22)
         draw.text((sx + 20, start_y + 58), step["title"], font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
         
         screen_path = os.path.join(CORE_DIR, step["screen"])
@@ -126,15 +126,15 @@ def make_slide_10():
         
         if i < 3:
             arrow_x = sx + sw + 4
-            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=(16, 185, 129), width=2, arrow_size=6)
+            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=AIA_RED, width=2, arrow_size=6)
         
         # Bottom Description Card
-        draw.rounded_rectangle([sx + 20, start_y + sh - 85, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw.rounded_rectangle([sx + 20, start_y + sh - 88, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
         lines = wrap_text(step["desc"], get_font(11.5, 'regular'), sw - 56, draw)
         dy = start_y + sh - 74
         for line in lines:
             draw.text((sx + 28, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
-            dy += 18
+            dy += 19
             
     draw_slide_footer(draw, 10, 12, dark_mode=False)
     out_path = os.path.join(OUT_DIR, "slide_10.png")
