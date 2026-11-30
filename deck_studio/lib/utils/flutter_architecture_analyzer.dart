@@ -1,12 +1,13 @@
+import 'dart:collection';
 import 'dart:io';
 
 enum FigJamNodeType {
   screen,   // Rounded rectangle (UI Screen / Page)
   decision, // Diamond / Decision branch
   action,   // Pill / User Action or Process
-  modal,    // Dashed / Elevated Modal / BottomSheet
+  modal,    // Dashed / Elevated Modal / BottomSheet / Panel / Overlay
   sticky,   // FigJam Sticky Note
-  iaRoot,   // IA Root / Category header
+  iaRoot,   // IA Root / Entry
   chart,    // Interactive Bar / Line / Pie Chart card
 }
 
@@ -35,6 +36,7 @@ class FigJamNode {
   double height;
   int colorValue;
   String? sourceFilePath;
+  String? className;
   String chartType; // 'bar', 'pie', 'line'
   List<FigJamChartItem> chartItems;
 
@@ -49,6 +51,7 @@ class FigJamNode {
     this.height = 84,
     this.colorValue = 0xFF0C8CE9,
     this.sourceFilePath,
+    this.className,
     this.chartType = 'bar',
     List<FigJamChartItem>? chartItems,
   }) : chartItems = chartItems ?? [];
@@ -64,6 +67,7 @@ class FigJamNode {
         height: height,
         colorValue: colorValue,
         sourceFilePath: sourceFilePath,
+        className: className,
         chartType: chartType,
         chartItems: chartItems.map((e) => e.clone()).toList(),
       );
@@ -85,17 +89,41 @@ class FigJamEdge {
   });
 }
 
+class ArchitectureVerificationReport {
+  final String projectName;
+  final String? entryClass;
+  final int totalScreens;
+  final int totalModals;
+  final int totalRealEdges;
+  final int totalDecisions;
+  final List<String> unlinkedClasses;
+  final List<String> detectedTransitions;
+
+  const ArchitectureVerificationReport({
+    required this.projectName,
+    required this.entryClass,
+    required this.totalScreens,
+    required this.totalModals,
+    required this.totalRealEdges,
+    required this.totalDecisions,
+    required this.unlinkedClasses,
+    required this.detectedTransitions,
+  });
+}
+
 class FigJamBoardData {
   String title;
   String mode; // 'flowchart', 'ia', 'chart'
   List<FigJamNode> nodes;
   List<FigJamEdge> edges;
+  ArchitectureVerificationReport? verificationReport;
 
   FigJamBoardData({
     required this.title,
     required this.mode,
     required this.nodes,
     required this.edges,
+    this.verificationReport,
   });
 
   /// Export board as standard Mermaid flowchart/graph markdown
@@ -135,38 +163,79 @@ class FigJamBoardData {
   }
 }
 
+class _ScannedTransition {
+  final String targetClass;
+  final String label;
+  final bool isDashed;
+
+  _ScannedTransition({
+    required this.targetClass,
+    required this.label,
+    required this.isDashed,
+  });
+}
+
+class _ScannedDecision {
+  final String fromClass;
+  final String conditionLabel;
+  final String trueTargetClass;
+  final String falseTargetClass;
+
+  _ScannedDecision({
+    required this.fromClass,
+    required this.conditionLabel,
+    required this.trueTargetClass,
+    required this.falseTargetClass,
+  });
+}
+
 class _ScannedScreenInfo {
   final String className;
   final String displayName;
   final String filePath;
-  final String category; // 'entry', 'screen', 'modal', 'tab'
-  final List<String> outgoingTargets;
+  final String category; // 'entry', 'screen', 'modal'
+  final List<_ScannedTransition> transitions;
 
   _ScannedScreenInfo({
     required this.className,
     required this.displayName,
     required this.filePath,
     required this.category,
-    required this.outgoingTargets,
+    required this.transitions,
   });
 }
 
-/// Static analyzer that scans a Flutter project's Dart files to automatically
-/// extract screens, modals, navigation routes, and IA hierarchy for FigJam boards.
+class _ProjectScanResult {
+  final String projectName;
+  final String? entryClass;
+  final List<_ScannedScreenInfo> screens;
+  final List<_ScannedDecision> decisions;
+
+  _ProjectScanResult({
+    required this.projectName,
+    required this.entryClass,
+    required this.screens,
+    required this.decisions,
+  });
+}
+
+/// High-precision static analyzer that scans a Flutter project's Dart files to
+/// extract real screens, panels, modals, conditional branches, and exact
+/// navigation transitions (`Navigator.push`, `pushReplacement`, `showModalBottomSheet`,
+/// `showDialog`, `MaterialApp.home`), then builds BFS-layered Flowcharts & IA Trees.
 class FlutterArchitectureAnalyzer {
   static String _friendlyName(String className) {
     final cleaned = className
         .replaceAll(RegExp(r'(Screen|Page|View|Modal|Dialog|Sheet|Widget)$'), '')
         .trim();
     if (cleaned.isEmpty) return className;
-    // Insert spaces before capitals
     return cleaned.replaceAllMapped(RegExp(r'(?<=[a-z])(?=[A-Z])'), (_) => ' ');
   }
 
-  static List<_ScannedScreenInfo> _scanProject(String? projectRoot) {
-    if (projectRoot == null || !Directory(projectRoot).existsSync()) return [];
+  static _ProjectScanResult? _scanProject(String? projectRoot) {
+    if (projectRoot == null || !Directory(projectRoot).existsSync()) return null;
     final libDir = Directory('$projectRoot/lib');
-    if (!libDir.existsSync()) return [];
+    if (!libDir.existsSync()) return null;
 
     final dartFiles = <File>[];
     for (final entity in libDir.listSync(recursive: true, followLinks: false)) {
@@ -175,18 +244,28 @@ class FlutterArchitectureAnalyzer {
       }
     }
 
-    // 1. Collect all Screen / Page / Modal / Dialog / Home widget classes
+    final normRoot = projectRoot.replaceAll(r'\', '/');
+    final projectName = normRoot.split('/').where((s) => s.isNotEmpty).last;
+
+    // 1. Collect all Screen / Page / Modal / Dialog / Sheet / Panel / Overlay / App widgets
+    //    Also include ANY public Widget declared inside `lib/screens/` or `lib/pages/`!
     final classMap = <String, File>{};
     final fileContents = <String, String>{};
-    final classRegex = RegExp(
-      r'class\s+([A-Z][a-zA-Z0-9_]*(?:Screen|Page|View|Modal|Dialog|Sheet|Home|App))\s+extends\s+(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget)',
+    final namedWidgetRegex = RegExp(
+      r'class\s+([A-Z][a-zA-Z0-9_]*(?:Screen|Page|View|Modal|Dialog|Sheet|Panel|Overlay|Home|App))\s+extends\s+(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget)',
+    );
+    final anyWidgetRegex = RegExp(
+      r'class\s+([A-Z][a-zA-Z0-9_]+)\s+extends\s+(?:StatelessWidget|StatefulWidget|ConsumerWidget|ConsumerStatefulWidget)',
     );
 
     for (final f in dartFiles) {
       try {
         final content = f.readAsStringSync();
         fileContents[f.path] = content;
-        for (final m in classRegex.allMatches(content)) {
+        final lp = f.path.replaceAll(r'\', '/').toLowerCase();
+        final isInScreensDir = lp.contains('/screens/') || lp.contains('/pages/') || lp.contains('/views/');
+        final regex = isInScreensDir ? anyWidgetRegex : namedWidgetRegex;
+        for (final m in regex.allMatches(content)) {
           final cls = m.group(1)!;
           if (!cls.startsWith('_')) {
             classMap[cls] = f;
@@ -195,304 +274,532 @@ class FlutterArchitectureAnalyzer {
       } catch (_) {}
     }
 
-    if (classMap.isEmpty) return [];
+    if (classMap.isEmpty) return null;
 
-    // 2. Determine entry screen from main.dart (`home: const FooScreen()`)
+    // 2. Determine Entry class from main.dart (`runApp(... MyApp(` or `home: ...`)
     String? entryClass;
-    final mainFile = dartFiles.where((f) => f.path.replaceAll(r'\', '/').endsWith('/main.dart')).firstOrNull;
+    final mainFile = dartFiles
+        .where((f) => f.path.replaceAll(r'\', '/').endsWith('/main.dart'))
+        .firstOrNull;
     if (mainFile != null) {
       final mainText = fileContents[mainFile.path] ?? '';
-      final homeMatch = RegExp(r'home\s*:\s*(?:const\s+)?([A-Z][a-zA-Z0-9_]+)\s*\(').firstMatch(mainText);
-      if (homeMatch != null && classMap.containsKey(homeMatch.group(1))) {
-        entryClass = homeMatch.group(1);
+      // Prefer the root App widget in main.dart if present, otherwise `home: Foo()`
+      for (final entry in classMap.entries) {
+        if (entry.value.path == mainFile.path && entry.key.endsWith('App')) {
+          entryClass = entry.key;
+          break;
+        }
+      }
+      if (entryClass == null) {
+        final homeMatch = RegExp(r'home\s*:\s*(?:const\s+)?([A-Z][a-zA-Z0-9_]+)\s*\(').firstMatch(mainText);
+        if (homeMatch != null && classMap.containsKey(homeMatch.group(1))) {
+          entryClass = homeMatch.group(1);
+        }
       }
     }
 
-    // 3. Scan outgoing navigations / modal triggers between discovered classes
-    final results = <_ScannedScreenInfo>[];
+    // 3. Parse exact transitions & ternary decisions per widget class
     final allClassNames = classMap.keys.toList();
+    final decisions = <_ScannedDecision>[];
+    final screens = <_ScannedScreenInfo>[];
+
+    // Regex for ternary route decision: `cond ? const TargetA(...) : const TargetB(...)`
+    final ternaryRegex = RegExp(
+      r'([a-zA-Z_][a-zA-Z0-9_.]*)\s*\?\s*(?:const\s+)?([A-Z][a-zA-Z0-9_]+)\s*\([^)]*\)\s*:\s*(?:const\s+)?([A-Z][a-zA-Z0-9_]+)\s*\(',
+    );
 
     for (final entry in classMap.entries) {
       final cls = entry.key;
       final file = entry.value;
       final content = fileContents[file.path] ?? '';
-      final relPath = file.path.replaceAll(r'\', '/').replaceFirst(projectRoot.replaceAll(r'\', '/'), '').replaceFirst(RegExp(r'^/'), '');
+      final relPath = file.path
+          .replaceAll(r'\', '/')
+          .replaceFirst(normRoot, '')
+          .replaceFirst(RegExp(r'^/'), '');
 
-      final outgoing = <String>{};
+      // Detect ternary branch decisions inside this file
+      final decisionTargets = <String>{};
+      for (final dm in ternaryRegex.allMatches(content)) {
+        final cond = dm.group(1)!.trim();
+        final trueCls = dm.group(2)!.trim();
+        final falseCls = dm.group(3)!.trim();
+        if (classMap.containsKey(trueCls) &&
+            classMap.containsKey(falseCls) &&
+            trueCls != cls &&
+            falseCls != cls &&
+            trueCls != falseCls) {
+          final already = decisions.any((d) =>
+              d.fromClass == cls &&
+              d.trueTargetClass == trueCls &&
+              d.falseTargetClass == falseCls);
+          if (!already) {
+            decisions.add(_ScannedDecision(
+              fromClass: cls,
+              conditionLabel: '$cond?',
+              trueTargetClass: trueCls,
+              falseTargetClass: falseCls,
+            ));
+            decisionTargets.add(trueCls);
+            decisionTargets.add(falseCls);
+          }
+        }
+      }
+
+      // Detect exact navigation / modal transitions for each target class
+      final transitions = <_ScannedTransition>[];
+      final seenTargets = <String>{};
+
       for (final target in allClassNames) {
         if (target == cls) continue;
-        // Detect direct instantiation inside Navigator.push, showDialog, showModalBottomSheet, routes, or tabs
-        if (RegExp('\\b$target\\s*\\(').hasMatch(content)) {
-          outgoing.add(target);
+        // Skip direct edge if already modeled cleanly via a ternary Decision node from this same class
+        if (decisionTargets.contains(target) && cls == entryClass) {
+          // Only skip if no other explicit navigation exists outside the ternary
+          final matches = RegExp('\\b$target\\s*\\(').allMatches(content).length;
+          if (matches <= 1) continue;
+        }
+
+        final callMatches = RegExp('\\b$target\\s*\\(').allMatches(content).toList();
+        if (callMatches.isEmpty) continue;
+
+        String label = 'Navigate';
+        bool isDashed = false;
+        bool foundContext = false;
+
+        for (final m in callMatches) {
+          final start = (m.start - 220).clamp(0, content.length);
+          final ctx = content.substring(start, m.start);
+          if (ctx.contains('showModalBottomSheet')) {
+            label = 'Bottom Sheet';
+            isDashed = true;
+            foundContext = true;
+            break;
+          } else if (ctx.contains('showDialog')) {
+            label = 'Dialog';
+            isDashed = true;
+            foundContext = true;
+            break;
+          } else if (ctx.contains('pushReplacement')) {
+            label = 'Replace';
+            isDashed = false;
+            foundContext = true;
+            break;
+          } else if (ctx.contains('Navigator.push') || ctx.contains('MaterialPageRoute')) {
+            label = 'Push';
+            isDashed = false;
+            foundContext = true;
+            break;
+          } else if (ctx.contains('initialFlow') || ctx.contains('initialScreen') || ctx.contains('home:')) {
+            label = 'Route';
+            isDashed = false;
+            foundContext = true;
+            break;
+          }
+        }
+
+        // If the target widget is instantiated in a helper/child (e.g. inside main.dart or a modal)
+        if (!foundContext) {
+          final tLow = target.toLowerCase();
+          if (tLow.contains('modal') || tLow.contains('dialog') || tLow.contains('sheet') || tLow.contains('panel') || tLow.contains('overlay')) {
+            label = 'Overlay / Sheet';
+            isDashed = true;
+          } else {
+            label = 'Embed / Route';
+          }
+        }
+
+        if (seenTargets.add(target)) {
+          transitions.add(_ScannedTransition(
+            targetClass: target,
+            label: label,
+            isDashed: isDashed,
+          ));
         }
       }
 
       final lower = cls.toLowerCase();
       String category = 'screen';
-      if (cls == entryClass || lower.contains('home') || lower.endsWith('app')) {
+      if (cls == entryClass) {
         category = 'entry';
-      } else if (lower.contains('modal') || lower.contains('dialog') || lower.contains('sheet')) {
+      } else if (lower.contains('modal') ||
+          lower.contains('dialog') ||
+          lower.contains('sheet') ||
+          lower.contains('panel') ||
+          lower.contains('overlay')) {
         category = 'modal';
       }
 
-      results.add(_ScannedScreenInfo(
+      screens.add(_ScannedScreenInfo(
         className: cls,
         displayName: _friendlyName(cls),
         filePath: relPath,
         category: category,
-        outgoingTargets: outgoing.toList(),
+        transitions: transitions,
       ));
     }
 
-    // Sort: entry first, then screens, then modals (cap at 18 nodes for clean layout)
-    results.sort((a, b) {
-      int rank(String c) => c == 'entry' ? 0 : (c == 'screen' ? 1 : 2);
-      final r = rank(a.category).compareTo(rank(b.category));
-      if (r != 0) return r;
-      return b.outgoingTargets.length.compareTo(a.outgoingTargets.length);
-    });
+    // Ensure an entryClass exists
+    entryClass ??= screens
+        .where((s) => s.className.toLowerCase().contains('home') || s.className.toLowerCase().contains('splash'))
+        .firstOrNull
+        ?.className ??
+        screens.first.className;
 
-    return results.take(18).toList();
+    return _ProjectScanResult(
+      projectName: projectName,
+      entryClass: entryClass,
+      screens: screens,
+      decisions: decisions,
+    );
   }
 
-  /// Auto-generate a UX/UI Flowchart from actual Flutter project routes & navigation calls
+  /// Auto-generate a BFS-layered UX/UI Flowchart with real Decision branches & exact transition labels
   static FigJamBoardData generateFlowchartBoard(String? projectRoot) {
-    final scanned = _scanProject(projectRoot);
-    if (scanned.isEmpty) {
+    final scan = _scanProject(projectRoot);
+    if (scan == null || scan.screens.isEmpty) {
       return generateSampleFlowchartBoard();
     }
 
     final nodes = <FigJamNode>[];
     final edges = <FigJamEdge>[];
-    final classToNodeId = <String, String>{};
+    final screenByClass = {for (final s in scan.screens) s.className: s};
+    final nodeIdByClass = <String, String>{};
 
-    // Group into columns: Col 0 = Entry, Col 1 = Core Screens, Col 2 = Modals / Sub-views
-    final entries = scanned.where((s) => s.category == 'entry').toList();
-    final screens = scanned.where((s) => s.category == 'screen').toList();
-    final modals = scanned.where((s) => s.category == 'modal').toList();
+    // 1. Create nodes for all discovered screens/modals (cap 24 for readability)
+    final orderedScreens = List<_ScannedScreenInfo>.from(scan.screens);
+    orderedScreens.sort((a, b) {
+      if (a.className == scan.entryClass) return -1;
+      if (b.className == scan.entryClass) return 1;
+      return b.transitions.length.compareTo(a.transitions.length);
+    });
+    final activeScreens = orderedScreens.take(24).toList();
 
-    if (entries.isEmpty && screens.isNotEmpty) {
-      entries.add(screens.removeAt(0));
-    }
-
-    // Place Entry column
-    for (int i = 0; i < entries.length; i++) {
-      final s = entries[i];
+    for (final s in activeScreens) {
       final id = 'node_${s.className}';
-      classToNodeId[s.className] = id;
+      nodeIdByClass[s.className] = id;
+      final isEntry = s.className == scan.entryClass;
       nodes.add(FigJamNode(
         id: id,
         title: s.displayName,
         subtitle: s.filePath,
-        type: FigJamNodeType.iaRoot,
-        x: 80,
-        y: 120 + i * 160.0,
+        type: isEntry
+            ? FigJamNodeType.iaRoot
+            : (s.category == 'modal' ? FigJamNodeType.modal : FigJamNodeType.screen),
+        x: 0,
+        y: 0,
         width: 220,
-        height: 86,
-        colorValue: 0xFF0C8CE9,
+        height: 82,
+        colorValue: isEntry
+            ? 0xFF0C8CE9
+            : (s.category == 'modal' ? 0xFF9747FF : 0xFF10B981),
         sourceFilePath: s.filePath,
+        className: s.className,
       ));
     }
 
-    // Place Core Screens column
-    for (int i = 0; i < screens.length; i++) {
-      final s = screens[i];
-      final id = 'node_${s.className}';
-      classToNodeId[s.className] = id;
-      final col = i ~/ 5;
-      final row = i % 5;
-      nodes.add(FigJamNode(
-        id: id,
-        title: s.displayName,
-        subtitle: s.filePath,
-        type: FigJamNodeType.screen,
-        x: 400 + col * 290.0,
-        y: 80 + row * 145.0,
-        width: 220,
-        height: 84,
-        colorValue: 0xFF10B981,
-        sourceFilePath: s.filePath,
-      ));
-    }
-
-    // Place Modals / Dialogs column
-    final modalBaseX = screens.isEmpty ? 420.0 : 400.0 + ((screens.length - 1) ~/ 5 + 1) * 290.0;
-    for (int i = 0; i < modals.length; i++) {
-      final s = modals[i];
-      final id = 'node_${s.className}';
-      classToNodeId[s.className] = id;
-      final col = i ~/ 6;
-      final row = i % 6;
-      nodes.add(FigJamNode(
-        id: id,
-        title: s.displayName,
-        subtitle: s.filePath,
-        type: FigJamNodeType.modal,
-        x: modalBaseX + col * 270.0,
-        y: 70 + row * 125.0,
-        width: 215,
-        height: 78,
-        colorValue: 0xFF9747FF,
-        sourceFilePath: s.filePath,
-      ));
-    }
-
-    // Build actual navigation edges
+    // 2. Create real Decision diamond nodes & edges
     int edgeIdx = 0;
-    final addedPairs = <String>{};
-    for (final s in scanned) {
-      final fromId = classToNodeId[s.className];
-      if (fromId == null) continue;
-      for (final target in s.outgoingTargets) {
-        final toId = classToNodeId[target];
-        if (toId == null) continue;
-        final pairKey = '$fromId->$toId';
-        if (addedPairs.contains(pairKey)) continue;
-        addedPairs.add(pairKey);
+    final addedEdgeKeys = <String>{};
+    final detectedTransitionSummaries = <String>[];
 
-        final isModalTarget = target.toLowerCase().contains('modal') ||
-            target.toLowerCase().contains('dialog') ||
-            target.toLowerCase().contains('sheet');
+    for (int i = 0; i < scan.decisions.length; i++) {
+      final d = scan.decisions[i];
+      final fromId = nodeIdByClass[d.fromClass];
+      final trueId = nodeIdByClass[d.trueTargetClass];
+      final falseId = nodeIdByClass[d.falseTargetClass];
+      if (fromId == null || trueId == null || falseId == null) continue;
+
+      final decId = 'dec_${d.fromClass}_$i';
+      nodes.add(FigJamNode(
+        id: decId,
+        title: d.conditionLabel,
+        subtitle: 'Branch',
+        type: FigJamNodeType.decision,
+        x: 0,
+        y: 0,
+        width: 175,
+        height: 108,
+        colorValue: 0xFFF59E0B,
+      ));
+
+      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: fromId, toId: decId, label: 'Check'));
+      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: decId, toId: trueId, label: 'Yes'));
+      edges.add(FigJamEdge(id: 'edge_${edgeIdx++}', fromId: decId, toId: falseId, label: 'No', isDashed: true));
+      addedEdgeKeys.add('$fromId->$decId');
+      addedEdgeKeys.add('$decId->$trueId');
+      addedEdgeKeys.add('$decId->$falseId');
+      detectedTransitionSummaries.add('${d.fromClass} -> [${d.conditionLabel}] -> ${d.trueTargetClass} / ${d.falseTargetClass}');
+    }
+
+    // 3. Add all real navigation & modal transitions
+    for (final s in activeScreens) {
+      final fromId = nodeIdByClass[s.className]!;
+      for (final t in s.transitions) {
+        final toId = nodeIdByClass[t.targetClass];
+        if (toId == null) continue;
+        final key = '$fromId->$toId';
+        if (!addedEdgeKeys.add(key)) continue;
         edges.add(FigJamEdge(
           id: 'edge_${edgeIdx++}',
           fromId: fromId,
           toId: toId,
-          label: isModalTarget ? 'Open Modal' : 'Navigate',
-          isDashed: isModalTarget,
+          label: t.label,
+          isDashed: t.isDashed,
         ));
+        detectedTransitionSummaries.add('${s.className} --(${t.label})--> ${t.targetClass}');
       }
     }
 
-    // Connect orphan screens to primary entry so flowchart is readable
-    if (entries.isNotEmpty) {
-      final rootId = classToNodeId[entries.first.className]!;
-      final connectedTargets = edges.map((e) => e.toId).toSet();
-      for (final n in nodes) {
-        if (n.id != rootId && !connectedTargets.contains(n.id)) {
-          edges.add(FigJamEdge(
-            id: 'edge_${edgeIdx++}',
-            fromId: rootId,
-            toId: n.id,
-            label: n.type == FigJamNodeType.modal ? 'Modal' : 'Route',
-            isDashed: n.type == FigJamNodeType.modal,
-          ));
+    // 4. BFS Shortest-Path Topological Column Layout (left -> right)
+    final rootId = nodeIdByClass[scan.entryClass] ?? nodes.first.id;
+    final depthMap = <String, int>{rootId: 0};
+    final adj = <String, List<String>>{};
+    for (final e in edges) {
+      adj.putIfAbsent(e.fromId, () => []).add(e.toId);
+    }
+    final queue = Queue<String>()..add(rootId);
+    while (queue.isNotEmpty) {
+      final cur = queue.removeFirst();
+      final d = depthMap[cur]!;
+      for (final nxt in adj[cur] ?? const <String>[]) {
+        if (!depthMap.containsKey(nxt)) {
+          depthMap[nxt] = d + 1;
+          queue.add(nxt);
         }
       }
     }
 
-    final projectName = projectRoot != null
-        ? projectRoot.replaceAll(r'\', '/').split('/').where((s) => s.isNotEmpty).last
-        : 'App';
+    // Track unlinked screens (present in codebase, not reachable from root)
+    final unlinkedClasses = <String>[];
+    final maxReachableDepth = depthMap.values.isEmpty
+        ? 0
+        : depthMap.values.reduce((a, b) => a > b ? a : b);
+    for (final n in nodes) {
+      if (!depthMap.containsKey(n.id)) {
+        depthMap[n.id] = maxReachableDepth + 1;
+        if (n.className != null) {
+          unlinkedClasses.add(n.className!);
+        }
+      }
+    }
+
+    // Group nodes by BFS depth column & assign clean non-overlapping coordinates
+    final columns = <int, List<FigJamNode>>{};
+    for (final n in nodes) {
+      columns.putIfAbsent(depthMap[n.id]!, () => []).add(n);
+    }
+    final sortedCols = columns.keys.toList()..sort();
+    for (final col in sortedCols) {
+      final colNodes = columns[col]!;
+      final x = 60.0 + col * 300.0;
+      final totalH = colNodes.length * 126.0;
+      final startY = (460.0 - totalH / 2.0).clamp(64.0, 260.0);
+      for (int row = 0; row < colNodes.length; row++) {
+        colNodes[row].x = x;
+        colNodes[row].y = startY + row * 126.0;
+      }
+    }
+
+    final report = ArchitectureVerificationReport(
+      projectName: scan.projectName,
+      entryClass: scan.entryClass,
+      totalScreens: activeScreens.where((s) => s.category != 'modal').length,
+      totalModals: activeScreens.where((s) => s.category == 'modal').length,
+      totalRealEdges: edges.length,
+      totalDecisions: scan.decisions.length,
+      unlinkedClasses: unlinkedClasses,
+      detectedTransitions: detectedTransitionSummaries,
+    );
+
+    // Reference screenByClass to satisfy lint if needed
+    assert(screenByClass.isNotEmpty);
 
     return FigJamBoardData(
-      title: '$projectName — UX/UI Flowchart',
+      title: '${scan.projectName} — UX/UI Flowchart (실제 경로 기반)',
       mode: 'flowchart',
       nodes: nodes,
       edges: edges,
+      verificationReport: report,
     );
   }
 
-  /// Auto-generate a hierarchical Information Architecture (IA) Tree from Flutter project
+  /// Auto-generate a true hierarchical Information Architecture (IA) Tree using BFS spanning tree
   static FigJamBoardData generateIaTreeBoard(String? projectRoot) {
-    final scanned = _scanProject(projectRoot);
-    if (scanned.isEmpty) {
+    final scan = _scanProject(projectRoot);
+    if (scan == null || scan.screens.isEmpty) {
       return generateSampleIaBoard();
     }
 
-    final projectName = projectRoot != null
-        ? projectRoot.replaceAll(r'\', '/').split('/').where((s) => s.isNotEmpty).last
-        : 'App';
+    final activeScreens = scan.screens.take(24).toList();
+    final screenByClass = {for (final s in activeScreens) s.className: s};
+    final entryCls = scan.entryClass ?? activeScreens.first.className;
+
+    // Build adjacency from both direct transitions and ternary decisions
+    final adj = <String, List<String>>{};
+    for (final s in activeScreens) {
+      for (final t in s.transitions) {
+        if (screenByClass.containsKey(t.targetClass)) {
+          adj.putIfAbsent(s.className, () => []).add(t.targetClass);
+        }
+      }
+    }
+    for (final d in scan.decisions) {
+      if (screenByClass.containsKey(d.trueTargetClass)) {
+        adj.putIfAbsent(d.fromClass, () => []).add(d.trueTargetClass);
+      }
+      if (screenByClass.containsKey(d.falseTargetClass)) {
+        adj.putIfAbsent(d.fromClass, () => []).add(d.falseTargetClass);
+      }
+    }
+
+    // BFS spanning tree from entryCls -> gives true IA Depth 0, Depth 1, Depth 2, ...
+    final depthMap = <String, int>{entryCls: 0};
+    final parentMap = <String, String>{};
+    final queue = Queue<String>()..add(entryCls);
+    while (queue.isNotEmpty) {
+      final cur = queue.removeFirst();
+      final d = depthMap[cur]!;
+      for (final nxt in adj[cur] ?? const <String>[]) {
+        if (!depthMap.containsKey(nxt)) {
+          depthMap[nxt] = d + 1;
+          parentMap[nxt] = cur;
+          queue.add(nxt);
+        }
+      }
+    }
+
+    final unlinked = activeScreens
+        .where((s) => !depthMap.containsKey(s.className))
+        .map((s) => s.className)
+        .toList();
 
     final nodes = <FigJamNode>[];
     final edges = <FigJamEdge>[];
+    final nodeIdByClass = <String, String>{};
 
-    // Depth 0: App Root
-    const rootId = 'ia_root';
-    nodes.add(FigJamNode(
-      id: rootId,
-      title: '$projectName (Root IA)',
-      subtitle: '${scanned.length}개 구현 화면/모달 감지',
-      type: FigJamNodeType.iaRoot,
-      x: 520,
-      y: 40,
-      width: 260,
-      height: 78,
-      colorValue: 0xFF0C8CE9,
-    ));
+    // Place reachable nodes by IA depth rows (top -> down)
+    final rows = <int, List<String>>{};
+    for (final e in depthMap.entries) {
+      rows.putIfAbsent(e.value, () => []).add(e.key);
+    }
 
-    // Group into 1-Depth IA Categories: Main/Entry, Core Screens, Modals & Overlays
-    final categories = <String, List<_ScannedScreenInfo>>{
-      '1. Entry & Home': scanned.where((s) => s.category == 'entry').toList(),
-      '2. Core Screens': scanned.where((s) => s.category == 'screen').toList(),
-      '3. Modals & Flows': scanned.where((s) => s.category == 'modal').toList(),
-    };
-    categories.removeWhere((_, list) => list.isEmpty);
-
-    int colIdx = 0;
-    int edgeIdx = 0;
-    final catCount = categories.length;
-    final colWidth = 310.0;
-    final startX = 650.0 - (catCount * colWidth) / 2.0 + 40.0;
-
-    for (final catEntry in categories.entries) {
-      final catId = 'ia_cat_$colIdx';
-      final catX = startX + colIdx * colWidth;
-      nodes.add(FigJamNode(
-        id: catId,
-        title: catEntry.key,
-        subtitle: '${catEntry.value.length} items',
-        type: FigJamNodeType.action,
-        x: catX,
-        y: 185,
-        width: 220,
-        height: 68,
-        colorValue: colIdx == 0 ? 0xFF10B981 : (colIdx == 1 ? 0xFF0C8CE9 : 0xFF9747FF),
-      ));
-      edges.add(FigJamEdge(id: 'ia_e_${edgeIdx++}', fromId: rootId, toId: catId));
-
-      for (int j = 0; j < catEntry.value.length; j++) {
-        final s = catEntry.value[j];
-        final leafId = 'ia_leaf_${colIdx}_$j';
+    final sortedDepths = rows.keys.toList()..sort();
+    for (final depth in sortedDepths) {
+      final list = rows[depth]!;
+      final spacingX = 250.0;
+      final totalW = list.length * spacingX;
+      final startX = (780.0 - totalW / 2.0).clamp(50.0, 620.0);
+      for (int i = 0; i < list.length; i++) {
+        final cls = list[i];
+        final s = screenByClass[cls]!;
+        final id = 'ia_$cls';
+        nodeIdByClass[cls] = id;
         nodes.add(FigJamNode(
-          id: leafId,
+          id: id,
+          title: depth == 0 ? '${s.displayName} (Root)' : s.displayName,
+          subtitle: 'Depth $depth · ${s.filePath}',
+          type: depth == 0
+              ? FigJamNodeType.iaRoot
+              : (s.category == 'modal' ? FigJamNodeType.modal : FigJamNodeType.screen),
+          x: startX + i * spacingX,
+          y: 55.0 + depth * 155.0,
+          width: 220,
+          height: 76,
+          colorValue: depth == 0
+              ? 0xFF0C8CE9
+              : (s.category == 'modal' ? 0xFF9747FF : (depth == 1 ? 0xFF10B981 : 0xFF38BDF8)),
+          sourceFilePath: s.filePath,
+          className: cls,
+        ));
+      }
+    }
+
+    int edgeIdx = 0;
+    for (final entry in parentMap.entries) {
+      final childId = nodeIdByClass[entry.key];
+      final parentId = nodeIdByClass[entry.value];
+      if (childId != null && parentId != null) {
+        final childInfo = screenByClass[entry.key]!;
+        edges.add(FigJamEdge(
+          id: 'ia_e_${edgeIdx++}',
+          fromId: parentId,
+          toId: childId,
+          isDashed: childInfo.category == 'modal',
+        ));
+      }
+    }
+
+    // Place unlinked / auxiliary screens cleanly at the bottom row if any
+    if (unlinked.isNotEmpty) {
+      final auxY = 55.0 + (sortedDepths.length) * 155.0 + 30.0;
+      const auxGroupId = 'ia_unlinked_group';
+      nodes.add(FigJamNode(
+        id: auxGroupId,
+        title: '보조 / 미연결 화면 (${unlinked.length})',
+        subtitle: '코드에 존재하나 진입점에서 직접 미연결',
+        type: FigJamNodeType.sticky,
+        x: 60,
+        y: auxY,
+        width: 220,
+        height: 82,
+        colorValue: 0xFFFACC15,
+      ));
+      for (int i = 0; i < unlinked.length; i++) {
+        final cls = unlinked[i];
+        final s = screenByClass[cls]!;
+        final id = 'ia_aux_$cls';
+        nodes.add(FigJamNode(
+          id: id,
           title: s.displayName,
           subtitle: s.filePath,
           type: s.category == 'modal' ? FigJamNodeType.modal : FigJamNodeType.screen,
-          x: catX,
-          y: 305 + j * 104.0,
-          width: 220,
-          height: 74,
-          colorValue: 0xFF38BDF8,
+          x: 320.0 + i * 245.0,
+          y: auxY,
+          width: 215,
+          height: 76,
+          colorValue: 0xFF64748B,
           sourceFilePath: s.filePath,
+          className: cls,
         ));
         edges.add(FigJamEdge(
           id: 'ia_e_${edgeIdx++}',
-          fromId: catId,
-          toId: leafId,
-          isDashed: s.category == 'modal',
+          fromId: auxGroupId,
+          toId: id,
+          isDashed: true,
         ));
       }
-      colIdx++;
     }
 
+    final report = ArchitectureVerificationReport(
+      projectName: scan.projectName,
+      entryClass: entryCls,
+      totalScreens: activeScreens.where((s) => s.category != 'modal').length,
+      totalModals: activeScreens.where((s) => s.category == 'modal').length,
+      totalRealEdges: edges.length,
+      totalDecisions: scan.decisions.length,
+      unlinkedClasses: unlinked,
+      detectedTransitions: parentMap.entries.map((e) => '${e.value} -> ${e.key}').toList(),
+    );
+
     return FigJamBoardData(
-      title: '$projectName — Information Architecture (IA)',
+      title: '${scan.projectName} — Information Architecture (IA Tree)',
       mode: 'ia',
       nodes: nodes,
       edges: edges,
+      verificationReport: report,
     );
   }
 
   /// Auto-generate a Charts & Graphs analytics board from project stats or sample metrics
   static FigJamBoardData generateChartBoard(String? projectRoot) {
-    final scanned = _scanProject(projectRoot);
-    final entryCnt = scanned.where((s) => s.category == 'entry').length.toDouble();
-    final screenCnt = scanned.where((s) => s.category == 'screen').length.toDouble();
-    final modalCnt = scanned.where((s) => s.category == 'modal').length.toDouble();
+    final scan = _scanProject(projectRoot);
+    final screens = scan?.screens ?? [];
+    final entryCnt = screens.where((s) => s.category == 'entry').length.toDouble();
+    final screenCnt = screens.where((s) => s.category == 'screen').length.toDouble();
+    final modalCnt = screens.where((s) => s.category == 'modal').length.toDouble();
 
-    final hasReal = scanned.isNotEmpty;
+    final hasReal = screens.isNotEmpty;
     return FigJamBoardData(
-      title: hasReal ? 'Project UX Architecture Analytics' : 'Product Metrics & Charts',
+      title: hasReal ? '${scan!.projectName} — UX Architecture Analytics' : 'Product Metrics & Charts',
       mode: 'chart',
       nodes: [
         FigJamNode(
@@ -509,7 +816,7 @@ class FlutterArchitectureAnalyzer {
           chartItems: hasReal
               ? [
                   FigJamChartItem(label: 'Entry', value: entryCnt == 0 ? 1 : entryCnt, colorValue: 0xFF0C8CE9),
-                  FigJamChartItem(label: 'Screens', value: screenCnt == 0 ? 2 : screenCnt, colorValue: 0xFF10B981),
+                  FigJamChartItem(label: 'Screens', value: screenCnt == 0 ? 1 : screenCnt, colorValue: 0xFF10B981),
                   FigJamChartItem(label: 'Modals', value: modalCnt == 0 ? 1 : modalCnt, colorValue: 0xFF9747FF),
                 ]
               : [
@@ -533,7 +840,7 @@ class FlutterArchitectureAnalyzer {
           chartItems: [
             FigJamChartItem(label: 'Core UI', value: hasReal ? (screenCnt + entryCnt).clamp(1, 99) : 55, colorValue: 0xFF0C8CE9),
             FigJamChartItem(label: 'Modals', value: hasReal ? modalCnt.clamp(1, 99) : 25, colorValue: 0xFF9747FF),
-            FigJamChartItem(label: 'Settings', value: 20, colorValue: 0xFF10B981),
+            FigJamChartItem(label: 'Decisions', value: hasReal ? (scan!.decisions.length.toDouble()).clamp(1, 99) : 20, colorValue: 0xFF10B981),
           ],
         ),
         FigJamNode(

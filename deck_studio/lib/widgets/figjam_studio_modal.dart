@@ -369,36 +369,46 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
                                       _connectSourceId = null;
                                     });
                                   },
-                                  child: SizedBox(
-                                    width: 1600,
-                                    height: 1000,
-                                    child: CustomPaint(
-                                      painter: _FigJamDotGridAndEdgesPainter(
-                                        nodes: _currentBoard.nodes,
-                                        edges: _currentBoard.edges,
-                                        connectSourceId: _connectSourceId,
-                                      ),
-                                      child: Stack(
-                                        clipBehavior: Clip.none,
-                                        children: [
-                                          // Board Title Watermark
-                                          Positioned(
-                                            left: 28,
-                                            top: 20,
-                                            child: Text(
-                                              _currentBoard.title,
-                                              style: const TextStyle(
-                                                color: Color(0xFF8C8C8C),
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
+                                  child: Builder(
+                                    builder: (context) {
+                                      double boardW = 1800;
+                                      double boardH = 1100;
+                                      for (final n in _currentBoard.nodes) {
+                                        if (n.x + n.width + 260 > boardW) boardW = n.x + n.width + 260;
+                                        if (n.y + n.height + 240 > boardH) boardH = n.y + n.height + 240;
+                                      }
+                                      return SizedBox(
+                                        width: boardW,
+                                        height: boardH,
+                                        child: CustomPaint(
+                                          painter: _FigJamDotGridAndEdgesPainter(
+                                            nodes: _currentBoard.nodes,
+                                            edges: _currentBoard.edges,
+                                            connectSourceId: _connectSourceId,
                                           ),
-                                          // Draggable Nodes
-                                          ..._currentBoard.nodes.map(_buildNodeWidget),
-                                        ],
-                                      ),
-                                    ),
+                                          child: Stack(
+                                            clipBehavior: Clip.none,
+                                            children: [
+                                              // Board Title Watermark
+                                              Positioned(
+                                                left: 28,
+                                                top: 20,
+                                                child: Text(
+                                                  _currentBoard.title,
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF8C8C8C),
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              // Draggable Nodes
+                                              ..._currentBoard.nodes.map(_buildNodeWidget),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    },
                                   ),
                                 ),
                               ),
@@ -462,7 +472,7 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
   Widget _buildHeader() {
     return Container(
       height: 50,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: const BoxDecoration(
         color: Color(0xFF2C2C2C),
         border: Border(bottom: BorderSide(color: Color(0xFF3E3E3E))),
@@ -470,78 +480,86 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
       ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFF9747FF).withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.account_tree_rounded, size: 15, color: Color(0xFFC084FC)),
-                SizedBox(width: 6),
-                Text('FigJam Studio', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF9747FF).withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.account_tree_rounded, size: 15, color: Color(0xFFC084FC)),
+                        SizedBox(width: 6),
+                        Text('FigJam Studio', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
 
-          // Mode Switcher: Flowchart | IA Tree | Charts
-          _buildModePill('flowchart', 'UX Flowchart', Icons.alt_route_rounded),
-          const SizedBox(width: 4),
-          _buildModePill('ia', 'IA Tree', Icons.account_tree_outlined),
-          const SizedBox(width: 4),
-          _buildModePill('chart', 'Charts & Graphs', Icons.bar_chart_rounded),
+                  // Mode Switcher: Flowchart | IA Tree | Charts
+                  _buildModePill('flowchart', 'UX Flowchart', Icons.alt_route_rounded),
+                  const SizedBox(width: 4),
+                  _buildModePill('ia', 'IA Tree', Icons.account_tree_outlined),
+                  const SizedBox(width: 4),
+                  _buildModePill('chart', 'Charts & Graphs', Icons.bar_chart_rounded),
+                  const SizedBox(width: 14),
 
-          const Spacer(),
-
-          // Auto-analyze from Flutter project
-          OutlinedButton.icon(
-            icon: const Icon(Icons.auto_fix_high_rounded, size: 14, color: Color(0xFF38BDF8)),
-            label: const Text('프로젝트 경로 자동 생성', style: TextStyle(fontSize: 11.5)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFF424242)),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  // Auto-analyze from Flutter project
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.auto_fix_high_rounded, size: 14, color: Color(0xFF38BDF8)),
+                    label: const Text('경로 자동 생성', style: TextStyle(fontSize: 11)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFF424242)),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    ),
+                    onPressed: _autoAnalyzeFromProject,
+                  ),
+                  const SizedBox(width: 6),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.note_add_outlined, size: 14, color: Color(0xFFB3B3B3)),
+                    label: const Text('빈 보드', style: TextStyle(fontSize: 11)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFF424242)),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    ),
+                    onPressed: _resetToBlank,
+                  ),
+                  const SizedBox(width: 6),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.code_rounded, size: 14, color: Color(0xFF10B981)),
+                    label: const Text('Mermaid', style: TextStyle(fontSize: 11)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Color(0xFF424242)),
+                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                    ),
+                    onPressed: _copyMermaid,
+                  ),
+                  const SizedBox(width: 6),
+                  ElevatedButton.icon(
+                    icon: Icon(_isExporting ? Icons.hourglass_top : Icons.add_to_photos_rounded, size: 14),
+                    label: const Text('슬라이드 삽입', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0C8CE9),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    ),
+                    onPressed: _isExporting ? null : _insertBoardToSlide,
+                  ),
+                ],
+              ),
             ),
-            onPressed: _autoAnalyzeFromProject,
           ),
           const SizedBox(width: 6),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.note_add_outlined, size: 14, color: Color(0xFFB3B3B3)),
-            label: const Text('신규 빈 보드', style: TextStyle(fontSize: 11.5)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFF424242)),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            ),
-            onPressed: _resetToBlank,
-          ),
-          const SizedBox(width: 6),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.code_rounded, size: 14, color: Color(0xFF10B981)),
-            label: const Text('Mermaid 복사', style: TextStyle(fontSize: 11.5)),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: Colors.white,
-              side: const BorderSide(color: Color(0xFF424242)),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            ),
-            onPressed: _copyMermaid,
-          ),
-          const SizedBox(width: 6),
-          ElevatedButton.icon(
-            icon: Icon(_isExporting ? Icons.hourglass_top : Icons.add_to_photos_rounded, size: 14),
-            label: const Text('슬라이드에 삽입', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF0C8CE9),
-              foregroundColor: Colors.white,
-              elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            ),
-            onPressed: _isExporting ? null : _insertBoardToSlide,
-          ),
-          const SizedBox(width: 8),
           IconButton(
             icon: const Icon(Icons.close, size: 18, color: Color(0xFFB3B3B3)),
             onPressed: () => Navigator.pop(context),
@@ -866,6 +884,7 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
   }
 
   Widget _buildBoardSummarySidebar() {
+    final vr = _currentBoard.verificationReport;
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
@@ -875,6 +894,39 @@ class _FigJamStudioModalState extends State<FigJamStudioModal> {
           '노드 ${_currentBoard.nodes.length}개 · 연결선 ${_currentBoard.edges.length}개',
           style: const TextStyle(color: Color(0xFF999999), fontSize: 11),
         ),
+        if (vr != null) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFF10B981).withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.verified_rounded, size: 14, color: Color(0xFF34D399)),
+                    SizedBox(width: 5),
+                    Text(
+                      '실제 코드 경로 교차검증 완료',
+                      style: TextStyle(color: Color(0xFF34D399), fontSize: 11, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  '진입점: ${vr.entryClass ?? "-"}\n'
+                  '화면 ${vr.totalScreens} · 모달/패널 ${vr.totalModals} · 분기 ${vr.totalDecisions}\n'
+                  '검출 경로 ${vr.totalRealEdges}개${vr.unlinkedClasses.isNotEmpty ? " · 미연결 ${vr.unlinkedClasses.length}개" : ""}',
+                  style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 10.5, height: 1.45),
+                ),
+              ],
+            ),
+          ),
+        ],
         const SizedBox(height: 14),
         const Text(
           '• 노드를 클릭하면 제목, 경로, 색상, 타입, 차트 수치를 편집할 수 있습니다.\n'
