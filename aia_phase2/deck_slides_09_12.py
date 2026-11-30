@@ -142,16 +142,66 @@ def make_slide_10():
     print(f"Generated: {out_path}")
 
 # -------------------------------------------------------------
-# SLIDE 11: PROJECT REFLECTION & OUTCOMES (4 Stat Cards & STAR)
+# SLIDE 11: CORE JOURNEY - LOAN REPAYMENT & AUTO TRANSFER (Official Figma)
 # -------------------------------------------------------------
+def make_slide_11_loan_transfer():
+    img = Image.new('RGB', (W, H), BG_LIGHT)
+    draw = ImageDraw.Draw(img)
+    draw_slide_header(
+        draw, 11,
+        "CORE JOURNEY · LOAN & AUTO TRANSFER",
+        "Core Journey | ",
+        "고령자모드 대출 상환 & 자동송금 핵심 UI (Figma 원본)",
+        "보험계약대출 간편 금액 설정·바텀시트 최종 확인(PLSDPV233/203)과 자동송금계좌 원터치 신청·완료 화면",
+        right_badge=("OFFICIAL FIGMA UI", "red")
+    )
+
+    steps = [
+        ("LOAN 01", "01. 대출 상환 금액 입력", "figma_loan_02_amount.png", "상환가능 총액(300만원)과 10만·1백만·전액·이자납입 원터치 칩으로 오입력 없이 즉시 입력", "red"),
+        ("LOAN 02", "02. 상환 정보 바텀시트 확인", "figma_loan_03_modal.png", "최종 상환 대상 상품 및 총 상환금액(이자납입 포함)을 직관적인 바텀시트로 1-Tap 확인", "red"),
+        ("TRANSFER 01", "03. 자동송금 대상 계약 선택", "figma_transfer_01_clean.png", "주기적 보험금 자동송금 제도 툴팁 안내와 계약별 등록상태·보험료를 한눈에 확인·선택", "blue"),
+        ("TRANSFER 02", "04. 자동송금 신청 완료", "figma_transfer_02_clean.png", "지정 수령 계좌(신한은행) 및 완료 건수(2건)·계약 요약을 대형 체크마크와 함께 피드백", "blue"),
+    ]
+
+    sw = 395
+    sh = 730
+    start_x = 100
+    start_y = 220
+
+    for i, (tag, stitle, s_file, s_desc, theme) in enumerate(steps):
+        sx = start_x + i * (sw + 23)
+        draw.rounded_rectangle([sx, start_y, sx + sw, start_y + sh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+
+        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=tag, font=get_font(10.5, 'bold'), theme=theme, pad_x=12, height=22)
+        draw.text((sx + 20, start_y + 58), stitle, font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
+
+        screen_path = os.path.join(CORE_DIR, s_file)
+        draw_phone_mockup(img, screen_path, cx=sx + sw // 2, cy=start_y + 348, phone_w=225, phone_h=485, bezel=6, radius=26)
+
+        if i in (0, 2):
+            arrow_x = sx + sw + 4
+            draw_arrow(draw, (arrow_x, start_y + 348), (arrow_x + 15, start_y + 348), col=AIA_RED if i == 0 else (59, 130, 246), width=2, arrow_size=6)
+
+        draw.rounded_rectangle([sx + 20, start_y + sh - 88, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        lines = wrap_text(s_desc, get_font(11.5, 'regular'), sw - 56, draw)
+        dy = start_y + sh - 74
+        for line in lines:
+            draw.text((sx + 28, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
+            dy += 19
+
+    draw_slide_footer(draw, 11, 13, dark_mode=False)
+    out_path = os.path.join(OUT_DIR, "slide_11.png")
+    img.save(out_path, quality=95)
+    print(f"Generated: {out_path}")
+
 # -------------------------------------------------------------
-# SLIDE 11: PROJECT REFLECTION & OUTCOMES (KPIs, STAR & AIA Production Assets)
+# SLIDE 12: PROJECT REFLECTION & OUTCOMES (KPIs, STAR & AIA Production Assets)
 # -------------------------------------------------------------
 def make_slide_11():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
-        draw, 11, 
+        draw, 12, 
         "PROJECT REFLECTION & OUTCOMES", 
         "Project Reflection & Outcomes | ", 
         "AIA+ 실물 작업물 검증 성과 지표 & 200자 STAR 회고", 
@@ -297,20 +347,18 @@ def make_slide_11():
         sy += 150
         
     draw_slide_footer(draw, 11, 12, dark_mode=False)
-    out_path = os.path.join(OUT_DIR, "slide_11.png")
+    draw_slide_footer(draw, 12, 13, dark_mode=False)
+    out_path = os.path.join(OUT_DIR, "slide_12.png")
     img.save(out_path, quality=95)
     print(f"Generated: {out_path}")
 
-# SLIDE 12: OUTRO & SYSTEM ECOSYSTEM (Dark Theme Enterprise Finish)
-# -------------------------------------------------------------
-# -------------------------------------------------------------
-# SLIDE 12: OUTRO & SYSTEM ECOSYSTEM (Interactive Prototype Showcase)
+# SLIDE 13: OUTRO & SYSTEM ECOSYSTEM (Interactive Prototype Showcase)
 # -------------------------------------------------------------
 def make_slide_12():
     img = Image.new('RGB', (W, H), BG_DARK)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
-        draw, 12, 
+        draw, 13, 
         "ECOSYSTEM & INTERACTIVE PROTOTYPE", 
         "Ecosystem & Prototype | ", 
         "AIA+ 고령자 친화 인터랙티브 프로토타입 & 에코시스템", 
@@ -459,13 +507,14 @@ def make_slide_12():
     draw.text((rx + rw//2, card_y + 645), "지금 웹 브라우저에서 60fps 인터랙티브 프로토타입 실행하기", font=get_font(15, 'bold'), fill=(255, 255, 255), anchor='mm')
     draw.text((rx + rw//2, card_y + 675), "AIA_Phase2/prototype.html  ·  간편홈 메인 핫스팟 클릭 시 4개 과업 즉시 전환 지원", font=get_font(11.5, 'medium'), fill=(254, 205, 211), anchor='mm')
 
-    draw_slide_footer(draw, 12, 12, dark_mode=True)
-    out_path = os.path.join(OUT_DIR, "slide_12.png")
+    draw_slide_footer(draw, 13, 13, dark_mode=True)
+    out_path = os.path.join(OUT_DIR, "slide_13.png")
     img.save(out_path, quality=95)
     print(f"Generated: {out_path}")
 
 if __name__ == '__main__':
     make_slide_09()
     make_slide_10()
+    make_slide_11_loan_transfer()
     make_slide_11()
     make_slide_12()
