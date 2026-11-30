@@ -55,6 +55,35 @@ void main() {
       expect(aiObjs.length, greaterThanOrEqualTo(4));
     });
 
+    test('exports real Wavefront OBJ/MTL geometry and All-in-One Unity/Blender/Unreal resource packs', () async {
+      final tempDir = Directory.systemTemp.createTempSync('deck3d_export_');
+      try {
+        final proj = Studio3DService.createDefaultProject(name: 'HeroAsset');
+        final mesh = Studio3DService.generateWavefrontObjAndMtl(proj);
+        expect(mesh.obj, contains('mtllib HeroAsset.mtl'));
+        expect(mesh.obj, contains('v '));
+        expect(mesh.obj, contains('f '));
+        expect(mesh.mtl, contains('newmtl '));
+        expect(mesh.mtl, contains('Kd '));
+
+        final res = await Studio3DService.exportResourceBundle(
+          project: proj,
+          format: 'all',
+          outputDir: tempDir.path,
+        );
+        expect(res.files.length, greaterThanOrEqualTo(12));
+        expect(File('${res.exportDir}/HeroAsset.obj').existsSync(), isTrue);
+        expect(File('${res.exportDir}/HeroAsset.mtl').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Unity_Resources/Materials/Mat_0.mat').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Blender_Resources/build_scene.py').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Unreal_Resources/HeroAsset.uproject').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Godot_Resources/main.tscn').existsSync(), isTrue);
+        expect(File('${res.exportDir}/Web3D_ThreeJS/index.html').existsSync(), isTrue);
+      } finally {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      }
+    });
+
     testWidgets('renders Studio3DModal cleanly without layout overflow and allows adding primitives',
         (WidgetTester tester) async {
       tester.view.physicalSize = const Size(1440, 900);

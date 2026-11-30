@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'ai_agent_service.dart';
 
 enum Engine3DType {
@@ -656,6 +657,245 @@ animate();
 </body>
 </html>
 ''';
+  }
+
+  /// Generate real Wavefront .obj (3D mesh vertices, UVs, faces) and .mtl (PBR materials)
+  /// that can be directly dragged & dropped into Unity, Blender, Unreal Engine, and Godot!
+  static ({String obj, String mtl}) generateWavefrontObjAndMtl(Scene3DProject project) {
+    final safeProj = project.name.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
+    final mtlFileName = '${safeProj.isEmpty ? "scene" : safeProj}.mtl';
+
+    final obj = StringBuffer()
+      ..writeln('# Exported by DeckStudio 3D Engine Studio')
+      ..writeln('mtllib $mtlFileName')
+      ..writeln();
+
+    final mtl = StringBuffer()
+      ..writeln('# DeckStudio 3D PBR Material Library')
+      ..writeln();
+
+    int vertexOffset = 1;
+    int objIdx = 0;
+
+    for (final o in project.objects.where((e) => e.isVisible)) {
+      if (o.meshType == Mesh3DType.light || o.meshType == Mesh3DType.camera) continue;
+      final safeName = 'Obj_${objIdx++}_${o.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_')}';
+      final matName = 'Mat_$safeName';
+
+      // Write MTL entry
+      final r = (((o.material.albedoColor >> 16) & 0xFF) / 255.0).toStringAsFixed(4);
+      final g = (((o.material.albedoColor >> 8) & 0xFF) / 255.0).toStringAsFixed(4);
+      final b = ((o.material.albedoColor & 0xFF) / 255.0).toStringAsFixed(4);
+      final spec = (1.0 - o.material.roughness).clamp(0.05, 1.0).toStringAsFixed(3);
+      mtl
+        ..writeln('newmtl $matName')
+        ..writeln('Ka 0.1500 0.1500 0.1500')
+        ..writeln('Kd $r $g $b')
+        ..writeln('Ks $spec $spec $spec')
+        ..writeln('Ns ${((1.0 - o.material.roughness) * 200).clamp(10, 200).toStringAsFixed(1)}')
+        ..writeln('Pm ${o.material.metallic.toStringAsFixed(3)}')
+        ..writeln('Pr ${o.material.roughness.toStringAsFixed(3)}')
+        ..writeln('d 1.0')
+        ..writeln();
+
+      obj
+        ..writeln('o $safeName')
+        ..writeln('usemtl $matName');
+
+      final hx = o.scaleX * 0.5;
+      final hy = o.scaleY * 0.5;
+      final hz = o.scaleZ * 0.5;
+
+      if (o.meshType == Mesh3DType.sphere) {
+        const rings = 8;
+        const sectors = 12;
+        final verts = <List<double>>[];
+        for (int rIdx = 0; rIdx <= rings; rIdx++) {
+          final phi = math.pi * rIdx / rings;
+          for (int sIdx = 0; sIdx <= sectors; sIdx++) {
+            final theta = 2 * math.pi * sIdx / sectors;
+            final x = o.posX + math.sin(phi) * math.cos(theta) * hx;
+            final y = o.posY + math.cos(phi) * hy;
+            final z = o.posZ + math.sin(phi) * math.sin(theta) * hz;
+            verts.add([x, y, z]);
+          }
+        }
+        for (final v in verts) {
+          obj.writeln('v ${v[0].toStringAsFixed(4)} ${v[1].toStringAsFixed(4)} ${v[2].toStringAsFixed(4)}');
+        }
+        const stride = sectors + 1;
+        for (int rIdx = 0; rIdx < rings; rIdx++) {
+          for (int sIdx = 0; sIdx < sectors; sIdx++) {
+            final a = vertexOffset + rIdx * stride + sIdx;
+            final bIdx = a + 1;
+            final c = a + stride;
+            final d = c + 1;
+            obj.writeln('f $a $c $d $bIdx');
+          }
+        }
+        vertexOffset += verts.length;
+      } else if (o.meshType == Mesh3DType.cone) {
+        const segs = 12;
+        obj.writeln('v ${o.posX.toStringAsFixed(4)} ${(o.posY + hy).toStringAsFixed(4)} ${o.posZ.toStringAsFixed(4)}');
+        final apexIdx = vertexOffset;
+        vertexOffset++;
+        final baseStart = vertexOffset;
+        for (int k = 0; k < segs; k++) {
+          final ang = 2 * math.pi * k / segs;
+          final x = o.posX + math.cos(ang) * hx;
+          final z = o.posZ + math.sin(ang) * hz;
+          obj.writeln('v ${x.toStringAsFixed(4)} ${(o.posY - hy).toStringAsFixed(4)} ${z.toStringAsFixed(4)}');
+        }
+        vertexOffset += segs;
+        for (int k = 0; k < segs; k++) {
+          final c1 = baseStart + k;
+          final c2 = baseStart + ((k + 1) % segs);
+          obj.writeln('f $apexIdx $c1 $c2');
+        }
+      } else if (o.meshType == Mesh3DType.cylinder) {
+        const segs = 12;
+        final topStart = vertexOffset;
+        for (int k = 0; k < segs; k++) {
+          final ang = 2 * math.pi * k / segs;
+          obj.writeln('v ${(o.posX + math.cos(ang) * hx).toStringAsFixed(4)} ${(o.posY + hy).toStringAsFixed(4)} ${(o.posZ + math.sin(ang) * hz).toStringAsFixed(4)}');
+        }
+        final botStart = vertexOffset + segs;
+        for (int k = 0; k < segs; k++) {
+          final ang = 2 * math.pi * k / segs;
+          obj.writeln('v ${(o.posX + math.cos(ang) * hx).toStringAsFixed(4)} ${(o.posY - hy).toStringAsFixed(4)} ${(o.posZ + math.sin(ang) * hz).toStringAsFixed(4)}');
+        }
+        vertexOffset += segs * 2;
+        for (int k = 0; k < segs; k++) {
+          final next = (k + 1) % segs;
+          obj.writeln('f ${topStart + k} ${botStart + k} ${botStart + next} ${topStart + next}');
+        }
+      } else {
+        // Cube / Plane 8-vertex box
+        final boxVerts = [
+          [o.posX - hx, o.posY - hy, o.posZ - hz],
+          [o.posX + hx, o.posY - hy, o.posZ - hz],
+          [o.posX + hx, o.posY + hy, o.posZ - hz],
+          [o.posX - hx, o.posY + hy, o.posZ - hz],
+          [o.posX - hx, o.posY - hy, o.posZ + hz],
+          [o.posX + hx, o.posY - hy, o.posZ + hz],
+          [o.posX + hx, o.posY + hy, o.posZ + hz],
+          [o.posX - hx, o.posY + hy, o.posZ + hz],
+        ];
+        for (final v in boxVerts) {
+          obj.writeln('v ${v[0].toStringAsFixed(4)} ${v[1].toStringAsFixed(4)} ${v[2].toStringAsFixed(4)}');
+        }
+        const faces = [
+          [0, 1, 2, 3],
+          [4, 5, 6, 7],
+          [0, 4, 7, 3],
+          [1, 5, 6, 2],
+          [3, 2, 6, 7],
+          [0, 1, 5, 4],
+        ];
+        for (final f in faces) {
+          obj.writeln('f ${vertexOffset + f[0]} ${vertexOffset + f[1]} ${vertexOffset + f[2]} ${vertexOffset + f[3]}');
+        }
+        vertexOffset += 8;
+      }
+      obj.writeln();
+    }
+
+    return (obj: obj.toString(), mtl: mtl.toString());
+  }
+
+  /// Generate a native Unity YAML Material (.mat) file for a 3D object
+  static String generateUnityMaterialYaml(Scene3DObject o) {
+    final r = (((o.material.albedoColor >> 16) & 0xFF) / 255.0).toStringAsFixed(4);
+    final g = (((o.material.albedoColor >> 8) & 0xFF) / 255.0).toStringAsFixed(4);
+    final b = ((o.material.albedoColor & 0xFF) / 255.0).toStringAsFixed(4);
+    final smoothness = (1.0 - o.material.roughness).clamp(0.0, 1.0).toStringAsFixed(3);
+    return '''%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_Name: ${o.material.name}
+  m_Shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}
+  m_SavedProperties:
+    m_Floats:
+    - _Glossiness: $smoothness
+    - _Metallic: ${o.material.metallic.toStringAsFixed(3)}
+    m_Colors:
+    - _Color: {r: $r, g: $g, b: $b, a: 1}
+''';
+  }
+
+  /// Export ready-to-import 3D resource packs to any chosen directory.
+  /// Supported formats: 'obj', 'unity', 'blender', 'unreal', 'godot', 'threejs', 'all'
+  static Future<({String exportDir, List<String> files})> exportResourceBundle({
+    required Scene3DProject project,
+    required String format,
+    required String outputDir,
+  }) async {
+    final safeName = project.name.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_\-]'), '_');
+    final baseName = safeName.isEmpty ? 'DeckStudio3D' : safeName;
+    final root = Directory('$outputDir/${baseName}_$format');
+    if (!root.existsSync()) root.createSync(recursive: true);
+
+    final created = <String>[];
+    final meshData = generateWavefrontObjAndMtl(project);
+
+    Future<void> writeF(String rel, String content) async {
+      final f = File('${root.path}/$rel');
+      if (!f.parent.existsSync()) f.parent.createSync(recursive: true);
+      await f.writeAsString(content);
+      created.add(f.path);
+    }
+
+    if (format == 'obj' || format == 'all') {
+      await writeF('$baseName.obj', meshData.obj);
+      await writeF('$baseName.mtl', meshData.mtl);
+    }
+
+    if (format == 'unity' || format == 'all') {
+      await writeF('Unity_Resources/Models/$baseName.obj', meshData.obj);
+      await writeF('Unity_Resources/Models/$baseName.mtl', meshData.mtl);
+      await writeF('Unity_Resources/Editor/DeckStudioSceneSync.cs', generateUnityEditorSyncScript(project));
+      int mIdx = 0;
+      for (final o in project.objects.where((e) => e.isVisible && e.meshType != Mesh3DType.light && e.meshType != Mesh3DType.camera)) {
+        await writeF('Unity_Resources/Materials/Mat_${mIdx++}.mat', generateUnityMaterialYaml(o));
+      }
+      await writeF(
+        'Unity_Resources/README_Unity.txt',
+        'Unity 프로젝트의 Assets/ 폴더에 Unity_Resources 폴더를 그대로 드래그하면 3D 모델(.obj/.mtl), PBR 머티리얼(.mat), 자동 씬 동기화 스크립트가 즉시 임포트됩니다.',
+      );
+    }
+
+    if (format == 'blender' || format == 'all') {
+      await writeF('Blender_Resources/$baseName.obj', meshData.obj);
+      await writeF('Blender_Resources/$baseName.mtl', meshData.mtl);
+      await writeF('Blender_Resources/build_scene.py', generateBlenderPythonScript(project, '${root.path}/Blender_Resources/exports'));
+      await writeF(
+        'Blender_Resources/README_Blender.txt',
+        'Blender에서 File > Import > Wavefront (.obj)로 $baseName.obj를 바로 열거나, Scripting 탭에서 build_scene.py를 실행하면 .blend / .glb / .fbx가 자동 생성됩니다.',
+      );
+    }
+
+    if (format == 'unreal' || format == 'all') {
+      await writeF('Unreal_Resources/Meshes/$baseName.obj', meshData.obj);
+      await writeF('Unreal_Resources/Meshes/$baseName.mtl', meshData.mtl);
+      await writeF('Unreal_Resources/$baseName.uproject', generateUnrealUproject(baseName));
+      await writeF('Unreal_Resources/Content/Python/deck_studio_unreal_sync.py', generateUnrealPythonScript(project));
+    }
+
+    if (format == 'godot' || format == 'all') {
+      await writeF('Godot_Resources/$baseName.obj', meshData.obj);
+      await writeF('Godot_Resources/$baseName.mtl', meshData.mtl);
+      await writeF('Godot_Resources/project.godot', generateGodotProjectFile(project.name));
+      await writeF('Godot_Resources/main.tscn', generateGodotTscn(project));
+    }
+
+    if (format == 'threejs' || format == 'all') {
+      await writeF('Web3D_ThreeJS/index.html', generateThreeJsHtml(project));
+    }
+
+    return (exportDir: root.path, files: created);
   }
 
   /// Generate or modify 3D scene using Gemini AI, with smart procedural fallback if offline/no API key

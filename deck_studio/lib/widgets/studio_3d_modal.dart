@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -242,6 +243,148 @@ class _Studio3DModalState extends State<Studio3DModal> {
       SnackBar(
         content: Text(deleted ? '🗑 로컬 3D 프로젝트 폴더를 삭제했습니다.' : '저장되지 않은 임시 씬을 초기화했습니다.'),
         backgroundColor: const Color(0xFFF43F5E),
+      ),
+    );
+  }
+
+  Future<void> _openResourceExportDialog() async {
+    String selectedFormat = 'unity';
+    String targetDir = Studio3DService.getProjectsRoot(widget.workspaceRoot).path;
+
+    final formats = [
+      ('unity', 'Unity 리소스 팩 (.obj + .mtl + .mat + C# Sync)', 'Assets/ 폴더에 드래그 앤 드롭으로 즉시 임포트'),
+      ('blender', 'Blender 리소스 팩 (.obj + .mtl + .py 스크립트)', 'Blender에서 바로 임포트 및 .blend/.glb/.fbx 자동 빌드'),
+      ('obj', '범용 3D 모델 (Wavefront .obj + .mtl)', 'Unity / Unreal / Blender / Godot 모두 호환'),
+      ('unreal', 'Unreal Engine 5 리소스 팩 (.uproject + .obj + Python)', 'Unreal Content Browser 임포트 및 레벨 자동 배치'),
+      ('godot', 'Godot 4 리소스 팩 (project.godot + main.tscn + .obj)', 'Godot 4에서 즉시 3D 씬으로 열기'),
+      ('threejs', 'Web 3D 패키지 (Three.js index.html)', '설치 없이 브라우저에서 즉시 3D 미리보기'),
+      ('all', '전체 엔진 일괄 내보내기 (All-in-One)', '위 모든 리소스 팩을 한 번에 생성'),
+    ];
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          backgroundColor: const Color(0xFF2C2C2C),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: Color(0xFF424242)),
+          ),
+          title: const Row(
+            children: [
+              Icon(Icons.file_download_outlined, color: Color(0xFF38BDF8), size: 18),
+              SizedBox(width: 8),
+              Text('3D 리소스 파일 내보내기 (Export)', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Destination folder picker
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1E1E1E),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFF3E3E3E)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.folder_outlined, size: 15, color: Color(0xFF999999)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          targetDir,
+                          style: const TextStyle(color: Color(0xFFD4D4D4), fontSize: 11),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          final picked = await FilePicker.getDirectoryPath(dialogTitle: '3D 리소스 내보내기 폴더 선택');
+                          if (picked != null && picked.isNotEmpty) {
+                            setLocal(() => targetDir = picked);
+                          }
+                        },
+                        child: const Text('폴더 변경', style: TextStyle(fontSize: 11)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...formats.map((f) {
+                  final isSel = selectedFormat == f.$1;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: () => setLocal(() => selectedFormat = f.$1),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isSel ? const Color(0xFF0C8CE9).withValues(alpha: 0.2) : const Color(0xFF363636),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: isSel ? const Color(0xFF0C8CE9) : Colors.transparent),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isSel ? Icons.radio_button_checked : Icons.radio_button_off,
+                            size: 15,
+                            color: isSel ? const Color(0xFF38BDF8) : const Color(0xFF8C8C8C),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(f.$2, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                                Text(f.$3, style: const TextStyle(color: Color(0xFFA3A3A3), fontSize: 10.5)),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.file_download_rounded, size: 15),
+              label: const Text('리소스 내보내기'),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF0C8CE9), foregroundColor: Colors.white),
+              onPressed: () async {
+                final res = await Studio3DService.exportResourceBundle(
+                  project: _project,
+                  format: selectedFormat,
+                  outputDir: targetDir,
+                );
+                if (!mounted) return;
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('✅ 3D 리소스 ${res.files.length}개 파일 내보내기 완료!\n${res.exportDir}'),
+                    backgroundColor: const Color(0xFF10B981),
+                    duration: const Duration(seconds: 6),
+                    action: Platform.isWindows
+                        ? SnackBarAction(
+                            label: '폴더 열기',
+                            textColor: Colors.white,
+                            onPressed: () => Process.run('explorer', [res.exportDir.replaceAll('/', r'\')]),
+                          )
+                        : null,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -570,6 +713,8 @@ class _Studio3DModalState extends State<Studio3DModal> {
                   _headerAction(Icons.delete_outline, '삭제', _deleteCurrentProject),
                   const SizedBox(width: 6),
                   _headerAction(Icons.blender_outlined, 'Blender GLB/FBX', _runBlenderExport),
+                  const SizedBox(width: 4),
+                  _headerAction(Icons.file_download_outlined, '리소스 내보내기', _openResourceExportDialog),
                   const SizedBox(width: 4),
                   _headerAction(Icons.code_rounded, '엔진 코드', _showEngineCodePreview),
                   const SizedBox(width: 6),
