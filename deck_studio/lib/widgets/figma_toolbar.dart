@@ -48,6 +48,7 @@ class FigmaToolbar extends StatelessWidget {
   final VoidCallback? onOpenPlayConsole;
   final VoidCallback? onOpenFigJam;
   final VoidCallback? onOpen3DStudio;
+  final VoidCallback? onOpenMotionStudio;
 
   const FigmaToolbar({
     super.key,
@@ -87,6 +88,7 @@ class FigmaToolbar extends StatelessWidget {
     this.onOpenPlayConsole,
     this.onOpenFigJam,
     this.onOpen3DStudio,
+    this.onOpenMotionStudio,
   });
 
   static const Color _surface = Color(0xFF2C2C2C);
@@ -235,6 +237,16 @@ class FigmaToolbar extends StatelessWidget {
               tooltip: '3D Engine Studio (Unity / Unreal / Blender / Godot)',
               accentColor: const Color(0xFF38BDF8),
               onPressed: onOpen3DStudio!,
+            ),
+          ],
+          if (onOpenMotionStudio != null) ...[
+            const SizedBox(width: 4),
+            _buildActionChip(
+              icon: Icons.animation_rounded,
+              label: 'Motion',
+              tooltip: '모션 / 애니메이션 스튜디오 (아이콘 · 벡터 · 이미지 · Lottie)',
+              accentColor: const Color(0xFFFB7185),
+              onPressed: onOpenMotionStudio!,
             ),
           ],
           if (onOpenAiAgent != null) ...[
