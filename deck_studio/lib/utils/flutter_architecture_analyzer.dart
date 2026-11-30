@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'dart:io';
+import 'react_project_parser.dart';
 
 enum FigJamNodeType {
   screen,   // Rounded rectangle (UI Screen / Page)
@@ -293,8 +294,79 @@ class FlutterArchitectureAnalyzer {
     }
   }
 
+  static _ProjectScanResult? _scanReactProject(String projectRoot) {
+    final files = ReactProjectParser.discoverReactScreenFiles(projectRoot);
+    if (files.isEmpty) return null;
+
+    final normRoot = projectRoot.replaceAll(r'\', '/');
+    final projectName = ReactProjectParser.readProjectName(projectRoot);
+    final fileContents = <String, String>{};
+    final compToFile = <String, File>{};
+
+    for (final f in files) {
+      try {
+        final content = f.readAsStringSync();
+        fileContents[f.path] = content;
+        final base = f.path.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.(tsx|jsx|js)$'), '');
+        final compName = base.isNotEmpty ? '${base[0].toUpperCase()}${base.substring(1)}' : base;
+        compToFile[compName] = f;
+      } catch (_) {}
+    }
+
+    if (compToFile.isEmpty) return null;
+    final allNames = compToFile.keys.toList();
+    String? entryClass = allNames.where((n) => n.toLowerCase() == 'app' || n.toLowerCase() == 'page').firstOrNull ?? allNames.first;
+
+    final screens = <_ScannedScreenInfo>[];
+    for (final entry in compToFile.entries) {
+      final cls = entry.key;
+      final file = entry.value;
+      final content = fileContents[file.path] ?? '';
+      final relPath = file.path.replaceAll(r'\', '/').replaceFirst(normRoot, '').replaceFirst(RegExp(r'^/'), '');
+      final transitions = <_ScannedTransition>[];
+      final seen = <String>{};
+
+      for (final target in allNames) {
+        if (target == cls) continue;
+        if (RegExp('<$target\\b|\\b$target\\b').hasMatch(content)) {
+          final isModal = target.toLowerCase().contains('modal') || target.toLowerCase().contains('dialog') || target.toLowerCase().contains('drawer');
+          if (seen.add(target)) {
+            transitions.add(_ScannedTransition(
+              targetClass: target,
+              label: isModal ? '팝업 열기' : '화면 이동',
+              isDashed: isModal,
+            ));
+          }
+        }
+      }
+
+      final low = cls.toLowerCase();
+      final category = cls == entryClass
+          ? 'entry'
+          : ((low.contains('modal') || low.contains('dialog') || low.contains('drawer')) ? 'modal' : 'screen');
+
+      screens.add(_ScannedScreenInfo(
+        className: cls,
+        displayName: _friendlyName(cls),
+        filePath: relPath,
+        category: category,
+        transitions: transitions,
+      ));
+    }
+
+    return _ProjectScanResult(
+      projectName: '$projectName (React)',
+      entryClass: entryClass,
+      screens: screens,
+      decisions: [],
+    );
+  }
+
   static _ProjectScanResult? _scanProject(String? projectRoot) {
     if (projectRoot == null || !Directory(projectRoot).existsSync()) return null;
+    if (ReactProjectParser.isReactProject(projectRoot)) {
+      return _scanReactProject(projectRoot);
+    }
     final libDir = Directory('$projectRoot/lib');
     if (!libDir.existsSync()) return null;
 

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ import 'widgets/google_play_console_studio_modal.dart';
 import 'widgets/figjam_studio_modal.dart';
 import 'widgets/studio_3d_modal.dart';
 import 'utils/flutter_project_parser.dart';
+import 'utils/react_project_parser.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
 import 'utils/design_system_sync_service.dart';
@@ -228,17 +230,20 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
 
   void _saveChangesToFlutterFiles() {
     _recordUndoState();
-    final updatedFiles = FlutterProjectParser.saveChangesToFlutterProject(_project);
-    if (updatedFiles > 0) {
+    final updatedDart = FlutterProjectParser.saveChangesToFlutterProject(_project);
+    final updatedReact = ReactProjectParser.saveChangesToReactFiles(_project);
+    final totalUpdated = updatedDart + updatedReact;
+    if (totalUpdated > 0) {
+      final label = updatedReact > 0 && updatedDart == 0
+          ? '총 $updatedReact개의 React (TSX/JSX) 소스 항목이 원본 파일에 실시간 저장되었습니다!'
+          : '총 $totalUpdated개의 소스 파일(Flutter/React)에 수정사항이 실시간 반영 저장되었습니다!';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
             children: [
               const Icon(Icons.check_circle, color: Colors.white, size: 18),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text('총 $updatedFiles개의 Flutter Dart 소스 파일에 수정사항이 실시간 반영 저장되었습니다!'),
-              ),
+              Expanded(child: Text(label)),
             ],
           ),
           backgroundColor: const Color(0xFF10B981),
@@ -248,11 +253,64 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('변경된 UI 텍스트나 속성이 없거나 원본 Dart 파일과 이미 일치합니다.'),
+          content: Text('변경된 UI 텍스트나 속성이 없거나 원본 소스 파일과 이미 일치합니다.'),
           duration: Duration(seconds: 2),
         ),
       );
     }
+  }
+
+  Future<void> _openReactProjectLoader() async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: 'React 프로젝트의 package.json 또는 .tsx/.jsx 파일 선택',
+      type: FileType.custom,
+      allowedExtensions: ['json', 'tsx', 'jsx', 'js'],
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+
+    Directory cur = File(picked.first.path!).parent;
+    String? reactRoot;
+    for (int i = 0; i < 6; i++) {
+      if (ReactProjectParser.isReactProject(cur.path)) {
+        reactRoot = cur.path;
+        break;
+      }
+      if (cur.parent.path == cur.path) break;
+      cur = cur.parent;
+    }
+
+    if (!mounted) return;
+    if (reactRoot == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('선택한 위치에서 React 프로젝트(package.json)를 찾지 못했습니다.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final reactProject = ReactProjectParser.parseProject(reactRoot);
+    _recordUndoState();
+    setState(() {
+      _loadedFlutterProjectPath = reactRoot;
+      _project = reactProject;
+      _activeSlideIndex = 0;
+      _selectedElement = null;
+      _selectedElementIds.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('⚛️ React 프로젝트 [${reactProject.title}] 불러오기 완료! (${reactProject.slides.length}개 화면 · Ctrl+S 원본 양방향 저장 지원)'),
+        backgroundColor: const Color(0xFF0C8CE9),
+        duration: const Duration(seconds: 6),
+        action: SnackBarAction(
+          label: 'IA / Flowchart 열기',
+          textColor: Colors.white,
+          onPressed: () => _openFigJamStudioModal(initialMode: 'flowchart'),
+        ),
+      ),
+    );
   }
 
   void _openFlutterProjectLoader() {
@@ -2199,6 +2257,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 case 'import_flutter':
                   _openFlutterProjectLoader();
                   break;
+                case 'import_react':
+                  _openReactProjectLoader();
+                  break;
                 case 'import_figma':
                   _openFigmaImportModal();
                   break;
@@ -2251,8 +2312,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
             },
             itemBuilder: (ctx) => [
               _figmaMenuItem('import_flutter', Icons.folder_open_outlined, 'Flutter UI 불러오기', ''),
+              _figmaMenuItem('import_react', Icons.code_rounded, 'React 프로젝트 불러오기 (TSX/JSX/Next)', ''),
               _figmaMenuItem('import_figma', Icons.link_rounded, 'Figma URL 가져오기', ''),
-              _figmaMenuItem('save_flutter', Icons.save_outlined, 'Flutter 코드에 저장', 'Ctrl+S'),
+              _figmaMenuItem('save_flutter', Icons.save_outlined, '원본 코드에 저장 (Flutter/React)', 'Ctrl+S'),
               _figmaMenuItem('history', Icons.history_rounded, '버전 히스토리 / 복원', ''),
               _figmaMenuItem('refresh', Icons.refresh_rounded, '실제 화면 다시 캡처', ''),
               _figmaMenuItem('switch_project', Icons.swap_horiz_rounded, '프로젝트 전환', ''),
