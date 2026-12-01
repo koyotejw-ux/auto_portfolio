@@ -1857,10 +1857,10 @@ def make_slide_10():
     draw_slide_header(
         draw, 
         slide_num=10, 
-        category_kr="프로덕션 화면 | 디바이스별 고유 비율 & 100% 리얼 다크모드 쇼케이스", 
-        title_black="데스크톱(16:9), 태블릿(4:3), 모바일(19.5:9) ", 
-        title_blue="디바이스별 종횡비 일치 & 리얼 다크모드 컬렉션", 
-        subtitle_kr="기기별 하드웨어 규격에 맞춘 3대 폼팩터 화면 비율과 고대비 다크 테마(Dark Theme) 프로덕션 렌더링",
+        category_kr="프로덕션 화면 | 역할별 멀티 디바이스 MES+ERP 통합 UI 실물 구현", 
+        title_black="PC 전사 관제 · 현장 태블릿 · 대표이사 모바일, ", 
+        title_blue="역할별 MES+ERP 통합 UI 실물 구현", 
+        subtitle_kr="역할별 맞춤 UX 기획과 표준 다크모드 디자인 시스템이 별도 개별 프로그램 없이 단일 플랫폼으로 구현된 상용 화면",
         dark_mode=True
     )
     
@@ -1894,8 +1894,8 @@ def make_slide_10():
     d_card_h = (col_h - 18) // 2  # 371px
     
     desktop_screens = [
-        ("01. 데스크톱 와이드 (16:9) · 경영 종합 대시보드 (Dark)", "screen_02_dashboard_dark.png", "FHD 1920x1080 · 전사 종합 KPI & OEE 실시간 관제"),
-        ("02. 데스크톱 와이드 (16:9) · 생산 공정 스케줄러 (Dark)", "screen_03_production_dark.png", "FHD 1920x1080 · 스마트 간트차트 라인 배정 & 작업지시")
+        ("01. 대표이사 PC · 전사 MES+ERP 종합 대시보드", "screen_02_dashboard_dark.png", "전사 매출·미수금·전 공정 현황 한눈에 관제"),
+        ("02. 관리자 PC · 생산 공정 및 작업지시 관리", "screen_03_production_dark.png", "역할별 맞춤 메뉴 · 라인 배정 & 실적 추적")
     ]
     
     for d_idx, (d_title, d_fname, d_sub) in enumerate(desktop_screens):
@@ -1936,11 +1936,11 @@ def make_slide_10():
     draw.rounded_rectangle([tab_x, top_y, tab_x + tab_w, top_y + col_h], radius=14, fill=(24, 34, 52), outline=(51, 65, 85), width=1)
     
     draw_pill_badge(draw, left_x=tab_x + 16, cy=top_y + 22, text="TABLET 4:3", font=get_font(9.5, 'bold'), theme='cyan', dark_mode=True, pad_x=8, height=20)
-    draw.text((tab_x + 115, top_y + 22), '03. 현장 10" 태블릿 (Dark)', font=get_font(13.5, 'bold'), fill=(255, 255, 255), anchor='lm')
-    draw.text((tab_x + tab_w - 16, top_y + 22), "1024x768 (4:3 비율)", font=get_font(10.5, 'medium'), fill=(148, 163, 184), anchor='rm')
+    draw.text((tab_x + 115, top_y + 22), '03. 현장 10" 태블릿 · 공정 관제 뷰', font=get_font(13, 'bold'), fill=(255, 255, 255), anchor='lm')
+    draw.text((tab_x + tab_w - 16, top_y + 22), "역할 기반 축소 UI", font=get_font(10, 'medium'), fill=(148, 163, 184), anchor='rm')
     
     # Sub-caption
-    draw.text((tab_x + 16, top_y + 48), "현장 방진 태블릿 마운트 최적화 · 실시간 라인 OEE & 품질 모니터링", font=get_font(10.5, 'medium'), fill=(148, 163, 184))
+    draw.text((tab_x + 16, top_y + 48), "현장 방진 태블릿 마운트 최적화 · 관리자/작업자 필수 위젯 중심 실시간 모니터링", font=get_font(10.5, 'medium'), fill=(148, 163, 184))
     
     # Tablet Bezel Chassis (Compact fit within height budget)
     chassis_tab_y = top_y + 70
@@ -1995,9 +1995,9 @@ def make_slide_10():
     mob_w = 382
     draw.rounded_rectangle([mob_x, top_y, mob_x + mob_w, top_y + col_h], radius=14, fill=(24, 34, 52), outline=(51, 65, 85), width=1)
     
-    draw_pill_badge(draw, left_x=mob_x + 14, cy=top_y + 22, text="MOBILE 19.5:9", font=get_font(9.5, 'bold'), theme='purple', dark_mode=True, pad_x=6, height=20)
-    draw.text((mob_x + 115, top_y + 22), "04. 스마트폰 (Dark)", font=get_font(12, 'bold'), fill=(255, 255, 255), anchor='lm')
-    draw.text((mob_x + 14, top_y + 48), "390x844 핸드헬드 터치 UI", font=get_font(10.5, 'medium'), fill=(148, 163, 184))
+    draw_pill_badge(draw, left_x=mob_x + 14, cy=top_y + 22, text="MOBILE APP", font=get_font(9.5, 'bold'), theme='purple', dark_mode=True, pad_x=8, height=20)
+    draw.text((mob_x + 112, top_y + 22), "04. 대표이사 모바일", font=get_font(12.5, 'bold'), fill=(255, 255, 255), anchor='lm')
+    draw.text((mob_x + 14, top_y + 48), "어디서든 주요 이슈 알림 보고 & 즉시 의사결정", font=get_font(10, 'medium'), fill=(148, 163, 184))
     
     # Phone Bezel Chassis (Scaled to fit within column height budget)
     chassis_mob_y = top_y + 70
@@ -2029,9 +2029,9 @@ def make_slide_10():
     draw.line([(mob_x + 14, m_callout_y), (mob_x + mob_w - 14, m_callout_y)], fill=(40, 53, 72), width=1)
     
     mob_pods = [
-        ("한손 터치 인체공학", "모든 핵심 액션 바텀 네비게이션 배치", (167, 139, 250)),
-        ("1-Tap 실적 즉시 등록", "바코드 스캔 및 48px 대형 터치 키패드", (56, 189, 248)),
-        ("실시간 긴급 푸시 알림", "비가동·불량 알림 즉시 수신 및 원격 승인", (52, 211, 153))
+        ("실시간 주요 이슈 알림", "설비 이상·납기 지연·긴급 결재 즉시 푸시", (52, 211, 153)),
+        ("모바일 즉시 의사결정", "외근 중에도 공정·매출 확인 후 원터치 승인", (56, 189, 248)),
+        ("개별 프로그램 불필요", "단일 앱에서 전사 관제 및 현장 실적 완결", (167, 139, 250))
     ]
     
     m_pod_y = m_callout_y + 10
