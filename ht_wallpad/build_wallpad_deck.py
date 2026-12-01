@@ -1299,72 +1299,72 @@ def make_slide_13():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 13, "DESIGN SYSTEM · OFFICIAL TOKENS & KIT",
-        "Design System | ", "Noto Sans CJK KR · 4px 스페이싱 · 48px 아이콘 규격 시스템",
-        "실제 Figma 양산 디자인 시스템 기반 타이포그래피·도메인 컬러·48×48 아이콘 키라인·스페이싱/래디어스 및 컴포넌트 킷",
-        right_badge=("OFFICIAL FIGMA DS", "red")
+        draw, 13, "DESIGN SYSTEM · SEMANTIC TOKENS & KIT",
+        "Design System | ", "시맨틱 토큰 네이밍 · Noto Sans CJK KR · 48px 아이콘 규격",
+        "W3C·Figma Variables 표준({category}/{scale}) 기반 타이포·시맨틱 컬러·48×48 아이콘 키라인·스페이싱/래디어스 및 컴포넌트 킷",
+        right_badge=("SEMANTIC DESIGN TOKENS", "red")
     )
 
     cy, ch = 215, 745
 
     # ---------------------------------------------------------
-    # COL 1: OFFICIAL TYPOGRAPHY SCALE (Noto Sans CJK KR) (x=100, w=520)
+    # COL 1: SEMANTIC TYPOGRAPHY SCALE (Noto Sans CJK KR) (x=100, w=520)
     # ---------------------------------------------------------
     c1_x, c1_w = 100, 520
     draw.rounded_rectangle([c1_x, cy, c1_x + c1_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
     draw_pill(draw, left_x=c1_x + 24, cy=cy + 34, text="FOUNDATION 01 · TYPOGRAPHY", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
-    draw.text((c1_x + 24, cy + 64), "타이포그래피 스케일", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c1_x + 24, cy + 90), "Font-family: Noto Sans CJK KR  ·  Line-height: 130% 통일", font=get_font(11.5, 'medium'), fill=TEXT_SUB)
+    draw.text((c1_x + 24, cy + 64), "타이포그래피 시맨틱 토큰", font=get_font(18, 'bold'), fill=TEXT_MAIN)
+    draw.text((c1_x + 24, cy + 90), "Font: Noto Sans CJK KR  ·  LH 130%  ·  Role/Scale 체계", font=get_font(11.5, 'medium'), fill=TEXT_SUB)
 
     # Table Header
     th_y = cy + 122
     draw.rounded_rectangle([c1_x + 20, th_y, c1_x + c1_w - 20, th_y + 34], radius=8, fill=(241, 245, 249))
-    draw.text((c1_x + 38, th_y + 17), "Token Name", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
-    draw.text((c1_x + 225, th_y + 17), "Size", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
-    draw.text((c1_x + 335, th_y + 17), "Weight", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((c1_x + 38, th_y + 17), "Token (role/size)", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    draw.text((c1_x + 235, th_y + 17), "Size", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((c1_x + 340, th_y + 17), "Weight", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
     draw.text((c1_x + 448, th_y + 17), "Line-H", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
 
     typos = [
-        ("Launcher-01", "20", "Medium", "130%", TEXT_MAIN, 'medium'),
-        ("Launcher-02", "18", "Medium", "130%", TEXT_MAIN, 'medium'),
-        ("Launcher-03", "16", "Medium", "130%", TEXT_MAIN, 'medium'),
-        ("Nav-01", "26", "Bold", "130%", (105, 119, 250), 'bold'),
-        ("Nav-02", "22", "Medium", "130%", (105, 119, 250), 'medium'),
-        ("title-01", "20", "Bold", "130%", (242, 97, 32), 'bold'),
-        ("body-01", "36", "Medium", "130%", (35, 166, 150), 'medium'),
-        ("body-02", "26", "Medium", "130%", TEXT_SUB, 'medium'),
-        ("body-03", "22", "Medium", "130%", TEXT_SUB, 'medium'),
+        ("display/lg", "36", "Medium", "130%", (35, 166, 150), 'medium'),
+        ("heading/lg", "26", "Bold", "130%", (105, 119, 250), 'bold'),
+        ("heading/md", "26", "Medium", "130%", TEXT_MAIN, 'medium'),
+        ("title/lg", "22", "Medium", "130%", (105, 119, 250), 'medium'),
+        ("title/md", "20", "Bold", "130%", (242, 97, 32), 'bold'),
+        ("body/lg", "22", "Medium", "130%", TEXT_SUB, 'medium'),
+        ("label/lg", "20", "Medium", "130%", TEXT_MAIN, 'medium'),
+        ("label/md", "18", "Medium", "130%", TEXT_SUB, 'medium'),
+        ("label/sm", "16", "Medium", "130%", TEXT_SUB, 'medium'),
     ]
     ty = th_y + 42
     for i, (tn, sz, wt, lh, col, fw) in enumerate(typos):
         row_bg = (255, 255, 255) if i % 2 == 0 else (248, 250, 252)
         draw.rounded_rectangle([c1_x + 20, ty, c1_x + c1_w - 20, ty + 54], radius=8, fill=row_bg, outline=BORDER_LIGHT, width=1)
         draw.text((c1_x + 38, ty + 27), tn, font=get_font(13.5, fw), fill=col, anchor='lm')
-        draw.text((c1_x + 225, ty + 27), f"{sz}px", font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        draw_pill(draw, cx=c1_x + 335, cy=ty + 27, text=wt, font=get_font(10, 'bold'), theme='red' if wt == 'Bold' else 'gray', pad_x=10, height=20)
+        draw.text((c1_x + 235, ty + 27), f"{sz}px", font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        draw_pill(draw, cx=c1_x + 340, cy=ty + 27, text=wt, font=get_font(10, 'bold'), theme='red' if wt == 'Bold' else 'gray', pad_x=10, height=20)
         draw.text((c1_x + 448, ty + 27), lh, font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='mm')
         ty += 60
 
     # ---------------------------------------------------------
-    # COL 2: OFFICIAL COLOR TOKENS & 48x48 ICON KEYLINE GRID (x=640, w=600)
+    # COL 2: SEMANTIC COLOR TOKENS & 48x48 ICON KEYLINE GRID (x=640, w=600)
     # ---------------------------------------------------------
     c2_x, c2_w = 640, 600
     draw.rounded_rectangle([c2_x, cy, c2_x + c2_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
     draw_pill(draw, left_x=c2_x + 24, cy=cy + 34, text="FOUNDATION 02 · COLOR & ICON GRID", font=get_font(10, 'bold'), theme='blue', pad_x=10, height=24)
-    draw.text((c2_x + 24, cy + 64), "도메인 컬러 & 48×48 아이콘 키라인", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c2_x + 24, cy + 90), "소통(#6977FA) · 제어(#F26120) · 정보(#23A696) · 경고(#FF3645)", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    draw.text((c2_x + 24, cy + 64), "시맨틱 컬러 토큰 & 48×48 아이콘 키라인", font=get_font(18, 'bold'), fill=TEXT_MAIN)
+    draw.text((c2_x + 24, cy + 90), "도메인(comm·control·info) · 상태(status) · 뉴트럴(neutral) 체계", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
 
     colors = [
-        ("Comm Indigo", "#6977FA", (105, 119, 250)),
-        ("Control Org", "#F26120", (242, 97, 32)),
-        ("Info Teal", "#23A696", (35, 166, 150)),
-        ("Alert Red", "#FF3645", (255, 54, 69)),
-        ("LED Amber", "#FCC74B", (252, 199, 75)),
-        ("System Bar", "#232222", (35, 34, 34)),
-        ("Prog Blue", "#36C3FF", (54, 195, 255)),
-        ("Energy Lime", "#ACD933", (172, 217, 51)),
-        ("Toggle Off", "#C5C5C5", (197, 197, 197)),
-        ("Neutral Dark", "#474747", (71, 71, 71)),
+        ("comm/primary", "#6977FA", (105, 119, 250)),
+        ("control/primary", "#F26120", (242, 97, 32)),
+        ("info/primary", "#23A696", (35, 166, 150)),
+        ("status/danger", "#FF3645", (255, 54, 69)),
+        ("status/warning", "#FCC74B", (252, 199, 75)),
+        ("surface/system", "#232222", (35, 34, 34)),
+        ("status/info", "#36C3FF", (54, 195, 255)),
+        ("status/success", "#ACD933", (172, 217, 51)),
+        ("neutral/300", "#C5C5C5", (197, 197, 197)),
+        ("neutral/700", "#474747", (71, 71, 71)),
     ]
     sw_w, sw_h = 104, 82
     for idx, (cn, chx, rgb) in enumerate(colors):
@@ -1372,9 +1372,9 @@ def make_slide_13():
         bx = c2_x + 20 + c * (sw_w + 10)
         by = cy + 122 + r * (sw_h + 10)
         draw.rounded_rectangle([bx, by, bx + sw_w, by + sw_h], radius=10, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw.rounded_rectangle([bx + 8, by + 8, bx + sw_w - 8, by + 36], radius=6, fill=rgb)
-        draw.text((bx + 8, by + 44), cn, font=get_font(9.5, 'bold'), fill=TEXT_MAIN)
-        draw.text((bx + 8, by + 60), chx, font=get_font(9, 'medium'), fill=TEXT_SUB)
+        draw.rounded_rectangle([bx + 7, by + 8, bx + sw_w - 7, by + 36], radius=6, fill=rgb)
+        draw.text((bx + 7, by + 44), cn, font=get_font(8.2, 'bold'), fill=TEXT_MAIN)
+        draw.text((bx + 7, by + 60), chx, font=get_font(8.5, 'medium'), fill=TEXT_SUB)
 
     # Embedded Official 48x48 Icon Keyline Grid Image
     div_y = cy + 314
@@ -1426,7 +1426,7 @@ def make_slide_13():
     # 1) Spacing 4px Scale Card
     sp_y = cy + 122
     draw.rounded_rectangle([c3_x + 24, sp_y, c3_x + c3_w - 24, sp_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 40, sp_y + 14), "SPACING SCALE (4px Base Grid)", font=get_font(10, 'bold'), fill=HT_RED)
+    draw.text((c3_x + 40, sp_y + 14), "SPACING TOKENS · space/4 ~ space/56 (4px Grid)", font=get_font(10, 'bold'), fill=HT_RED)
     sp_vals = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56]
     sx_p = c3_x + 40
     for sv in sp_vals:
@@ -1437,34 +1437,34 @@ def make_slide_13():
         draw.text((sx_p + bw_sp // 2, sp_y + 65), str(sv), font=get_font(8.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
         sx_p += bw_sp + 3
 
-    # 2) Corner Radius (5-Step) + Stroke & Effect (2 stacked compact cards)
+    # 2) Corner Radius (5-Step) + Border & Elevation Shadow
     cr_y = sp_y + 104
     draw.rounded_rectangle([c3_x + 24, cr_y, c3_x + c3_w - 24, cr_y + 106], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 40, cr_y + 14), "CORNER RADIUS (5-Step)", font=get_font(10, 'bold'), fill=HT_BLUE)
-    radii = [("Small", "2px", 2), ("Medium", "4px", 4), ("Large", "8px", 8), ("XL", "22px", 14), ("Round", "999", 22)]
+    draw.text((c3_x + 40, cr_y + 14), "BORDER RADIUS TOKENS (5-Step)", font=get_font(10, 'bold'), fill=HT_BLUE)
+    radii = [("radius/xs", "2px", 2), ("radius/sm", "4px", 4), ("radius/md", "8px", 8), ("radius/xl", "22px", 14), ("radius/full", "999px", 22)]
     rx_p = c3_x + 40
     for rlbl, rval, rpx in radii:
         rw_r = 90
         draw.rounded_rectangle([rx_p, cr_y + 38, rx_p + rw_r, cr_y + 88], radius=rpx, fill=(255, 255, 255), outline=(244, 0, 68), width=2)
-        draw.text((rx_p + rw_r // 2, cr_y + 56), rlbl, font=get_font(10, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        draw.text((rx_p + rw_r // 2, cr_y + 56), rlbl, font=get_font(9.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
         draw.text((rx_p + rw_r // 2, cr_y + 73), rval, font=get_font(9.5, 'medium'), fill=TEXT_SUB, anchor='mm')
         rx_p += rw_r + 8
 
-    # 3) Stroke & Elevation Shadow Row
+    # 3) Border Width & Elevation Shadow Row
     st_y = cr_y + 118
     draw.rounded_rectangle([c3_x + 24, st_y, c3_x + 272, st_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 38, st_y + 14), "STROKE (1 / 2 / 3px)", font=get_font(10, 'bold'), fill=TEXT_MAIN)
-    for si, (sl, sw_px) in enumerate([("Thin 1px", 1), ("Regular 2px", 2), ("Thick 3px", 3)]):
+    draw.text((c3_x + 38, st_y + 14), "BORDER WIDTH", font=get_font(10, 'bold'), fill=TEXT_MAIN)
+    for si, (sl, sw_px) in enumerate([("border/thin · 1px", 1), ("border/base · 2px", 2), ("border/thick · 3px", 3)]):
         ly_s = st_y + 40 + si * 18
-        draw.line([(c3_x + 38, ly_s), (c3_x + 150, ly_s)], fill=(244, 0, 68), width=sw_px)
-        draw.text((c3_x + 162, ly_s), sl, font=get_font(9.5, 'medium'), fill=TEXT_SUB, anchor='lm')
+        draw.line([(c3_x + 38, ly_s), (c3_x + 126, ly_s)], fill=(244, 0, 68), width=sw_px)
+        draw.text((c3_x + 136, ly_s), sl, font=get_font(9, 'medium'), fill=TEXT_SUB, anchor='lm')
 
     draw.rounded_rectangle([c3_x + 286, st_y, c3_x + c3_w - 24, st_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 300, st_y + 14), "EFFECT SHADOWS", font=get_font(10, 'bold'), fill=TEXT_MAIN)
-    for ei, (el, ev) in enumerate([("Small", "Y1 Blur2 · 10%"), ("Medium", "Y1 Blur2 · 16%"), ("Large", "Y1 Blur4 · 30%")]):
+    draw.text((c3_x + 300, st_y + 14), "ELEVATION SHADOW", font=get_font(10, 'bold'), fill=TEXT_MAIN)
+    for ei, (el, ev) in enumerate([("shadow/sm", "Y1 Blur2 · 10%"), ("shadow/md", "Y1 Blur2 · 16%"), ("shadow/lg", "Y1 Blur4 · 30%")]):
         ly_e = st_y + 38 + ei * 18
-        draw.text((c3_x + 300, ly_e), el, font=get_font(9.5, 'bold'), fill=HT_RED, anchor='lm')
-        draw.text((c3_x + 358, ly_e), ev, font=get_font(9.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+        draw.text((c3_x + 300, ly_e), el, font=get_font(9, 'bold'), fill=HT_RED, anchor='lm')
+        draw.text((c3_x + 382, ly_e), ev, font=get_font(9, 'regular'), fill=TEXT_SUB, anchor='lm')
 
     # 4) Official Dark Surface Component Kit (Toggles + 4-Stage Progress + Common System Bar)
     dk_y = st_y + 106
