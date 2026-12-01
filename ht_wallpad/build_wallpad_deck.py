@@ -1307,10 +1307,22 @@ def make_slide_12_app_connection():
         sdraw.arc([rx_s - 57, 8, rx_s - 45, 20], start=210, end=330, fill=(15, 23, 42), width=2)
         sdraw.ellipse([rx_s - 52, 15, rx_s - 50, 17], fill=(15, 23, 42))
 
-        # 2) App Screen Content (crop out original outer dark bezel from source PNG cleanly)
+        # 2) App Screen Content (crop out original outer bezel + erase ONLY the 4 rounded bezel corner triangles to pure white)
         src_im = Image.open(os.path.join(ASSETS_DIR, fname)).convert('RGB')
-        # Source 601x1024 has ~32px bezel around edges; crop inner clean UI
-        inner_crop = src_im.crop((28, 32, src_im.width - 28, src_im.height - 32))
+        inner_crop = src_im.crop((29, 30, src_im.width - 29, src_im.height - 30)).copy()
+        icw, ich = inner_crop.size
+        px_data = inner_crop.load()
+        cr_r = 44  # radius of baked-in bezel corner arc
+        for cy_c in range(ich):
+            if cr_r <= cy_c < ich - cr_r:
+                continue
+            dy_c = (cr_r - cy_c) if cy_c < cr_r else (cy_c - (ich - 1 - cr_r))
+            for cx_c in list(range(cr_r)) + list(range(icw - cr_r, icw)):
+                dx_c = (cr_r - cx_c) if cx_c < cr_r else (cx_c - (icw - 1 - cr_r))
+                if dx_c * dx_c + dy_c * dy_c > (cr_r - 12) * (cr_r - 12):
+                    r_p, g_p, b_p = px_data[cx_c, cy_c]
+                    if max(r_p, g_p, b_p) < 240 and abs(r_p - g_p) < 18 and abs(g_p - b_p) < 18:
+                        px_data[cx_c, cy_c] = (255, 255, 255)
         nav_h = 16
         app_h = sh_s - sb_h - nav_h
         app_res = inner_crop.resize((sw, app_h), Image.Resampling.LANCZOS)
