@@ -19,7 +19,7 @@ BORDER_LIGHT = (226, 232, 240)
 TEXT_MAIN = (15, 23, 42)
 TEXT_SUB = (100, 116, 139)
 
-TOTAL_SLIDES = 15
+TOTAL_SLIDES = 14
 
 def get_font(size, weight='bold'):
     candidates = {
@@ -230,100 +230,13 @@ def make_slide_01():
     print("Generated slide_01.png")
 
 # -------------------------------------------------------------
-# SLIDE 02: OVERVIEW & DESIGN PROCESS
-# -------------------------------------------------------------
-def make_slide_02():
-    img = Image.new('RGB', (W, H), BG_LIGHT)
-    draw = ImageDraw.Draw(img)
-    draw_header(
-        draw, 2, "OVERVIEW & PROCESS",
-        "Overview & Design Process | ", "리눅스에서 안드로이드 커스텀 OS로의 패러다임 전환",
-        "고객사 요구사항과 스마트홈 비즈니스 확장을 수용하는 차세대 월패드 플랫폼 전환 전략 및 4단계 설계 프로세스",
-        right_badge=("OS TRANSFORMATION", "red")
-    )
-
-    # Top Section: Overview Narrative + Real Standby 09:01 Visual Banner (y=215..555)
-    t1_y, t1_h = 215, 330
-    draw.rounded_rectangle([100, t1_y, 1820, t1_y + t1_h], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    
-    # Left Narrative (x=130..920)
-    draw_pill(draw, left_x=130, cy=t1_y + 36, text="PROJECT BACKGROUND & GOAL", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
-    draw.text((130, t1_y + 68), "온 가족이 매일 마주하는 가장 편안한 스마트홈 허브", font=get_font(22, 'bold'), fill=TEXT_MAIN)
-    
-    ov_txt = (
-        "현대에이치티(HT)는 기존 주력 리눅스(Linux) 월패드 라인업의 확장성 한계를 극복하고, "
-        "주요 건설사 고객 요구사항과 IoT 비즈니스 확장을 수용하기 위해 Android Custom OS 기반 라인업 전면 교체를 추진했습니다.\n"
-        "리눅스와 완전히 다른 안드로이드 환경에 맞춰 OS 부팅(Booting)부터 홈 런처(Launcher), 앱 서랍(App Drawer), "
-        "다기기 연동까지 전 단계를 정밀 분석하여 전 세대가 직관적으로 사용할 수 있는 디자인을 완성했습니다."
-    )
-    lines = wrap_text(ov_txt, get_font(13, 'regular'), 780, draw)
-    ly = t1_y + 114
-    for l in lines:
-        draw.text((130, ly), l, font=get_font(13, 'regular'), fill=(51, 65, 85))
-        ly += 25
-
-    # Right Real Standby 09:01 Hardware Photo Banner (x=960..1785)
-    sb_path = os.path.join(ASSETS_DIR, "wallpad_standby_banner.png")
-    if os.path.exists(sb_path):
-        sb = Image.open(sb_path).convert('RGBA')
-        bw_s, bh_s = 820, 230
-        sb_res = sb.resize((bw_s, bh_s), Image.Resampling.LANCZOS)
-        mask = Image.new('L', (bw_s, bh_s), 0)
-        ImageDraw.Draw(mask).rounded_rectangle([0, 0, bw_s, bh_s], radius=14, fill=255)
-        img.paste(sb_res, (965, t1_y + 30), mask)
-        draw.rounded_rectangle([965, t1_y + 30, 965 + bw_s, t1_y + 30 + bh_s], radius=14, outline=BORDER_LIGHT, width=1)
-        draw.text((965 + bw_s // 2, t1_y + 286), "HT Android Custom Wallpad · 미니멀 대기화면(Ambient Clock 09:01) 실물 적용", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='mm')
-
-    # Bottom Section: 4-Stage Design Process (y=575..955)
-    p_y = 575
-    draw_pill(draw, left_x=100, cy=p_y + 14, text="4-STAGE DESIGN PROCESS", font=get_font(10, 'bold'), theme='dark', pad_x=10, height=24)
-    draw.text((100, p_y + 42), "사용자에게 친화적이고 유용한 제품을 제공하기 위한 4단계 체계적 리서치 & 설계", font=get_font(16, 'bold'), fill=TEXT_MAIN)
-
-    stages = [
-        ("01", "Define", "Understanding Product & Goals",
-         "Linux→Android 전환 목표 수립, 건설사 고객 요구사항 정의 및 커스텀 OS 핵심 과업 도출", False),
-        ("02", "Discovery", "Analysis, Research & User Flow",
-         "K·C·S·L 경쟁사 비교 분석, 3세대 페르소나 심층 인터뷰, 5단계 여정맵 및 멀티디바이스 유스케이스 수립", True),
-        ("03", "Design", "Wireframes, Prototyping & Testing",
-         "홈 런처·앱 서랍·통화·제어 와이어프레임 설계, 시니어 가독성 및 터치 타깃 사용성 검증", False),
-        ("04", "Deliver", "UI Design, System & Animation",
-         "HT Android Custom OS 디자인 시스템 규격화, 부팅·로딩 모션 가이드 및 양산 GUI 최종 납품", False)
-    ]
-    cw = 412
-    ch = 268
-    cy0 = p_y + 82
-    for idx, (num, title, sub, desc, active) in enumerate(stages):
-        cx = 100 + idx * (cw + 24)
-        fill_c = HT_RED if active else (248, 250, 252)
-        out_c = HT_RED if active else BORDER_LIGHT
-        t_main = (255, 255, 255) if active else TEXT_MAIN
-        t_sub = (255, 228, 234) if active else HT_RED
-        t_desc = (255, 241, 244) if active else TEXT_SUB
-        num_c = (255, 255, 255) if active else (203, 213, 225)
-
-        draw.rounded_rectangle([cx, cy0, cx + cw, cy0 + ch], radius=16, fill=fill_c, outline=out_c, width=1)
-        draw.text((cx + 28, cy0 + 28), title, font=get_font(22, 'black'), fill=t_main)
-        draw.text((cx + 28, cy0 + 62), sub, font=get_font(11.5, 'bold'), fill=t_sub)
-        draw.line([(cx + 28, cy0 + 90), (cx + cw - 28, cy0 + 90)], fill=(255, 130, 160) if active else BORDER_LIGHT, width=1)
-        dlines = wrap_text(desc, get_font(12, 'regular'), cw - 56, draw)
-        dy = cy0 + 108
-        for l in dlines[:3]:
-            draw.text((cx + 28, dy), l, font=get_font(12, 'regular'), fill=t_desc)
-            dy += 21
-        draw.text((cx + cw - 28, cy0 + ch - 26), num, font=get_font(38, 'black'), fill=num_c, anchor='rb')
-
-    draw_footer(draw, 2)
-    img.save(os.path.join(OUT_DIR, "slide_02.png"), quality=95)
-    print("Generated slide_02.png")
-
-# -------------------------------------------------------------
 # SLIDE 03: COMPETITOR ANALYSIS
 # -------------------------------------------------------------
 def make_slide_03():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 3, "COMPETITOR ANALYSIS",
+        draw, 2, "COMPETITOR ANALYSIS",
         "Competitor Analysis | ", "주요 경쟁 4사(K·C·S·L사) 기능 비교 및 HT 차별화 전략",
         "안드로이드 OS를 도입한 경쟁 월패드 4사의 UX 공백을 진단하고, HT만의 3대 핵심 OS 차별화 기능을 정의했습니다.",
         right_badge=("BENCHMARK MATRIX", "red")
@@ -401,9 +314,9 @@ def make_slide_03():
             draw.text((sx + 26, dy), l, font=get_font(12, 'regular'), fill=TEXT_SUB)
             dy += 22
 
-    draw_footer(draw, 3)
-    img.save(os.path.join(OUT_DIR, "slide_03.png"), quality=95)
-    print("Generated slide_03.png")
+    draw_footer(draw, 2)
+    img.save(os.path.join(OUT_DIR, "slide_02.png"), quality=95)
+    print("Generated slide_02.png")
 
 # -------------------------------------------------------------
 # SLIDE 04: USER PERSONAS (3 GENERATIONS)
@@ -412,7 +325,7 @@ def make_slide_04():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 4, "USER PERSONAS",
+        draw, 3, "USER PERSONAS",
         "User Personas | ", "전 세대(20대~70대) 실사용자 인터뷰 기반 3대 페르소나",
         "실무진·비즈니스 그룹 요구사항과 실제 가정 내 다양한 연령대 사용자 인터뷰를 통해 핵심 Pain Points를 도출했습니다.",
         right_badge=("3-GENERATION UX", "red")
@@ -488,9 +401,9 @@ def make_slide_04():
             draw.text((cx + 44, sly), l, font=get_font(13, 'bold'), fill=TEXT_MAIN)
             sly += 22
 
-    draw_footer(draw, 4)
-    img.save(os.path.join(OUT_DIR, "slide_04.png"), quality=95)
-    print("Generated slide_04.png")
+    draw_footer(draw, 3)
+    img.save(os.path.join(OUT_DIR, "slide_03.png"), quality=95)
+    print("Generated slide_03.png")
 
 # -------------------------------------------------------------
 # SLIDE 05: USER JOURNEY MAP (5 STEPS - VISITOR CALL TO ENTRY)
@@ -499,7 +412,7 @@ def make_slide_05():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 5, "USER JOURNEY MAP",
+        draw, 4, "USER JOURNEY MAP",
         "User Journey Map | ", "방문자 공동현관 호출부터 세대 방문까지 5단계 여정 분석",
         "사용자가 직면하는 약점과 병목 구간을 5단계로 분해하여 감정 곡선과 핵심 UX 전환 기회(Opportunity)를 도출했습니다.",
         right_badge=("5-STEP JOURNEY", "red")
@@ -583,9 +496,9 @@ def make_slide_05():
             cur_x += cw + gap
         ry += rh + 10
 
-    draw_footer(draw, 5)
-    img.save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
-    print("Generated slide_05.png")
+    draw_footer(draw, 4)
+    img.save(os.path.join(OUT_DIR, "slide_04.png"), quality=95)
+    print("Generated slide_04.png")
 
 # -------------------------------------------------------------
 # SLIDE 06: MULTI-DEVICE USE CASE MATRIX
@@ -594,7 +507,7 @@ def make_slide_06():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 6, "MULTI-DEVICE USE CASE",
+        draw, 5, "MULTI-DEVICE USE CASE",
         "System Use Case | ", "도어폰 · 로비폰 · 이마주 2.0 앱 · 월패드 4대 기기 연동 시나리오",
         "사용자 행위에 맞춰 스마트홈 생태계 내 4대 디바이스가 실시간으로 상호작용하는 시스템 역할 매트릭스를 정립했습니다.",
         right_badge=("CROSS-DEVICE SYNC", "red")
@@ -669,9 +582,9 @@ def make_slide_06():
             cur_x += cw + gap
         ry += rh + 10
 
-    draw_footer(draw, 6)
-    img.save(os.path.join(OUT_DIR, "slide_06.png"), quality=95)
-    print("Generated slide_06.png")
+    draw_footer(draw, 5)
+    img.save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
+    print("Generated slide_05.png")
 
 # -------------------------------------------------------------
 # SLIDE 07: INFORMATION ARCHITECTURE & USER FLOW
@@ -680,7 +593,7 @@ def make_slide_07():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 7, "IA & USER FLOW",
+        draw, 6, "IA & USER FLOW",
         "Information Architecture & User Flow | ", "3대 생활 도메인 15개 모듈 IA 및 방문자 응대 플로우",
         "최소한의 인지 부하로 원하는 기능에 접근하는 '홈(런처)-앱스(서랍)' 계층 구조와 공동현관~세대현관 엔드투엔드 플로우",
         right_badge=("ARCHITECTURE & FLOW", "red")
@@ -814,9 +727,9 @@ def make_slide_07():
     draw_arr((rx + 693, fy4 + 44), (rx + 693, fy5), col=(148, 163, 184))
     draw.text((rx + 716, fy4 + 58), "NO", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
 
-    draw_footer(draw, 7)
-    img.save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
-    print("Generated slide_07.png")
+    draw_footer(draw, 6)
+    img.save(os.path.join(OUT_DIR, "slide_06.png"), quality=95)
+    print("Generated slide_06.png")
 
 # -------------------------------------------------------------
 # SLIDE 08: WIREFRAMES & MULTI-SCREEN ARCHITECTURE
@@ -825,7 +738,7 @@ def make_slide_08():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 8, "WIREFRAMES & MULTI-SCREEN",
+        draw, 7, "WIREFRAMES & MULTI-SCREEN",
         "Wireframe Architecture | ", "홈 런처 · 앱 서랍 · 통화 · 메모 · 제어 멀티스크린 와이어프레임",
         "사업담당자·PM·개발자·디자이너 간 원활한 소통과 개발 완성도를 높이기 위해 6대 핵심 화면의 상세 와이어프레임을 구축했습니다.",
         right_badge=("6-SCREEN WIREFRAMES", "red")
@@ -877,9 +790,9 @@ def make_slide_08():
             dy += 22
         sy += 204
 
-    draw_footer(draw, 8)
-    img.save(os.path.join(OUT_DIR, "slide_08.png"), quality=95)
-    print("Generated slide_08.png")
+    draw_footer(draw, 7)
+    img.save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
+    print("Generated slide_07.png")
 
 # -------------------------------------------------------------
 # SLIDE 09: LAUNCHER BOOT-TO-APP FLOW (7 Authentic Wallpad Screens)
@@ -888,7 +801,7 @@ def make_slide_09_launcher_flow():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 9, "LAUNCHER EXECUTION FLOW",
+        draw, 8, "LAUNCHER EXECUTION FLOW",
         "Initial Launcher Flow | ", "OS 부팅부터 런처 · 앱 서랍 · 화상 통화까지 7단계 실물 실행 플로우",
         "전원 인가 후 HT 부팅 로고 → 초기 데이터 로딩 → 홈 런처 → 카테고리/전체 앱 서랍 → 앱 실행 스플래시 → 실시간 통화 UI",
         right_badge=("7-SCREEN LIVE FLOW", "red")
@@ -975,9 +888,9 @@ def make_slide_09_launcher_flow():
             dy += 15
         py += 70
 
-    draw_footer(draw, 9)
-    img.save(os.path.join(OUT_DIR, "slide_09.png"), quality=95)
-    print("Generated slide_09.png")
+    draw_footer(draw, 8)
+    img.save(os.path.join(OUT_DIR, "slide_08.png"), quality=95)
+    print("Generated slide_08.png")
 
 # -------------------------------------------------------------
 # SLIDE 10: SYSTEM COMMON BAR & BACKGROUND CHANGE
@@ -986,7 +899,7 @@ def make_slide_10_systembar_bg():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 10, "SYSTEM BAR & PERSONALIZATION",
+        draw, 9, "SYSTEM BAR & PERSONALIZATION",
         "System Common Bar & Background | ", "전 화면 공통 시스템바 · 실시간 알림 및 배경화면 커스텀",
         "어느 화면에서나 즉시 제어 가능한 공통 네비게이션·알림·디바이스 상태바와 사용자 취향에 맞춘 배경화면 전환 기능",
         right_badge=("OS SYSTEM UX", "red")
@@ -1061,9 +974,9 @@ def make_slide_10_systembar_bg():
         draw.text((rx + 42, dy), l, font=get_font(11.5, 'regular'), fill=(51, 65, 85))
         dy += 20
 
-    draw_footer(draw, 10)
-    img.save(os.path.join(OUT_DIR, "slide_10.png"), quality=95)
-    print("Generated slide_10.png")
+    draw_footer(draw, 9)
+    img.save(os.path.join(OUT_DIR, "slide_09.png"), quality=95)
+    print("Generated slide_09.png")
 
 # -------------------------------------------------------------
 # SLIDE 11: CORE FUNCTIONS PRODUCTION UI SHOWCASE (5 AUTHENTIC SCREENS)
@@ -1072,7 +985,7 @@ def make_slide_11_app_functions():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 11, "CORE FUNCTIONS · PRODUCTION UI",
+        draw, 10, "CORE FUNCTIONS · PRODUCTION UI",
         "Core Functions UI | ", "소통(Blue) · 제어(Orange) 5대 핵심 상용 UI 고도화",
         "실제 양산 적용된 화상통화·메모·조명·환기·엘리베이터 5대 핵심 화면을 도메인 컬러 코딩과 공통 하단 시스템바로 표준화했습니다.",
         right_badge=("PRODUCTION UI 5종", "red")
@@ -1176,9 +1089,9 @@ def make_slide_11_app_functions():
             draw.text((bx + 32, ly), l, font=get_font(10.5, 'medium'), fill=(124, 45, 18))
             ly += 18
 
-    draw_footer(draw, 11)
-    img.save(os.path.join(OUT_DIR, "slide_11.png"), quality=95)
-    print("Generated slide_11.png")
+    draw_footer(draw, 10)
+    img.save(os.path.join(OUT_DIR, "slide_10.png"), quality=95)
+    print("Generated slide_10.png")
 
 # -------------------------------------------------------------
 # SLIDE 12: HVAC & SMART INFO / HEMS PRODUCTION UI (6 AUTHENTIC SCREENS)
@@ -1187,7 +1100,7 @@ def make_slide_12_hvac_info():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 12, "CORE FUNCTIONS 02 · HVAC & SMART INFO",
+        draw, 11, "CORE FUNCTIONS 02 · HVAC & SMART INFO",
         "HVAC & Smart Info UI | ", "냉난방(Orange) · HEMS·정보(Teal) 6대 상용 UI 고도화",
         "실별 직관적 온도·풍량 공조 제어(Orange)와 실시간 검침·HEMS 에너지미터링·연간 통계·주민투표(Teal) 데이터 시각화 표준화",
         right_badge=("PRODUCTION UI 6종", "red")
@@ -1278,9 +1191,9 @@ def make_slide_12_hvac_info():
             draw.text((bx + 26, ly), l, font=get_font(10.5, 'medium'), fill=(17, 94, 89))
             ly += 18
 
-    draw_footer(draw, 12)
-    img.save(os.path.join(OUT_DIR, "slide_12.png"), quality=95)
-    print("Generated slide_12.png")
+    draw_footer(draw, 11)
+    img.save(os.path.join(OUT_DIR, "slide_11.png"), quality=95)
+    print("Generated slide_11.png")
 
 # -------------------------------------------------------------
 # SLIDE 12: TEAM PROJECT · UPGRADE LAUNCHER (6 CUSTOM THEMES)
@@ -1289,7 +1202,7 @@ def make_slide_12_upgrade_launcher():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 13, "TEAM PROJECT · UPGRADE LAUNCHER",
+        draw, 12, "TEAM PROJECT · UPGRADE LAUNCHER",
         "Upgrade Launcher | ", "위젯부터 테마까지 사용자 커스텀 가능한 차세대 런처 고도화",
         "다양한 입주민 니즈를 반영하기 위해 사용자·관리자 설정 IA, 커스터마이징 와이어프레임 및 6종 맞춤형 런처 테마를 제안했습니다.",
         right_badge=("6-THEME CUSTOMIZER", "red")
@@ -1347,9 +1260,9 @@ def make_slide_12_upgrade_launcher():
     py_t = cy + 72 + (inner_h - th_t) // 2
     img.paste(themes_crop.resize((tw_t, th_t), Image.Resampling.LANCZOS), (px_t, py_t))
 
-    draw_footer(draw, 13)
-    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
-    print("Generated slide_13.png")
+    draw_footer(draw, 12)
+    img.save(os.path.join(OUT_DIR, "slide_12.png"), quality=95)
+    print("Generated slide_12.png")
 
 # -------------------------------------------------------------
 # SLIDE 13: DESIGN SYSTEM & UNIVERSAL UX TOKENS
@@ -1386,7 +1299,7 @@ def make_slide_13():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 14, "DESIGN SYSTEM · UNIVERSAL UX",
+        draw, 13, "DESIGN SYSTEM · UNIVERSAL UX",
         "Design System | ", "3세대 가족의 원거리 가독성을 보장하는 월패드 디자인 시스템",
         "어두운 거실·밝은 낮 환경 모두에서 시니어부터 청년까지 오작동 없이 제어하는 고대비 다크 서피스 및 아토믹 UI 토큰",
         right_badge=("HT CUSTOM UI KIT", "red")
@@ -1520,9 +1433,9 @@ def make_slide_13():
         draw.text((c3_x + 40, erg_y + 62), ed, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
         erg_y += 104
 
-    draw_footer(draw, 14)
-    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
-    print("Generated slide_14.png")
+    draw_footer(draw, 13)
+    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
+    print("Generated slide_13.png")
 
 # -------------------------------------------------------------
 # SLIDE 14: BUSINESS IMPACT & STAR RETROSPECTIVE
@@ -1531,7 +1444,7 @@ def make_slide_14():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 15, "OUTCOMES & RETROSPECTIVE",
+        draw, 14, "OUTCOMES & RETROSPECTIVE",
         "Outcomes & STAR | ", "차세대 Android 월패드 라인업 안착 및 시니어 UX 회고",
         "기존 리눅스 월패드 대비 UX 혁신 성과(Before/After), 1군 건설사 적용 성과 지표 및 STAR 기법 기술 회고",
         right_badge=("PROJECT OUTCOMES", "red")
@@ -1607,13 +1520,13 @@ def make_slide_14():
             draw.text((sx + 18, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 21
 
-    draw_footer(draw, 15)
-    img.save(os.path.join(OUT_DIR, "slide_15.png"), quality=95)
-    print("Generated slide_15.png")
+    draw_footer(draw, 14)
+    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
+    print("Generated slide_14.png")
 
 if __name__ == '__main__':
     for fn in [
-        make_slide_01, make_slide_02, make_slide_03, make_slide_04, make_slide_05,
+        make_slide_01, make_slide_03, make_slide_04, make_slide_05,
         make_slide_06, make_slide_07, make_slide_08, make_slide_09_launcher_flow,
         make_slide_10_systembar_bg, make_slide_11_app_functions, make_slide_12_hvac_info,
         make_slide_12_upgrade_launcher, make_slide_13, make_slide_14
