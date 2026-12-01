@@ -186,26 +186,70 @@ def make_slide_01():
             draw.line([(100, ky + 78), (880, ky + 78)], fill=BORDER_LIGHT, width=1)
         ky += 96
 
-    # Right Side: Real HT Wallpad Hero Device + Ambient Standby Preview
-    dev_path = os.path.join(ASSETS_DIR, "wallpad_hero_device.png")
-    if os.path.exists(dev_path):
-        dev = Image.open(dev_path).convert('RGBA')
-        tw = 850
-        th = int(dev.height * (tw / dev.width))
-        dev_res = dev.resize((tw, th), Image.Resampling.LANCZOS)
-        px, py = 965, 255
-        # Soft shadow
-        sh = Image.new('RGBA', (tw + 80, th + 80), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).rounded_rectangle([40, 48, tw + 40, th + 48], radius=30, fill=(15, 23, 42, 75))
-        sh = sh.filter(ImageFilter.GaussianBlur(28))
-        base.paste(sh, (px - 40, py - 32), sh)
-        base.paste(dev_res, (px, py), dev_res)
+    # Right Side: Dual-Theme Flagship HT Wallpad Hero Mockup (Dark Wave Back + Vivid Aurora Front)
+    vivid_path = os.path.join(ASSETS_DIR, "wallpad_hero_vivid.png")
+    dark_path = os.path.join(ASSETS_DIR, "wallpad_hero_dark.png")
+    if os.path.exists(vivid_path):
+        # Subtle ambient studio glow behind dual hardware showcase
+        glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        gdraw = ImageDraw.Draw(glow)
+        gdraw.ellipse([1040, 140, 1810, 740], fill=(105, 119, 250, 26))
+        gdraw.ellipse([930, 280, 1580, 790], fill=(244, 0, 68, 22))
+        glow = glow.filter(ImageFilter.GaussianBlur(72))
+        base = Image.alpha_composite(base, glow)
 
-        # Clean label strip below wallpad device
+        # 1) Back Layer: Dark Wave Edition (cleanly framed 4-sided metallic bezel, aligned right-flush at x=1820)
+        if os.path.exists(dark_path):
+            dark_raw = Image.open(dark_path).convert('RGBA')
+            # Crop cleanly at the dark navy gap before EMS (x=256) and mirror right metallic bezel (58px) onto left edge
+            left_bz = dark_raw.crop((966, 0, 1024, dark_raw.height)).transpose(Image.FLIP_LEFT_RIGHT)
+            body_dk = dark_raw.crop((256, 0, 1024, dark_raw.height))
+            dark_im = Image.new('RGBA', (left_bz.width + body_dk.width, dark_raw.height), (0, 0, 0, 0))
+            dark_im.paste(left_bz, (0, 0))
+            dark_im.paste(body_dk, (left_bz.width, 0))
+
+            dh = 436
+            dw = int(round(dh * (dark_im.width / dark_im.height)))
+            dark_res = dark_im.resize((dw, dh), Image.Resampling.LANCZOS)
+            dx, dy = 1820 - dw, 154
+
+            # Soft recessed shadow for back wallpad
+            sh_b = Image.new('RGBA', (dw + 80, dh + 80), (0, 0, 0, 0))
+            ImageDraw.Draw(sh_b).rounded_rectangle([36, 42, dw + 40, dh + 42], radius=24, fill=(15, 23, 42, 62))
+            sh_b = sh_b.filter(ImageFilter.GaussianBlur(24))
+            base.paste(sh_b, (dx - 36, dy - 32), sh_b)
+            base.paste(dark_res, (dx, dy), dark_res)
+
+            # Floating top-right theme badge aligned cleanly above back wallpad
+            draw = ImageDraw.Draw(base)
+            draw_pill(draw, left_x=1662, cy=130, text="DARK WAVE EDITION", font=get_font(9.5, 'bold'), theme='dark', solid=True, pad_x=12, height=24)
+
+        # 2) Front Layer: Vivid Aurora Flagship Wallpad (focal hero hardware)
+        vivid_im = Image.open(vivid_path).convert('RGBA')
+        tw = 770
+        th = int(round(tw * (vivid_im.height / vivid_im.width)))
+        vivid_res = vivid_im.resize((tw, th), Image.Resampling.LANCZOS)
+        px, py = 932, 262
+
+        # Multi-layer studio elevation shadow (ambient + contact shadow for crisp separation from back device)
+        sh_amb = Image.new('RGBA', (tw + 120, th + 120), (0, 0, 0, 0))
+        ImageDraw.Draw(sh_amb).rounded_rectangle([54, 68, tw + 66, th + 68], radius=28, fill=(15, 23, 42, 85))
+        sh_amb = sh_amb.filter(ImageFilter.GaussianBlur(34))
+        base.paste(sh_amb, (px - 56, py - 46), sh_amb)
+
+        sh_ct = Image.new('RGBA', (tw + 40, th + 40), (0, 0, 0, 0))
+        ImageDraw.Draw(sh_ct).rounded_rectangle([18, 24, tw + 22, th + 24], radius=24, fill=(15, 23, 42, 55))
+        sh_ct = sh_ct.filter(ImageFilter.GaussianBlur(10))
+        base.paste(sh_ct, (px - 20, py - 16), sh_ct)
+
+        base.paste(vivid_res, (px, py), vivid_res)
+
+        # Clean label strip below dual wallpad hero showcase
         draw = ImageDraw.Draw(base)
-        draw.rounded_rectangle([px + 20, py + th + 32, px + tw - 20, py + th + 88], radius=12, fill=(255, 255, 255, 240), outline=BORDER_LIGHT, width=1)
-        bw_d = draw_pill(draw, left_x=px + 38, cy=py + th + 60, text="LIVE LAUNCHER UI", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=10, height=22)
-        draw.text((px + 38 + bw_d + 14, py + th + 60), "날씨·미세먼지 · HEMS 에너지(가스/전기) · 6대 핵심 제어 퀵 런처 통합 화면", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        strip_y = py + th + 22
+        draw.rounded_rectangle([px, strip_y, 1820, strip_y + 52], radius=12, fill=(255, 255, 255, 242), outline=BORDER_LIGHT, width=1)
+        bw_d = draw_pill(draw, left_x=px + 18, cy=strip_y + 26, text="LIVE LAUNCHER UI", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=10, height=22)
+        draw.text((px + 18 + bw_d + 14, strip_y + 26), "비비드 · 다크 2종 테마 런처 · 날씨/미세먼지 · EMS 에너지 · 7대 퀵 제어 & 공통 시스템바", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
     draw = ImageDraw.Draw(base)
     bar_y, bar_h = 836, 118
