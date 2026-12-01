@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,13 +147,25 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
       await tester.pumpAndSettle();
 
+      // Verify Hand Tool HUD pill appears
+      expect(find.textContaining('Hand Tool (H)'), findsOneWidget);
+
+      // Hover mouse over canvas -> custom Figma Hand pointer must render immediately
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(700, 450));
+      await mouse.moveTo(const Offset(720, 450));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('figma_hand_cursor')), findsOneWidget);
+
       // Drag center of canvas in Hand mode (should pan without errors or selecting)
       await tester.dragFrom(const Offset(720, 450), const Offset(120, 80));
       await tester.pumpAndSettle();
 
-      // Press V to return to Select tool
+      // Press V to return to Select tool -> hand cursor & HUD pill disappear
       await tester.sendKeyEvent(LogicalKeyboardKey.keyV);
       await tester.pumpAndSettle();
+      expect(find.byKey(const Key('figma_hand_cursor')), findsNothing);
+      expect(find.textContaining('Hand Tool (H)'), findsNothing);
 
       // Select a layer in left panel to verify Inspector alignment bar renders cleanly
       final layerMatch = find.textContaining('메트릭');

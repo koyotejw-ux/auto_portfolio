@@ -112,10 +112,30 @@ class _CanvasEditorState extends State<CanvasEditor> {
   }
 
   bool _isHandDragging = false;
+  bool _isMiddlePanning = false;
+  Offset? _pointerPos;
 
   bool get _isHandActive =>
       widget.toolMode == FigmaToolMode.hand ||
       HardwareKeyboard.instance.logicalKeysPressed.contains(LogicalKeyboardKey.space);
+
+  bool get _showHandCursor => _isHandActive || _isMiddlePanning;
+
+  MouseCursor get _canvasMouseCursor {
+    if (_showHandCursor) return SystemMouseCursors.none;
+    switch (widget.toolMode) {
+      case FigmaToolMode.text:
+        return SystemMouseCursors.text;
+      case FigmaToolMode.frame:
+      case FigmaToolMode.rect:
+      case FigmaToolMode.component:
+        return SystemMouseCursors.precise;
+      case FigmaToolMode.hand:
+        return SystemMouseCursors.none;
+      case FigmaToolMode.select:
+        return SystemMouseCursors.basic;
+    }
+  }
 
   @override
   void initState() {
@@ -287,8 +307,43 @@ class _CanvasEditorState extends State<CanvasEditor> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
+    return MouseRegion(
+      cursor: _canvasMouseCursor,
+      onExit: (_) => setState(() => _pointerPos = null),
+      child: Listener(
+        onPointerHover: (e) {
+          if (_pointerPos != e.localPosition) {
+            setState(() => _pointerPos = e.localPosition);
+          }
+        },
+        onPointerDown: (e) {
+          setState(() {
+            _pointerPos = e.localPosition;
+            if (e.buttons == kMiddleMouseButton) {
+              _isMiddlePanning = true;
+            }
+          });
+        },
+        onPointerMove: (e) {
+          if (_isMiddlePanning) {
+            _panViewportBy(e.delta);
+          }
+          if (_pointerPos != e.localPosition) {
+            setState(() => _pointerPos = e.localPosition);
+          }
+        },
+        onPointerUp: (_) {
+          if (_isMiddlePanning) {
+            setState(() => _isMiddlePanning = false);
+          }
+        },
+        onPointerCancel: (_) {
+          if (_isMiddlePanning) {
+            setState(() => _isMiddlePanning = false);
+          }
+        },
+        child: Stack(
+          children: [
         Positioned.fill(
           child: Listener(
             onPointerSignal: (signal) {
@@ -492,6 +547,11 @@ class _CanvasEditorState extends State<CanvasEditor> {
                             width: elem.width,
                             height: elem.height,
                             child: MouseRegion(
+                              cursor: _showHandCursor
+                                  ? SystemMouseCursors.none
+                                  : (widget.toolMode == FigmaToolMode.select
+                                      ? (elem.isLocked ? SystemMouseCursors.forbidden : SystemMouseCursors.move)
+                                      : _canvasMouseCursor),
                               onEnter: (_) => setState(() => _hoveredElementId = elem.id),
                               onExit: (_) {
                                 if (_hoveredElementId == elem.id) {
@@ -598,72 +658,84 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                         Positioned(
                                           left: -5,
                                           top: -5,
-                                          child: GestureDetector(
-                                            onPanUpdate: (details) {
-                                              setState(() {
-                                                final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
-                                                final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
-                                                elem.x += (elem.width - newW);
-                                                elem.y += (elem.height - newH);
-                                                elem.width = newW;
-                                                elem.height = newH;
-                                                elem.applyAutoLayout();
-                                              });
-                                              widget.onSlideModified();
-                                            },
-                                            child: _buildFigmaHandle(accentColor),
+                                          child: MouseRegion(
+                                            cursor: SystemMouseCursors.resizeUpLeftDownRight,
+                                            child: GestureDetector(
+                                              onPanUpdate: (details) {
+                                                setState(() {
+                                                  final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
+                                                  final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                  elem.x += (elem.width - newW);
+                                                  elem.y += (elem.height - newH);
+                                                  elem.width = newW;
+                                                  elem.height = newH;
+                                                  elem.applyAutoLayout();
+                                                });
+                                                widget.onSlideModified();
+                                              },
+                                              child: _buildFigmaHandle(accentColor),
+                                            ),
                                           ),
                                         ),
                                         // Top-Right Handle
                                         Positioned(
                                           right: -5,
                                           top: -5,
-                                          child: GestureDetector(
-                                            onPanUpdate: (details) {
-                                              setState(() {
-                                                final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
-                                                elem.y += (elem.height - newH);
-                                                elem.height = newH;
-                                                elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
-                                                elem.applyAutoLayout();
-                                              });
-                                              widget.onSlideModified();
-                                            },
-                                            child: _buildFigmaHandle(accentColor),
+                                          child: MouseRegion(
+                                            cursor: SystemMouseCursors.resizeUpRightDownLeft,
+                                            child: GestureDetector(
+                                              onPanUpdate: (details) {
+                                                setState(() {
+                                                  final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                  elem.y += (elem.height - newH);
+                                                  elem.height = newH;
+                                                  elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
+                                                  elem.applyAutoLayout();
+                                                });
+                                                widget.onSlideModified();
+                                              },
+                                              child: _buildFigmaHandle(accentColor),
+                                            ),
                                           ),
                                         ),
                                         // Bottom-Left Handle
                                         Positioned(
                                           left: -5,
                                           bottom: -5,
-                                          child: GestureDetector(
-                                            onPanUpdate: (details) {
-                                              setState(() {
-                                                final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
-                                                elem.x += (elem.width - newW);
-                                                elem.width = newW;
-                                                elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
-                                                elem.applyAutoLayout();
-                                              });
-                                              widget.onSlideModified();
-                                            },
-                                            child: _buildFigmaHandle(accentColor),
+                                          child: MouseRegion(
+                                            cursor: SystemMouseCursors.resizeUpRightDownLeft,
+                                            child: GestureDetector(
+                                              onPanUpdate: (details) {
+                                                setState(() {
+                                                  final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
+                                                  elem.x += (elem.width - newW);
+                                                  elem.width = newW;
+                                                  elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                  elem.applyAutoLayout();
+                                                });
+                                                widget.onSlideModified();
+                                              },
+                                              child: _buildFigmaHandle(accentColor),
+                                            ),
                                           ),
                                         ),
                                         // Bottom-Right Handle
                                         Positioned(
                                           right: -5,
                                           bottom: -5,
-                                          child: GestureDetector(
-                                            onPanUpdate: (details) {
-                                              setState(() {
-                                                elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
-                                                elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
-                                                elem.applyAutoLayout();
-                                              });
-                                              widget.onSlideModified();
-                                            },
-                                            child: _buildFigmaHandle(accentColor),
+                                          child: MouseRegion(
+                                            cursor: SystemMouseCursors.resizeUpLeftDownRight,
+                                            child: GestureDetector(
+                                              onPanUpdate: (details) {
+                                                setState(() {
+                                                  elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
+                                                  elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                  elem.applyAutoLayout();
+                                                });
+                                                widget.onSlideModified();
+                                              },
+                                              child: _buildFigmaHandle(accentColor),
+                                            ),
                                           ),
                                         ),
                                       ],
@@ -726,7 +798,7 @@ class _CanvasEditorState extends State<CanvasEditor> {
         if (_isHandActive)
           Positioned.fill(
             child: MouseRegion(
-              cursor: _isHandDragging ? SystemMouseCursors.grabbing : SystemMouseCursors.grab,
+              cursor: SystemMouseCursors.none,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanStart: (_) => setState(() => _isHandDragging = true),
@@ -734,6 +806,42 @@ class _CanvasEditorState extends State<CanvasEditor> {
                 onPanEnd: (_) => setState(() => _isHandDragging = false),
                 onPanCancel: () => setState(() => _isHandDragging = false),
                 child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+
+        // Subtle Figma Hand Tool HUD Pill
+        if (_isHandActive)
+          Positioned(
+            top: 28,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xE6222226),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFF0C8CE9).withValues(alpha: 0.7)),
+                    boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 12, offset: Offset(0, 4))],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _isHandDragging ? Icons.front_hand_rounded : Icons.pan_tool_rounded,
+                        size: 13,
+                        color: const Color(0xFF60A5FA),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        'Hand Tool (H) · 드래그로 캔버스 이동 · V / Esc 복귀',
+                        style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -784,7 +892,50 @@ class _CanvasEditorState extends State<CanvasEditor> {
             ),
           ),
         ),
-      ],
+
+        // Custom Authentic Figma Hand Pointer (bypasses Windows Win32 missing grab/grabbing system cursor!)
+        if (_pointerPos != null && _showHandCursor)
+          Positioned(
+            left: _pointerPos!.dx - 14,
+            top: _pointerPos!.dy - 14,
+            child: IgnorePointer(
+              child: CustomPaint(
+                key: const Key('figma_hand_cursor'),
+                size: const Size(28, 28),
+                painter: _FigmaHandCursorPainter(isGrabbing: _isHandDragging || _isMiddlePanning),
+              ),
+            ),
+          ),
+
+        // Creation Tool Mini-Badge next to Crosshair Pointer (Frame #, Rect □, Component ◇)
+        if (_pointerPos != null &&
+            !_showHandCursor &&
+            (widget.toolMode == FigmaToolMode.frame ||
+                widget.toolMode == FigmaToolMode.rect ||
+                widget.toolMode == FigmaToolMode.component))
+          Positioned(
+            left: _pointerPos!.dx + 12,
+            top: _pointerPos!.dy + 12,
+            child: IgnorePointer(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xE61E1E22),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: const Color(0xFF0C8CE9), width: 1),
+                ),
+                child: Text(
+                  widget.toolMode == FigmaToolMode.frame
+                      ? '#'
+                      : (widget.toolMode == FigmaToolMode.rect ? '□' : '◇'),
+                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold, height: 1.1),
+                ),
+              ),
+            ),
+          ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -3190,4 +3341,104 @@ class _CanvasMinimapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CanvasMinimapPainter oldDelegate) => true;
+}
+
+/// Crisp vector Figma Hand cursor (Open palm when hovering, Closed fist when grabbing)
+/// Guarantees authentic hand pointer visuals on Windows where Win32 lacks native grab/grabbing cursors.
+class _FigmaHandCursorPainter extends CustomPainter {
+  final bool isGrabbing;
+  const _FigmaHandCursorPainter({required this.isGrabbing});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 28.0;
+    canvas.save();
+    canvas.scale(s, s);
+
+    final path = Path();
+    if (!isGrabbing) {
+      // Open 5-finger Figma Hand silhouette
+      path.moveTo(10.5, 24.0);
+      path.cubicTo(7.5, 24.0, 5.5, 21.5, 4.5, 18.5);
+      path.lineTo(2.4, 13.8);
+      path.cubicTo(1.9, 12.6, 2.5, 11.2, 3.8, 11.0);
+      path.cubicTo(4.8, 10.8, 5.8, 11.4, 6.4, 12.4);
+      path.lineTo(8.0, 15.0);
+      path.lineTo(8.0, 6.2);
+      path.cubicTo(8.0, 5.0, 9.0, 4.2, 10.0, 4.2);
+      path.cubicTo(11.0, 4.2, 11.8, 5.0, 11.8, 6.2);
+      path.lineTo(11.8, 11.2);
+      path.lineTo(12.2, 4.2);
+      path.cubicTo(12.2, 3.0, 13.1, 2.2, 14.2, 2.2);
+      path.cubicTo(15.2, 2.2, 16.0, 3.0, 16.0, 4.2);
+      path.lineTo(16.0, 11.2);
+      path.lineTo(16.4, 5.2);
+      path.cubicTo(16.4, 4.0, 17.3, 3.2, 18.4, 3.2);
+      path.cubicTo(19.4, 3.2, 20.2, 4.0, 20.2, 5.2);
+      path.lineTo(20.2, 12.0);
+      path.lineTo(20.6, 8.0);
+      path.cubicTo(20.6, 6.9, 21.4, 6.2, 22.4, 6.2);
+      path.cubicTo(23.4, 6.2, 24.2, 7.0, 24.2, 8.2);
+      path.lineTo(24.0, 16.5);
+      path.cubicTo(23.8, 21.0, 20.5, 24.0, 16.5, 24.0);
+      path.close();
+    } else {
+      // Closed grabbing fist silhouette
+      path.moveTo(10.0, 23.0);
+      path.cubicTo(6.8, 23.0, 4.5, 20.2, 4.5, 16.5);
+      path.lineTo(4.5, 12.5);
+      path.cubicTo(4.5, 10.8, 5.8, 9.6, 7.4, 9.8);
+      path.lineTo(8.2, 10.0);
+      path.lineTo(8.2, 8.6);
+      path.cubicTo(8.2, 7.3, 9.3, 6.4, 10.6, 6.4);
+      path.cubicTo(11.6, 6.4, 12.3, 7.0, 12.6, 7.8);
+      path.cubicTo(13.0, 6.8, 13.9, 6.2, 15.0, 6.2);
+      path.cubicTo(16.1, 6.2, 17.0, 6.9, 17.3, 7.9);
+      path.cubicTo(17.7, 7.1, 18.5, 6.6, 19.5, 6.6);
+      path.cubicTo(20.8, 6.6, 21.8, 7.6, 21.8, 9.0);
+      path.lineTo(21.8, 10.2);
+      path.cubicTo(22.9, 10.3, 23.8, 11.2, 23.8, 12.5);
+      path.lineTo(23.6, 16.8);
+      path.cubicTo(23.4, 20.6, 20.4, 23.0, 16.4, 23.0);
+      path.close();
+    }
+
+    // Soft drop shadow for visibility on both white artboards and dark infinite canvas
+    canvas.drawShadow(path, Colors.black.withValues(alpha: 0.65), 3.0, false);
+
+    // White outer border (Figma pointer style)
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Dark charcoal fill
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFF18181B)
+        ..style = PaintingStyle.fill,
+    );
+
+    // Subtle knuckle crease lines when grabbing
+    if (isGrabbing) {
+      final crease = Paint()
+        ..color = Colors.white.withValues(alpha: 0.65)
+        ..strokeWidth = 1.1
+        ..strokeCap = StrokeCap.round;
+      canvas.drawLine(const Offset(11.8, 9.0), const Offset(11.8, 13.2), crease);
+      canvas.drawLine(const Offset(15.6, 8.8), const Offset(15.6, 13.2), crease);
+      canvas.drawLine(const Offset(19.2, 9.2), const Offset(19.2, 13.2), crease);
+    }
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _FigmaHandCursorPainter oldDelegate) => oldDelegate.isGrabbing != isGrabbing;
 }
