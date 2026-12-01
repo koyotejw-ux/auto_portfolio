@@ -114,6 +114,7 @@ PROJECTS = [
         "pill_bg": (245, 243, 255),
         "slides": [
             (1, "프로젝트 개요"),
+            (7, "다크 모드 디자인 시스템"),
             (8, "데이터 시각화 · 오행 레이더"),
             (10, "모바일 상용 화면"),
         ],
@@ -312,7 +313,7 @@ def make_page_02_index():
     rx = 600
     short_tags = [
         "0→1 서비스 기획 · 출결/수납 자동화",
-        "데이터 시각화 · 오행 레이더 인터랙션",
+        "다크 디자인 시스템 · 오행 레이더 UI",
         "AI 음성 입력 UX · 퀀트 계산 앱",
         "B2B 디자인 시스템 · 스마트 팩토리",
         "금융 규제 기획 · 공식 화면설계 총괄",
@@ -412,7 +413,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v6" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v7" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
