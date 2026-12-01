@@ -361,7 +361,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                     children: [
                       Icon(Icons.touch_app_rounded, size: 13, color: Color(0xFF38BDF8)),
                       SizedBox(width: 5),
-                      Text('Prototype (클릭 화면 이동)', style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11, fontWeight: FontWeight.w600)),
+                      Text('Prototype', style: TextStyle(color: Color(0xFFE5E5E5), fontSize: 11, fontWeight: FontWeight.w600)),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -382,8 +382,8 @@ class _InspectorPanelState extends State<InspectorPanel> {
                                   ? elem.props['prototypeTargetSlideId'] as String
                                   : '',
                               items: [
-                                const DropdownMenuItem(value: '', child: Text('연결 없음')),
-                                ...widget.allSlides.map((s) => DropdownMenuItem(value: s.id, child: Text('→ ${s.title}', overflow: TextOverflow.ellipsis))),
+                                const DropdownMenuItem(value: '', child: Text('연결 없음', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                ...widget.allSlides.map((s) => DropdownMenuItem(value: s.id, child: Text('→ ${s.title}', maxLines: 1, overflow: TextOverflow.ellipsis))),
                               ],
                               onChanged: (v) {
                                 setState(() {
@@ -570,7 +570,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
               padding: const EdgeInsets.all(16),
               children: [
                 // 1. 레이아웃 위치 & 크기 (Size & Alignment)
-                _buildSectionHeader(Icons.aspect_ratio, '위치 및 크기 (Layout & Size)'),
+                _buildSectionHeader(Icons.aspect_ratio, '레이아웃 & 크기'),
                 const SizedBox(height: 8),
                 // Group / Ungroup quick action if selected element is a group
                 if (elem.type == ElementType.group && widget.onUngroupAutoLayout != null) ...[
@@ -630,8 +630,10 @@ class _InspectorPanelState extends State<InspectorPanel> {
                       Expanded(
                         child: Text(
                           elem.props['overrideToken'] == true
-                              ? '개별 수정 모드 (전역 토큰 변경 시 제외됨)'
-                              : '디자인 시스템 토큰 자동 연동 중',
+                              ? '개별 스타일 (토큰 제외)'
+                              : '디자인 토큰 연동',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: elem.props['overrideToken'] == true ? const Color(0xFFFDE68A) : const Color(0xFF94A3B8),
                             fontSize: 10.5,
@@ -745,7 +747,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 18),
 
                 // 2. UI 정렬 옵션 (Alignment: 수평 & 수직)
-                _buildSectionHeader(Icons.format_align_left, '텍스트 정렬 (Text Alignment)'),
+                _buildSectionHeader(Icons.format_align_left, '텍스트 정렬'),
                 const SizedBox(height: 8),
                 // 2.1 수평 정렬
                 Row(
@@ -787,7 +789,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 18),
 
                 // 3. 아이콘 선택 (Icon Selector)
-                _buildSectionHeader(Icons.interests, '아이콘 삽입 및 변경 (Icon Selector)'),
+                _buildSectionHeader(Icons.interests, '아이콘'),
                 const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -818,12 +820,13 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 18),
 
                 // 4. 타이포그래피 (폰트, 자간, 행간, 장평, 컬러)
-                _buildSectionHeader(Icons.text_format, '타이포그래피 및 편집 (Typography)'),
+                _buildSectionHeader(Icons.text_format, '타이포그래피'),
                 const SizedBox(height: 10),
 
                 // 폰트 패밀리
-                _buildFieldLabel('폰트 (Font Family)'),
+                _buildFieldLabel('폰트'),
                 Container(
+                  height: 36,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     color: const Color(0xFF262626),
@@ -835,8 +838,14 @@ class _InspectorPanelState extends State<InspectorPanel> {
                       dropdownColor: const Color(0xFF262626),
                       value: _fontFamilies.contains(ts.fontFamily) ? ts.fontFamily : 'Pretendard',
                       isExpanded: true,
+                      isDense: true,
                       style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold),
-                      items: _fontFamilies.map((f) => DropdownMenuItem(value: f, child: Text(f, style: const TextStyle(color: Colors.white)))).toList(),
+                      items: _fontFamilies
+                          .map((f) => DropdownMenuItem(
+                                value: f,
+                                child: Text(f, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white)),
+                              ))
+                          .toList(),
                       onChanged: (val) {
                         if (val != null) {
                           setState(() => ts.fontFamily = val);
@@ -851,7 +860,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 // 폰트 크기 및 두께
                 Row(
                   children: [
-                    _buildNumField('크기(px)', ts.fontSize, (val) {
+                    _buildNumField('크기', ts.fontSize, (val) {
                       setState(() => ts.fontSize = val);
                       widget.onElementUpdated();
                     }),
@@ -860,9 +869,11 @@ class _InspectorPanelState extends State<InspectorPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildFieldLabel('두께 (Weight)'),
+                          _buildFieldLabel('두께'),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            height: 36,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: const Color(0xFF262626),
                               borderRadius: BorderRadius.circular(8),
@@ -873,14 +884,15 @@ class _InspectorPanelState extends State<InspectorPanel> {
                                 dropdownColor: const Color(0xFF262626),
                                 value: ts.fontWeight,
                                 isExpanded: true,
-                                style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.bold),
+                                isDense: true,
+                                style: const TextStyle(fontSize: 11.5, color: Colors.white, fontWeight: FontWeight.bold),
                                 items: const [
-                                  DropdownMenuItem(value: FontWeight.w300, child: Text('Light (300)', style: TextStyle(color: Colors.white))),
-                                  DropdownMenuItem(value: FontWeight.w400, child: Text('Regular (400)', style: TextStyle(color: Colors.white))),
-                                  DropdownMenuItem(value: FontWeight.w500, child: Text('Medium (500)', style: TextStyle(color: Colors.white))),
-                                  DropdownMenuItem(value: FontWeight.w600, child: Text('SemiBold (600)', style: TextStyle(color: Colors.white))),
-                                  DropdownMenuItem(value: FontWeight.w700, child: Text('Bold (700)', style: TextStyle(color: Colors.white))),
-                                  DropdownMenuItem(value: FontWeight.w900, child: Text('Black (900)', style: TextStyle(color: Colors.white))),
+                                  DropdownMenuItem(value: FontWeight.w300, child: Text('Light', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white))),
+                                  DropdownMenuItem(value: FontWeight.w400, child: Text('Regular', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white))),
+                                  DropdownMenuItem(value: FontWeight.w500, child: Text('Medium', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white))),
+                                  DropdownMenuItem(value: FontWeight.w600, child: Text('SemiBold', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white))),
+                                  DropdownMenuItem(value: FontWeight.w700, child: Text('Bold', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white))),
+                                  DropdownMenuItem(value: FontWeight.w900, child: Text('Black', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white))),
                                 ],
                                 onChanged: (val) {
                                   if (val != null) {
@@ -901,12 +913,12 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 // 자간 & 행간
                 Row(
                   children: [
-                    _buildNumField('자간 (Letter)', ts.letterSpacing, (val) {
+                    _buildNumField('자간', ts.letterSpacing, (val) {
                       setState(() => ts.letterSpacing = val);
                       widget.onElementUpdated();
                     }, step: 0.1),
                     const SizedBox(width: 8),
-                    _buildNumField('행간 (Height)', ts.height, (val) {
+                    _buildNumField('행간', ts.height, (val) {
                       setState(() => ts.height = val);
                       widget.onElementUpdated();
                     }, step: 0.05),
@@ -917,7 +929,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 // 장평/어간 & 텍스트 컬러
                 Row(
                   children: [
-                    _buildNumField('장평/어간 (Word)', ts.wordSpacing, (val) {
+                    _buildNumField('어간', ts.wordSpacing, (val) {
                       setState(() => ts.wordSpacing = val);
                       widget.onElementUpdated();
                     }, step: 0.5),
@@ -926,7 +938,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _buildFieldLabel('글자 색상 (Color)'),
+                          _buildFieldLabel('글자색'),
                           GestureDetector(
                             onTap: () => _pickColor(context, ts.color, '텍스트 컬러 선택', (c) {
                               setState(() => ts.color = c);
@@ -969,7 +981,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 18),
 
                 // 5. 박스 및 배경 스타일 (UI Surface & Border)
-                _buildSectionHeader(Icons.palette, '박스 서피스 및 테두리 (Box Style)'),
+                _buildSectionHeader(Icons.palette, '배경 & 테두리'),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -1081,7 +1093,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 18),
 
                 // 6. 텍스트 및 UI 콘텐츠 직접 수정
-                _buildSectionHeader(Icons.edit_note, 'UI 텍스트 직접 편집 (UI Content)'),
+                _buildSectionHeader(Icons.edit_note, '텍스트 편집'),
                 const SizedBox(height: 10),
                 ..._buildCustomProps(elem),
               ],
@@ -1096,7 +1108,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader(Icons.view_quilt_outlined, 'Figma AutoLayout (오토레이아웃)'),
+        _buildSectionHeader(Icons.view_quilt_outlined, '오토레이아웃'),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -1719,8 +1731,9 @@ class _InspectorPanelState extends State<InspectorPanel> {
               SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '앵커 / 제약조건 (Constraints)',
+                  '제약조건 (Constraints)',
                   style: TextStyle(color: Color(0xFFE2E8F0), fontSize: 11, fontWeight: FontWeight.w700),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -1796,11 +1809,13 @@ class _InspectorPanelState extends State<InspectorPanel> {
                   children: [
                     Row(
                       children: [
-                        const SizedBox(width: 36, child: Text('가로', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5))),
+                        const SizedBox(width: 28, child: Text('가로', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5))),
                         Expanded(
                           child: DropdownButtonHideUnderline(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              height: 28,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: const Color(0xFF1F2229),
                                 borderRadius: BorderRadius.circular(6),
@@ -1810,14 +1825,15 @@ class _InspectorPanelState extends State<InspectorPanel> {
                                 value: hAnchor,
                                 isDense: true,
                                 isExpanded: true,
+                                iconSize: 16,
                                 dropdownColor: const Color(0xFF1F2229),
                                 style: const TextStyle(color: Colors.white, fontSize: 11),
                                 items: const [
-                                  DropdownMenuItem(value: HorizontalAnchor.left, child: Text('Left (좌측 고정)')),
-                                  DropdownMenuItem(value: HorizontalAnchor.right, child: Text('Right (우측 고정)')),
-                                  DropdownMenuItem(value: HorizontalAnchor.center, child: Text('Center (가로 중앙)')),
-                                  DropdownMenuItem(value: HorizontalAnchor.leftAndRight, child: Text('Left & Right (양쪽)')),
-                                  DropdownMenuItem(value: HorizontalAnchor.scale, child: Text('Scale (비율)')),
+                                  DropdownMenuItem(value: HorizontalAnchor.left, child: Text('좌측', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: HorizontalAnchor.right, child: Text('우측', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: HorizontalAnchor.center, child: Text('중앙', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: HorizontalAnchor.leftAndRight, child: Text('좌우 고정', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: HorizontalAnchor.scale, child: Text('비율', maxLines: 1, overflow: TextOverflow.ellipsis)),
                                 ],
                                 onChanged: (val) {
                                   if (val != null) onChanged(val, vAnchor);
@@ -1831,11 +1847,13 @@ class _InspectorPanelState extends State<InspectorPanel> {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const SizedBox(width: 36, child: Text('세로', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5))),
+                        const SizedBox(width: 28, child: Text('세로', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 10.5))),
                         Expanded(
                           child: DropdownButtonHideUnderline(
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              height: 28,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: const Color(0xFF1F2229),
                                 borderRadius: BorderRadius.circular(6),
@@ -1845,14 +1863,15 @@ class _InspectorPanelState extends State<InspectorPanel> {
                                 value: vAnchor,
                                 isDense: true,
                                 isExpanded: true,
+                                iconSize: 16,
                                 dropdownColor: const Color(0xFF1F2229),
                                 style: const TextStyle(color: Colors.white, fontSize: 11),
                                 items: const [
-                                  DropdownMenuItem(value: VerticalAnchor.top, child: Text('Top (상단 고정)')),
-                                  DropdownMenuItem(value: VerticalAnchor.bottom, child: Text('Bottom (하단 고정)')),
-                                  DropdownMenuItem(value: VerticalAnchor.center, child: Text('Center (세로 중앙)')),
-                                  DropdownMenuItem(value: VerticalAnchor.topAndBottom, child: Text('Top & Bottom (위아래)')),
-                                  DropdownMenuItem(value: VerticalAnchor.scale, child: Text('Scale (비율)')),
+                                  DropdownMenuItem(value: VerticalAnchor.top, child: Text('상단', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: VerticalAnchor.bottom, child: Text('하단', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: VerticalAnchor.center, child: Text('중앙', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: VerticalAnchor.topAndBottom, child: Text('상하 고정', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                                  DropdownMenuItem(value: VerticalAnchor.scale, child: Text('비율', maxLines: 1, overflow: TextOverflow.ellipsis)),
                                 ],
                                 onChanged: (val) {
                                   if (val != null) onChanged(hAnchor, val);
@@ -1921,7 +1940,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
               padding: const EdgeInsets.all(16),
               children: [
                 // 1. Auto Layout Grouping
-                _buildSectionHeader(Icons.view_quilt_rounded, 'Auto Layout으로 묶기 (Shift+A)'),
+                _buildSectionHeader(Icons.view_quilt_rounded, 'Auto Layout (Shift+A)'),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -1930,12 +1949,12 @@ class _InspectorPanelState extends State<InspectorPanel> {
                         onPressed: widget.onGroupAutoLayout == null
                             ? null
                             : () => widget.onGroupAutoLayout!(AutoLayoutDirection.horizontal),
-                        icon: const Icon(Icons.view_week_rounded, size: 15),
-                        label: const Text('가로 묶기 (Row)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        icon: const Icon(Icons.view_week_rounded, size: 14),
+                        label: const Text('가로 (Row)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF0052FF),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                         ),
                       ),
                     ),
@@ -1945,12 +1964,12 @@ class _InspectorPanelState extends State<InspectorPanel> {
                         onPressed: widget.onGroupAutoLayout == null
                             ? null
                             : () => widget.onGroupAutoLayout!(AutoLayoutDirection.vertical),
-                        icon: const Icon(Icons.view_agenda_rounded, size: 15),
-                        label: const Text('세로 묶기 (Col)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                        icon: const Icon(Icons.view_agenda_rounded, size: 14),
+                        label: const Text('세로 (Col)', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: const Color(0xFF7C3AED),
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
                         ),
                       ),
                     ),
@@ -1959,7 +1978,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 16),
 
                 // 2. Align & Distribute Bar
-                _buildSectionHeader(Icons.align_horizontal_left_rounded, '정렬 & 간격 균등 분배'),
+                _buildSectionHeader(Icons.align_horizontal_left_rounded, '정렬 & 분배'),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
@@ -1978,11 +1997,11 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 16),
 
                 // 3. Batch Size & Radius
-                _buildSectionHeader(Icons.aspect_ratio, '일괄 크기 & 모서리 (Size & Radius)'),
+                _buildSectionHeader(Icons.aspect_ratio, '일괄 크기 & 모서리'),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildNumField('일괄 너비 (W)', first.width, (val) {
+                    _buildNumField('너비 (W)', first.width, (val) {
                       setState(() {
                         for (final e in items) {
                           e.width = val.clamp(16.0, 1920.0);
@@ -1991,7 +2010,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                       widget.onElementUpdated();
                     }),
                     const SizedBox(width: 8),
-                    _buildNumField('일괄 높이 (H)', first.height, (val) {
+                    _buildNumField('높이 (H)', first.height, (val) {
                       setState(() {
                         for (final e in items) {
                           e.height = val.clamp(16.0, 1080.0);
@@ -2004,7 +2023,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    _buildNumField('일괄 라운딩 (R)', first.boxStyle.borderRadius, (val) {
+                    _buildNumField('모서리 (R)', first.boxStyle.borderRadius, (val) {
                       setState(() {
                         for (final e in items) {
                           e.boxStyle.borderRadius = val.clamp(0.0, 100.0);
@@ -2033,7 +2052,7 @@ class _InspectorPanelState extends State<InspectorPanel> {
                 const SizedBox(height: 16),
 
                 // 5. Batch Typography & Colors
-                _buildSectionHeader(Icons.font_download_rounded, '일괄 폰트 & 색상 (Typography & Color)'),
+                _buildSectionHeader(Icons.font_download_rounded, '일괄 폰트 & 색상'),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   value: _fontFamilies.contains(first.textStyle.fontFamily) ? first.textStyle.fontFamily : _fontFamilies.first,
