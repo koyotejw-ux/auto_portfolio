@@ -291,20 +291,20 @@ def make_page_02_index():
     paste_cjw_logo(im, 110, 74, target_h=22)
     draw.text((1810, 85), "2026  ·  정재웅", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
 
-    # Left Pure Typographic Anchor (Zero bullets, zero underline bars, zero fluff)
-    draw.text((110, 210), "목차", font=get_font(40, 'bold'), fill=TXT_WHT)
-    draw.text((110, 282), f"7 Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
+    # Left Pure Typographic Anchor (Zero bullets, zero underline bars)
+    draw.text((110, 210), "Index", font=get_font(42, 'bold'), fill=TXT_WHT)
+    draw.text((110, 284), f"7 Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
 
-    # Right Ultra-Clean Single-Line 7-Project List
-    rx = 560
+    # Right Ultra-Clean Single-Line 7-Project List (Unified Product-Only Descriptions)
+    rx = 540
     short_tags = [
-        "0→1 서비스 기획 · 출결/수납 자동화",
-        "다크 디자인 시스템 · 오행 레이더 UI",
-        "AI 음성 입력 UX · 퀀트 계산 앱",
-        "역할별 MES+ERP 통합 UX · 디자인 시스템",
-        "금융 규제 기획 · 고령자 모드 고도화",
-        "고밀도 GIS 분석 · 수익성 시뮬레이션",
-        "임베디드 OS 기획 · 시맨틱 DS · 앱 연동",
+        "학원 원터치 출결 키오스크 및 수납 자동화 앱",
+        "오행 레이더 차트 기반 사주·궁합 라이프스타일 앱",
+        "AI 음성 입력 지원 주식 평단가·목표가 계산 앱",
+        "역할별 맞춤 화면 제공 MES·ERP 통합 생산관리 플랫폼",
+        "고령자 친화 간편모드 보험·금융 모바일 서비스",
+        "지번 입력 원클릭 토지 규제·사업성 분석 웹·모바일",
+        "1군 건설사 차세대 스마트홈 월패드 OS 및 연동 모바일 앱",
     ]
     cur_p = 3
     row_h = 98
@@ -320,10 +320,10 @@ def make_page_02_index():
         draw.text((rx, cy_r), proj["num"], font=get_font(13.5, 'semibold'), fill=CYAN_BRT, anchor='lm')
 
         # Project Name
-        draw.text((rx + 64, cy_r), proj["name"], font=get_font(19, 'semibold'), fill=TXT_WHT, anchor='lm')
+        draw.text((rx + 60, cy_r), proj["name"], font=get_font(19, 'semibold'), fill=TXT_WHT, anchor='lm')
 
-        # Concise 1-line summary
-        draw.text((1140, cy_r), short_tags[idx], font=get_font(12.8, 'light'), fill=TXT_SLV, anchor='lm')
+        # Unified Product Description
+        draw.text((1040, cy_r), short_tags[idx], font=get_font(12.8, 'light'), fill=TXT_SLV, anchor='lm')
 
         # Clean Page Range
         draw.text((1810, cy_r), f"{cur_p:02d} — {end_p:02d}", font=get_font(13, 'regular'), fill=TXT_MUT, anchor='rm')
@@ -578,7 +578,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v18" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v19" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
