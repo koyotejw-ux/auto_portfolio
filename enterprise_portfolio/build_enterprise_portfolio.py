@@ -292,8 +292,8 @@ def make_page_02_index():
     draw.text((1810, 85), "2026  ·  정재웅", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
 
     # Left Pure Typographic Anchor (Zero bullets, zero underline bars)
-    draw.text((110, 210), "Index", font=get_font(42, 'bold'), fill=TXT_WHT)
-    draw.text((110, 284), f"7 Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
+    draw.text((110, 212), "Case Studies", font=get_font(36, 'bold'), fill=TXT_WHT)
+    draw.text((110, 278), f"7 Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
 
     # Right Ultra-Clean Single-Line 7-Project List (Unified Product-Only Descriptions)
     rx = 540
@@ -578,7 +578,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v19" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v20" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
