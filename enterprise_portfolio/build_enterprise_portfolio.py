@@ -1,5 +1,6 @@
 import os
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import glob
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT_DIR = r"d:\097.flutter_project\auto_portfolio"
 OUT_BASE = os.path.join(ROOT_DIR, "enterprise_portfolio")
@@ -7,7 +8,7 @@ SLIDES_DIR = os.path.join(OUT_BASE, "behance_slides")
 os.makedirs(SLIDES_DIR, exist_ok=True)
 
 W, H = 1920, 1080
-TOTAL_PAGES = 41
+TOTAL_PAGES = 27
 
 def get_font(size, weight='regular'):
     mapping = {
@@ -48,32 +49,28 @@ def draw_pill(draw, left_x, cy, text, font, bg, border, fg, pad_x=13, height=26)
     draw.text((left_x + bw / 2, cy), text, font=font, fill=fg, anchor='mm')
     return bw
 
-# Exact 7-project sequence requested by the user
+# Compact 27-page Executive Curation (7 Projects in exact user order)
 PROJECTS = [
     {
         "num": "01",
         "dir": "zeropass",
         "name": "체크앤페이",
-        "en": "ZeroPass",
         "domain": "핀테크 · 수납 자동화",
         "role": "기획 · UX/UI 100%",
-        "impact": "1초 원터치 출결 키오스크 및 학원 수납·정산 자동화 모바일 UX 구축",
+        "impact": "1초 원터치 출결 키오스크 및 학원 수납·정산 자동화 앱",
         "accent": (13, 148, 136),
         "accent_light": (45, 212, 191),
         "pill_bg": (240, 253, 250),
         "slides": [
             (1, "프로젝트 개요"),
-            (2, "시장 분석 및 문제 정의"),
-            (8, "핵심 기능 · 간편 결제"),
+            (8, "핵심 기능 · 출결/수납"),
             (10, "모바일 상용 화면"),
-            (11, "성과 및 회고"),
         ],
     },
     {
         "num": "02",
         "dir": "ftmt",
         "name": "포춘매치",
-        "en": "FortuneMatch",
         "domain": "라이프스타일 · 앱",
         "role": "기획 · UX/UI 100%",
         "impact": "오행 레이더 차트 및 92% 정밀 궁합 매칭 인터랙션 설계",
@@ -82,55 +79,46 @@ PROJECTS = [
         "pill_bg": (245, 243, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (2, "시장 분석 및 문제 정의"),
             (8, "핵심 기능 · 오행 레이더"),
             (10, "모바일 상용 화면"),
-            (11, "성과 및 회고"),
         ],
     },
     {
         "num": "03",
         "dir": "smart_dca",
         "name": "스마트 물타기 계산기",
-        "en": "Smart DCA",
         "domain": "금융 · 퀀트 앱",
         "role": "기획 · UX/UI 100%",
-        "impact": "0.2초 AI 음성 입력 및 폐쇄형 목표 평단가 역산 엔진 상용 출시",
+        "impact": "0.2초 AI 음성 입력 및 목표 평단가 역산 엔진 상용 출시",
         "accent": (0, 102, 255),
         "accent_light": (96, 165, 250),
         "pill_bg": (239, 246, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (2, "사용자 리서치"),
             (9, "핵심 기능 · 목표가 역산"),
             (10, "모바일 상용 화면"),
-            (11, "성과 및 회고"),
         ],
     },
     {
         "num": "04",
         "dir": "mes_solution",
         "name": "코드브릿지엑스 MES",
-        "en": "CodeBridgeX MES",
         "domain": "B2B · 스마트 팩토리",
         "role": "기획 · UX/UI 100%",
-        "impact": "RBAC 역할별 맞춤 관제 및 PC·태블릿·모바일 통합 생산관리 SaaS",
+        "impact": "역할별 맞춤 관제 및 PC·태블릿·모바일 통합 생산관리 SaaS",
         "accent": (0, 85, 255),
         "accent_light": (96, 165, 250),
         "pill_bg": (239, 246, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (2, "사용자 리서치"),
             (7, "디자인 시스템"),
             (10, "멀티 디바이스 상용 화면"),
-            (11, "성과 및 회고"),
         ],
     },
     {
         "num": "05",
         "dir": "aia_phase2",
         "name": "AIA+ 페이즈 2",
-        "en": "AIA+ Senior Mode",
         "domain": "금융 · 보험 규제 UX",
         "role": "기획 · 화면설계 총괄",
         "impact": "금융위 고령자 가이드라인 100% 준수 · 1-Tap 시니어 모드 고도화",
@@ -139,9 +127,7 @@ PROJECTS = [
         "pill_bg": (255, 241, 244),
         "slides": [
             (1, "프로젝트 개요"),
-            (2, "문제 정의 및 리서치"),
-            (8, "핵심 화면 비교 · 메인"),
-            (9, "핵심 화면 비교 · 금융"),
+            (8, "메인화면 일반 vs 고령자 비교"),
             (10, "4대 핵심 업무 화면"),
             (11, "성과 및 회고"),
         ],
@@ -150,40 +136,34 @@ PROJECTS = [
         "num": "06",
         "dir": "land_platform",
         "name": "토지개발 분석 플랫폼",
-        "en": "FarmingSys PropTech",
         "domain": "B2B · 프롭테크",
         "role": "기획 · UX/UI 100%",
-        "impact": "GIS 토지 분석부터 CAPEX·수익성 시뮬레이션까지 원스톱 플랫폼 설계",
+        "impact": "GIS 토지 분석부터 투자비·수익성 시뮬레이션까지 원스톱 설계",
         "accent": (5, 150, 105),
         "accent_light": (52, 211, 153),
         "pill_bg": (236, 253, 245),
         "slides": [
             (1, "프로젝트 개요"),
-            (2, "문제 정의 및 리서치"),
             (8, "핵심 기능 · 토지 분석"),
             (11, "모바일 6대 핵심 화면"),
-            (12, "성과 및 회고"),
         ],
     },
     {
         "num": "07",
         "dir": "ht_wallpad",
         "name": "현대HT 안드로이드 월패드",
-        "en": "HT Custom OS",
         "domain": "임베디드 OS · IoT",
         "role": "PL · UX/UI 100%",
-        "impact": "1군 건설사 차세대 스마트홈 커스텀 OS · 연동 모바일 앱 2종 상용 출시",
+        "impact": "1군 건설사 차세대 스마트홈 커스텀 OS 및 연동 모바일 앱 2종 상용화",
         "accent": (244, 0, 68),
         "accent_light": (251, 113, 133),
         "pill_bg": (255, 241, 244),
         "slides": [
             (1, "프로젝트 개요"),
-            (2, "경쟁사 분석"),
             (7, "디자인 시스템"),
             (10, "핵심 상용 UI · 소통/제어"),
             (11, "핵심 상용 UI · 냉난방/정보"),
             (12, "모바일 앱 연동"),
-            (14, "성과 및 회고"),
         ],
     },
 ]
@@ -200,98 +180,61 @@ def draw_master_footer(draw, page_num, left_bold, left_sub, accent, dark_mode=Fa
     draw.text((1820, 1020), f"{page_num:02d} / {TOTAL_PAGES:02d}", font=get_font(11.5, 'bold'), fill=page_col, anchor='rm')
 
 # =============================================================
-# PAGE 01: MASTER EXECUTIVE COVER
+# PAGE 01: SWISS MINIMALIST EDITORIAL COVER (LIGHT & CLEAN)
 # =============================================================
 def make_page_01_cover():
-    base = Image.new("RGBA", (W, H), (11, 17, 32, 255))
-    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([960, -80, 1980, 820], fill=(37, 99, 235, 38))
-    gd.ellipse([820, 320, 1720, 1120], fill=(244, 0, 68, 28))
-    glow = glow.filter(ImageFilter.GaussianBlur(120))
-    base = Image.alpha_composite(base, glow)
-    draw = ImageDraw.Draw(base)
+    im = Image.new("RGB", (W, H), (250, 250, 252))
+    draw = ImageDraw.Draw(im)
 
-    # Unified Top Header
-    draw.line([(100, 48), (1820, 48)], fill=(40, 50, 68), width=1)
-    draw_pill(draw, 100, 78, "01  통합 포트폴리오", get_font(10.5, 'bold'), (30, 41, 59), (96, 165, 250), (96, 165, 250))
-    draw.text((1820, 78), "정재웅 · 프로덕트 기획 & UX/UI 디자인", font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
+    # Subtle architectural vertical grid hairlines (very delicate Swiss book aesthetic)
+    for gx in [670, 1245]:
+        draw.line([(gx, 48), (gx, 995)], fill=(241, 245, 249), width=1)
 
-    # Left Hero Editorial Copy
-    draw.text((100, 166), "PRODUCT PLANNER & UX/UI DESIGNER", font=get_font(12, 'bold'), fill=(96, 165, 250))
-    draw.text((100, 206), "비즈니스의 복잡한 문제를", font=get_font(40, 'bold'), fill=(248, 250, 252))
-    draw.text((100, 270), "직관적인 경험으로 완성하다.", font=get_font(40, 'black'), fill=(255, 255, 255))
+    # Top minimal header bar
+    draw.line([(100, 48), (1820, 48)], fill=(226, 232, 240), width=1)
+    draw.text((100, 78), "PRODUCT DESIGN PORTFOLIO", font=get_font(11, 'bold'), fill=(15, 23, 42), anchor='lm')
+    draw.text((1820, 78), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(11, 'medium'), fill=(100, 116, 139), anchor='rm')
 
-    draw.text((100, 362), "핀테크·금융 규제 UX부터 B2B 엔터프라이즈 SaaS, 1군 건설사 임베디드 OS까지", font=get_font(15, 'regular'), fill=(148, 163, 184))
-    draw.text((100, 392), "기획·리서치·디자인 시스템·상용 출시를 100% 완수한 7대 핵심 프로젝트 모음집", font=get_font(15, 'semibold'), fill=(226, 232, 240))
+    # Oversized Editorial Statement (Upper-Middle Focus, huge breathing room)
+    draw.text((100, 218), "복잡한 비즈니스를", font=get_font(62, 'bold'), fill=(15, 23, 42))
+    draw.text((100, 314), "명확한 경험으로.", font=get_font(62, 'black'), fill=(15, 23, 42))
+    # Single crisp accent bar under statement
+    draw.rectangle([100, 424, 196, 430], fill=(15, 23, 42))
+    draw.rectangle([196, 424, 224, 430], fill=(244, 0, 68))
 
-    # Designer Identity Card
-    draw.rounded_rectangle([100, 456, 860, 566], radius=16, fill=(22, 30, 48), outline=(51, 65, 85), width=1)
-    f_nm = get_font(24, 'black')
-    draw.text((132, 484), "정재웅", font=f_nm, fill=(255, 255, 255))
-    wnm = int(draw.textlength("정재웅", font=f_nm))
-    draw.text((132 + wnm + 16, 495), "Jaewoong Jung  ·  Senior Product Designer & Planner", font=get_font(12.5, 'medium'), fill=(148, 163, 184))
-    draw.text((132, 528), "이메일  coyotejw@naver.com     |     웹 포트폴리오  koyotejw-ux.github.io/auto_portfolio", font=get_font(11.5, 'medium'), fill=(203, 213, 225))
+    # Clean concise positioning statement
+    draw.text((100, 468), "금융·B2B SaaS·임베디드 OS까지 문제 정의부터 디자인 시스템, 상용 출시를 완결하는 프로덕트 디자이너 정재웅입니다.", font=get_font(16, 'medium'), fill=(71, 85, 105))
 
-    # 4 Executive Highlights (2x2 clean dark tiles)
-    metrics = [
-        ("7 CORE PROJECTS", "B2C · B2B · 금융 · OS", "핀테크·보험·제조·프롭테크·스마트홈"),
-        ("END-TO-END 100%", "기획 · UX · UI · 출시", "요구사항 정의부터 디자인 시스템·상용화"),
-        ("TIER-1 CLIENTS", "대형 엔터프라이즈 검증", "AIA생명 · 현대건설 · 대우건설 · 넥슨 등"),
-        ("DESIGN SYSTEMS", "W3C · 시맨틱 토큰", "멀티 디바이스·다크/고대비 확장 설계"),
+    # Right-side clean vertical project cadence preview (subtle, minimal, zero heavy boxes)
+    draw.text((1280, 224), "SELECTED WORKS (01 — 07)", font=get_font(10.5, 'bold'), fill=(148, 163, 184))
+    draw.line([(1280, 252), (1820, 252)], fill=(226, 232, 240), width=1)
+    py_list = 278
+    for proj in PROJECTS:
+        draw.text((1280, py_list), proj["num"], font=get_font(12, 'bold'), fill=proj["accent"], anchor='lm')
+        draw.text((1324, py_list), proj["name"], font=get_font(15, 'bold'), fill=(15, 23, 42), anchor='lm')
+        draw.text((1820, py_list), proj["domain"], font=get_font(11, 'medium'), fill=(148, 163, 184), anchor='rm')
+        draw.line([(1280, py_list + 26), (1820, py_list + 26)], fill=(241, 245, 249), width=1)
+        py_list += 54
+
+    # Bottom Clean Identity Strip (no boxed widgets)
+    draw.line([(100, 796), (1820, 796)], fill=(226, 232, 240), width=1)
+    bottom_cols = [
+        (100, "DESIGNER", "정재웅  Jaewoong Jung", "Product Planner & UX/UI Designer"),
+        (670, "CONTACT", "coyotejw@naver.com", "면접 및 상세 포트폴리오 문의"),
+        (1245, "LIVE PORTFOLIO HUB", "koyotejw-ux.github.io/auto_portfolio", "전체 슬라이드 · 라이브 프로토타입"),
     ]
-    mw, mh = 370, 124
-    for i, (k, v, d) in enumerate(metrics):
-        r, c = i // 2, i % 2
-        mx = 100 + c * (mw + 20)
-        my = 594 + r * (mh + 18)
-        draw.rounded_rectangle([mx, my, mx + mw, my + mh], radius=14, fill=(18, 25, 42), outline=(40, 52, 74), width=1)
-        draw.text((mx + 22, my + 20), k, font=get_font(9.5, 'bold'), fill=(96, 165, 250))
-        draw.text((mx + 22, my + 44), v, font=get_font(17, 'bold'), fill=(255, 255, 255))
-        draw.text((mx + 22, my + 82), d, font=get_font(10.5, 'regular'), fill=(148, 163, 184))
+    for bx, lbl, val, sub in bottom_cols:
+        draw.text((bx, 828), lbl, font=get_font(9.5, 'bold'), fill=(148, 163, 184))
+        draw.text((bx, 856), val, font=get_font(17, 'bold'), fill=(15, 23, 42))
+        draw.text((bx, 892), sub, font=get_font(11.5, 'regular'), fill=(100, 116, 139))
 
-    # Right Side: 2x2 Flagship Visual Mosaic (4 iconic hub thumbnails)
-    thumbs = [
-        ("assets/zeropass_clean_devices.png", "01 체크앤페이"),
-        ("assets/smart_dca_clean_devices.png", "03 스마트 물타기 계산기"),
-        ("assets/aia_plus_clean_devices.png", "05 AIA+ 페이즈 2"),
-        ("assets/ht_wallpad_clean_devices.png", "07 현대HT 월패드"),
-    ]
-    tw, th = 424, 240
-    tgap = 20
-    tx0, ty0 = 952, 186
-    for i, (rel_p, cap) in enumerate(thumbs):
-        r, c = i // 2, i % 2
-        tx = tx0 + c * (tw + tgap)
-        ty = ty0 + r * (th + tgap + 44)
-        fp = os.path.join(ROOT_DIR, rel_p)
-        if os.path.exists(fp):
-            tim = Image.open(fp).convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
-            mask = Image.new("L", (tw, th), 0)
-            ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw - 1, th - 1], radius=16, fill=255)
-            # Soft shadow
-            sh = Image.new("RGBA", (tw + 32, th + 32), (0, 0, 0, 0))
-            ImageDraw.Draw(sh).rounded_rectangle([16, 18, tw + 16, th + 18], radius=16, fill=(0, 0, 0, 120))
-            sh = sh.filter(ImageFilter.GaussianBlur(12))
-            base.paste(sh, (tx - 16, ty - 14), sh)
-            base.paste(tim, (tx, ty), mask)
-            draw = ImageDraw.Draw(base)
-            draw.rounded_rectangle([tx, ty, tx + tw, ty + th], radius=16, outline=(51, 65, 85), width=1)
-            draw.text((tx + 6, ty + th + 12), cap, font=get_font(11.5, 'semibold'), fill=(203, 213, 225))
-
-    # Bottom 7-Project Sequence Strip on Right
-    draw = ImageDraw.Draw(base)
-    draw.rounded_rectangle([952, 766, 1820, 860], radius=14, fill=(18, 25, 42), outline=(40, 52, 74), width=1)
-    draw.text((978, 788), "수록 프로젝트 (7대 핵심 포트폴리오 · 총 41페이지)", font=get_font(10.5, 'bold'), fill=(96, 165, 250))
-    draw.text((978, 818), "01 체크앤페이  →  02 포춘매치  →  03 물타기 계산기  →  04 MES  →  05 AIA+  →  06 토지개발  →  07 월패드", font=get_font(11.5, 'semibold'), fill=(241, 245, 249))
-
-    draw_master_footer(draw, 1, "정재웅 통합 포트폴리오", "대기업 제출용 7대 핵심 프로젝트 엄선본 (41페이지)", (96, 165, 250), dark_mode=True)
+    draw_master_footer(draw, 1, "정재웅 포트폴리오", "7대 핵심 프로젝트 엄선본 (27페이지)", (15, 23, 42), dark_mode=False)
     out_p = os.path.join(SLIDES_DIR, "slide_01.png")
-    base.convert("RGB").save(out_p, quality=95)
-    return base.convert("RGB")
+    im.save(out_p, quality=95)
+    return im
 
 # =============================================================
-# PAGE 02: EXECUTIVE INDEX & CORE COMPETENCIES
+# PAGE 02: CLEAN 2-COLUMN EDITORIAL PROFILE & INDEX
 # =============================================================
 def make_page_02_index():
     im = Image.new("RGB", (W, H), (255, 255, 255))
@@ -299,127 +242,136 @@ def make_page_02_index():
 
     # Unified Top Header
     draw.line([(100, 48), (1820, 48)], fill=(226, 232, 240), width=1)
-    draw_pill(draw, 100, 78, "02  목차 및 핵심 역량", get_font(10.5, 'bold'), (239, 246, 255), (0, 85, 255), (0, 85, 255))
-    draw.text((1820, 78), "정재웅 통합 포트폴리오", font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
+    draw_pill(draw, 100, 78, "02  프로필 및 목차", get_font(10.5, 'bold'), (241, 245, 249), (15, 23, 42), (15, 23, 42))
+    draw.text((1820, 78), "정재웅 포트폴리오", font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
 
-    draw.text((100, 114), "핵심 역량 & ", font=get_font(30, 'bold'), fill=(15, 23, 42))
-    w0 = draw.textlength("핵심 역량 & ", font=get_font(30, 'bold'))
-    draw.text((100 + w0, 114), "7대 프로젝트 구성 안내", font=get_font(30, 'bold'), fill=(0, 85, 255))
-    draw.text((100, 162), "B2C 금융·라이프스타일 앱부터 B2B 엔터프라이즈 SaaS, 금융 규제 UX, 1군 건설사 스마트홈 커스텀 OS까지 핵심 성과만 엄선했습니다.", font=get_font(13.5, 'regular'), fill=(100, 116, 139))
+    # LEFT COLUMN (x=100..600): Editorial Philosophy & 3 Core Strengths
+    draw.text((100, 146), "문제를 정의하고,", font=get_font(30, 'bold'), fill=(15, 23, 42))
+    draw.text((100, 192), "구조로 풀고,", font=get_font(30, 'bold'), fill=(15, 23, 42))
+    draw.text((100, 238), "양산까지 끝냅니다.", font=get_font(30, 'black'), fill=(244, 0, 68))
 
-    # Top 4 Competency Cards (y=204..322, h=118)
-    comps = [
-        ("01 · END-TO-END 기획", "문제 정의부터 상용 출시까지", "비즈니스 요구사항·리서치·IA·UI·출시 전 과정 100% 수행", (0, 85, 255)),
-        ("02 · 디자인 시스템", "시맨틱 토큰 & 멀티 테마", "W3C·Figma Variables 기반 라이트/다크/고대비 확장 규격", (13, 148, 136)),
-        ("03 · 금융 · 규제 UX", "복잡한 도메인의 직관화", "금융위 고령자 지침 100% 준수 · 퀀트/정산/사업성 시각화", (211, 17, 69)),
-        ("04 · 멀티 디바이스 OS", "웹 · 모바일 · 임베디드 OS", "PC·태블릿·모바일·월패드 크로스 디바이스 생태계 일관 설계", (244, 0, 68)),
+    draw.line([(100, 316), (580, 316)], fill=(226, 232, 240), width=1)
+
+    pillars = [
+        ("01", "멀티 도메인 End-to-End", "핀테크·보험 규제·스마트 팩토리·프롭테크·임베디드 OS까지 도메인 경계 없이 기획부터 출시까지 완결합니다."),
+        ("02", "확장 가능한 디자인 시스템", "W3C·Figma Variables 기반 시맨틱 토큰과 라이트/다크/고대비 멀티 테마 체계를 직접 설계하고 표준화합니다."),
+        ("03", "비즈니스와 사용자의 접점", "건설사·금융사 이해관계자의 요구와 실사용자의 여정을 하나의 직관적인 제품 구조로 통합합니다."),
     ]
-    cw = (1720 - 60) // 4
-    for i, (k, t, d, col) in enumerate(comps):
-        cx = 100 + i * (cw + 20)
-        draw.rounded_rectangle([cx, 204, cx + cw, 322], radius=14, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
-        draw.text((cx + 22, 224), k, font=get_font(10, 'bold'), fill=col)
-        draw.text((cx + 22, 250), t, font=get_font(15, 'bold'), fill=(15, 23, 42))
-        draw.text((cx + 22, 284), d, font=get_font(10.5, 'regular'), fill=(100, 116, 139))
+    py = 352
+    for num, pt, pd in pillars:
+        draw.text((100, py), num, font=get_font(11, 'bold'), fill=(148, 163, 184))
+        draw.text((136, py - 2), pt, font=get_font(16, 'bold'), fill=(15, 23, 42))
+        # Manual crisp 2-line wrap
+        words = pd.split(' ')
+        lines, cur = [], ""
+        f_d = get_font(12, 'regular')
+        for w in words:
+            test = (cur + " " + w).strip()
+            if draw.textlength(test, font=f_d) <= 440:
+                cur = test
+            else:
+                lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        dy = py + 32
+        for l in lines[:3]:
+            draw.text((136, dy), l, font=f_d, fill=(100, 116, 139))
+            dy += 22
+        py += 138
 
-    # 7-Project Executive Table of Contents (y=346..966)
-    ty = 346
-    draw.rounded_rectangle([100, ty, 1820, 966], radius=16, fill=(255, 255, 255), outline=(226, 232, 240), width=1)
-    # Table Header
-    draw.rectangle([101, ty + 1, 1819, ty + 46], fill=(248, 250, 252))
-    draw.line([(100, ty + 46), (1820, ty + 46)], fill=(226, 232, 240), width=1)
-    headers = [(146, "순서"), (236, "프로젝트명"), (580, "도메인"), (810, "담당 역할"), (1040, "핵심 성과 및 설계 포인트"), (1735, "수록 페이지")]
-    for hx, ht in headers:
-        draw.text((hx, ty + 23), ht, font=get_font(10.5, 'bold'), fill=(100, 116, 139), anchor='lm' if hx < 1700 else 'mm')
+    # Vertical architectural divider
+    draw.line([(650, 140), (650, 940)], fill=(226, 232, 240), width=1)
+
+    # RIGHT COLUMN (x=710..1820): Clean Borderless 7-Project Architectural Index
+    rx = 710
+    draw.text((rx, 146), "INDEX  ·  7 SELECTED PROJECTS", font=get_font(11, 'bold'), fill=(148, 163, 184))
+    draw.text((1820, 146), "총 27페이지 엄선 구성", font=get_font(11, 'semibold'), fill=(100, 116, 139), anchor='rt')
+    draw.line([(rx, 178), (1820, 178)], fill=(15, 23, 42), width=2)
 
     cur_p = 3
-    row_h = 81
+    row_h = 108
     for idx, proj in enumerate(PROJECTS):
-        ry = ty + 46 + idx * row_h
+        ry = 186 + idx * row_h
         cy_r = ry + row_h // 2
         end_p = cur_p + len(proj["slides"]) - 1
+
         if idx > 0:
-            draw.line([(124, ry), (1796, ry)], fill=(241, 245, 249), width=1)
+            draw.line([(rx, ry), (1820, ry)], fill=(241, 245, 249), width=1)
 
-        # Number badge
-        draw.rounded_rectangle([132, cy_r - 16, 178, cy_r + 16], radius=8, fill=proj["pill_bg"], outline=proj["accent"], width=1)
-        draw.text((155, cy_r), proj["num"], font=get_font(12, 'bold'), fill=proj["accent"], anchor='mm')
+        # Crisp color accent dot + large index number
+        draw.ellipse([rx, cy_r - 5, rx + 10, cy_r + 5], fill=proj["accent"])
+        draw.text((rx + 26, cy_r), proj["num"], font=get_font(16, 'black'), fill=(15, 23, 42), anchor='lm')
 
-        # Project Name + EN
-        draw.text((236, cy_r - 11), proj["name"], font=get_font(15, 'bold'), fill=(15, 23, 42), anchor='lm')
-        draw.text((236, cy_r + 13), proj["en"], font=get_font(10.5, 'medium'), fill=(148, 163, 184), anchor='lm')
+        # Project Title + 1-line Achievement
+        draw.text((rx + 84, cy_r - 14), proj["name"], font=get_font(18, 'bold'), fill=(15, 23, 42), anchor='lm')
+        draw.text((rx + 84, cy_r + 16), proj["impact"], font=get_font(12, 'regular'), fill=(100, 116, 139), anchor='lm')
 
-        # Domain pill
-        draw_pill(draw, 580, cy_r, proj["domain"], get_font(10, 'bold'), proj["pill_bg"], proj["accent"], proj["accent"], pad_x=12, height=26)
+        # Right side: Domain & Role + Bold Page Range
+        draw.text((1640, cy_r - 12), proj["domain"], font=get_font(11, 'semibold'), fill=proj["accent"], anchor='rm')
+        draw.text((1640, cy_r + 14), proj["role"], font=get_font(10.5, 'regular'), fill=(148, 163, 184), anchor='rm')
 
-        # Role
-        draw.text((810, cy_r), proj["role"], font=get_font(12, 'semibold'), fill=(51, 65, 85), anchor='lm')
-
-        # Impact
-        draw.text((1040, cy_r), proj["impact"], font=get_font(12.5, 'medium'), fill=(15, 23, 42), anchor='lm')
-
-        # Page range pill
-        p_txt = f"P.{cur_p:02d} – {end_p:02d} ({len(proj['slides'])}p)"
-        draw.text((1735, cy_r), p_txt, font=get_font(11.5, 'bold'), fill=proj["accent"], anchor='mm')
+        p_str = f"P.{cur_p:02d}–{end_p:02d}"
+        draw.text((1820, cy_r), p_str, font=get_font(15, 'bold'), fill=(15, 23, 42), anchor='rm')
         cur_p = end_p + 1
 
-    draw_master_footer(draw, 2, "정재웅 통합 포트폴리오", "대기업 제출용 7대 핵심 프로젝트 엄선본 (41페이지)", (0, 85, 255), dark_mode=False)
+    draw_master_footer(draw, 2, "정재웅 포트폴리오", "7대 핵심 프로젝트 엄선본 (27페이지)", (15, 23, 42), dark_mode=False)
     out_p = os.path.join(SLIDES_DIR, "slide_02.png")
     im.save(out_p, quality=95)
     return im
 
 # =============================================================
-# PAGE 41: CLOSING & INTERACTIVE WEB HUB
+# PAGE 27: MATCHING SWISS MINIMALIST EDITORIAL CLOSING
 # =============================================================
-def make_page_41_closing():
-    base = Image.new("RGBA", (W, H), (11, 17, 32, 255))
-    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.ellipse([460, 120, 1460, 960], fill=(37, 99, 235, 32))
-    glow = glow.filter(ImageFilter.GaussianBlur(130))
-    base = Image.alpha_composite(base, glow)
-    draw = ImageDraw.Draw(base)
+def make_page_27_closing():
+    im = Image.new("RGB", (W, H), (250, 250, 252))
+    draw = ImageDraw.Draw(im)
 
-    draw.line([(100, 48), (1820, 48)], fill=(40, 50, 68), width=1)
-    draw_pill(draw, 100, 78, "41  맺음말 및 연락처", get_font(10.5, 'bold'), (30, 41, 59), (96, 165, 250), (96, 165, 250))
-    draw.text((1820, 78), "정재웅 통합 포트폴리오", font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
+    for gx in [670, 1245]:
+        draw.line([(gx, 48), (gx, 995)], fill=(241, 245, 249), width=1)
 
-    draw.text((W // 2, 290), "THANK YOU FOR REVIEWING", font=get_font(13, 'bold'), fill=(96, 165, 250), anchor='mm')
-    draw.text((W // 2, 360), "끝까지 검토해 주셔서 감사합니다.", font=get_font(44, 'black'), fill=(255, 255, 255), anchor='mm')
-    draw.text((W // 2, 434), "각 프로젝트의 전체 풀버전 슬라이드와 실제 동작하는 인터랙티브 프로토타입은", font=get_font(16, 'regular'), fill=(148, 163, 184), anchor='mm')
-    draw.text((W // 2, 466), "아래 온라인 포트폴리오 허브에서 바로 체험해 보실 수 있습니다.", font=get_font(16, 'semibold'), fill=(226, 232, 240), anchor='mm')
+    draw.line([(100, 48), (1820, 48)], fill=(226, 232, 240), width=1)
+    draw.text((100, 78), "THANK YOU", font=get_font(11, 'bold'), fill=(15, 23, 42), anchor='lm')
+    draw.text((1820, 78), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(11, 'medium'), fill=(100, 116, 139), anchor='rm')
 
-    # 3 Clean Contact & Link Cards
-    cards = [
-        ("DESIGNER", "정재웅 (Jaewoong Jung)", "프로덕트 기획 · UX/UI 디자인 총괄"),
-        ("EMAIL CONTACT", "coyotejw@naver.com", "면접 및 상세 포트폴리오 문의"),
-        ("LIVE INTERACTIVE HUB", "koyotejw-ux.github.io/auto_portfolio", "7대 프로젝트 전체 슬라이드 · 라이브 프로토타입"),
+    # Clean Editorial Closing Statement
+    draw.text((100, 270), "좋은 제품에 대한 고민을", font=get_font(54, 'bold'), fill=(15, 23, 42))
+    draw.text((100, 354), "함께 나누고 싶습니다.", font=get_font(54, 'black'), fill=(15, 23, 42))
+    draw.rectangle([100, 456, 196, 462], fill=(15, 23, 42))
+    draw.rectangle([196, 456, 224, 462], fill=(244, 0, 68))
+
+    draw.text((100, 498), "각 프로젝트의 전체 풀버전 슬라이드와 실제 동작하는 인터랙티브 프로토타입은 온라인 허브에서 바로 확인하실 수 있습니다.", font=get_font(15.5, 'medium'), fill=(71, 85, 105))
+
+    # Bottom Clean Contact Strip (exact mirror of Cover Page 01)
+    draw.line([(100, 760), (1820, 760)], fill=(226, 232, 240), width=1)
+    cols = [
+        (100, "DESIGNER", "정재웅  Jaewoong Jung", "Product Planner & UX/UI Designer"),
+        (670, "EMAIL", "coyotejw@naver.com", "면접 및 상세 포트폴리오 문의"),
+        (1245, "ONLINE PORTFOLIO HUB", "https://koyotejw-ux.github.io/auto_portfolio/", "7대 프로젝트 풀버전 · 라이브 프로토타입"),
     ]
-    cw = 480
-    gap = 28
-    sx = (W - (cw * 3 + gap * 2)) // 2
-    cy_c = 566
-    for i, (k, v, d) in enumerate(cards):
-        cx = sx + i * (cw + gap)
-        draw.rounded_rectangle([cx, cy_c, cx + cw, cy_c + 168], radius=16, fill=(22, 30, 48), outline=(51, 65, 85), width=1)
-        draw.text((cx + 30, cy_c + 34), k, font=get_font(10, 'bold'), fill=(96, 165, 250))
-        draw.text((cx + 30, cy_c + 72), v, font=get_font(17.5, 'bold'), fill=(255, 255, 255))
-        draw.text((cx + 30, cy_c + 118), d, font=get_font(11.5, 'regular'), fill=(148, 163, 184))
+    for bx, lbl, val, sub in cols:
+        draw.text((bx, 796), lbl, font=get_font(9.5, 'bold'), fill=(148, 163, 184))
+        draw.text((bx, 826), val, font=get_font(17, 'bold'), fill=(15, 23, 42))
+        draw.text((bx, 864), sub, font=get_font(11.5, 'regular'), fill=(100, 116, 139))
 
-    draw_master_footer(draw, TOTAL_PAGES, "정재웅 통합 포트폴리오", "대기업 제출용 7대 핵심 프로젝트 엄선본 (41페이지)", (96, 165, 250), dark_mode=True)
+    draw_master_footer(draw, TOTAL_PAGES, "정재웅 포트폴리오", "7대 핵심 프로젝트 엄선본 (27페이지)", (15, 23, 42), dark_mode=False)
     out_p = os.path.join(SLIDES_DIR, f"slide_{TOTAL_PAGES:02d}.png")
-    base.convert("RGB").save(out_p, quality=95)
-    return base.convert("RGB")
+    im.save(out_p, quality=95)
+    return im
 
 def build_all():
+    # Clean old slides beyond TOTAL_PAGES
+    for old_f in glob.glob(os.path.join(SLIDES_DIR, "slide_*.png")):
+        os.remove(old_f)
+
     pages = []
     pages.append(make_page_01_cover())
     pages.append(make_page_02_index())
 
     page_num = 3
     slide_meta = [
-        (1, "01. 통합 포트폴리오 표지"),
-        (2, "02. 목차 및 핵심 역량"),
+        (1, "01. 포트폴리오 표지"),
+        (2, "02. 프로필 및 목차"),
     ]
 
     for proj in PROJECTS:
@@ -438,11 +390,11 @@ def build_all():
 
             ac_top = proj["accent_light"] if dark_top else proj["accent"]
             pbg_top = (30, 38, 56) if dark_top else proj["pill_bg"]
-            pill_txt = f"프로젝트 {proj['num']}  ·  {sec_label}"
+            pill_txt = f"{proj['num']} {proj['name']}  ·  {sec_label}"
             draw_pill(draw, 100, 78, pill_txt, get_font(10.5, 'bold'), pbg_top, ac_top, ac_top, pad_x=13, height=26)
-            draw.text((1820, 78), f"{proj['name']} ({proj['domain']})", font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
+            draw.text((1820, 78), proj["domain"], font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
 
-            # 2) Unified Master Footer Strip (y=990..1080) with Master Page Number XX / 41
+            # 2) Unified Master Footer Strip (y=990..1080) with Master Page Number XX / 27
             bot_bg = im.getpixel((40, 1045))
             dark_bot = is_dark(bot_bg)
             draw.rectangle([0, 990, 1920, 1080], fill=bot_bg)
@@ -455,21 +407,19 @@ def build_all():
             slide_meta.append((page_num, f"{page_num:02d}. [{proj['name']}] {sec_label}"))
             page_num += 1
 
-    pages.append(make_page_41_closing())
+    pages.append(make_page_27_closing())
     slide_meta.append((TOTAL_PAGES, f"{TOTAL_PAGES:02d}. 맺음말 및 연락처"))
 
     assert len(pages) == TOTAL_PAGES, f"Expected {TOTAL_PAGES}, got {len(pages)}"
 
-    # Compile Executive Submission PDF (crisp JPEG-compressed PDF under ~15MB for instant email/ATS upload!)
     pdf_path = os.path.join(OUT_BASE, "Jaewoong_Jung_Enterprise_Portfolio_2026.pdf")
     pages[0].save(pdf_path, "PDF", save_all=True, append_images=pages[1:], resolution=100.0, quality=88)
     pdf_mb = os.path.getsize(pdf_path) / (1024 * 1024)
     print(f"[OK] Built {len(pages)} slides -> {pdf_path} ({pdf_mb:.1f} MB)")
 
-    # Write clean dedicated web viewer index.html inside enterprise_portfolio/
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v1" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v2" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
@@ -479,7 +429,7 @@ def build_all():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>정재웅 통합 포트폴리오 | 대기업 제출용 7대 핵심 프로젝트 (41p)</title>
+  <title>정재웅 통합 포트폴리오 | 대기업 제출용 7대 핵심 프로젝트 (27p)</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="../ht_wallpad/style.css?v=20261128_unified_viewport_v2">
   <style>
@@ -532,11 +482,11 @@ def build_all():
       <button class="btn-icon" id="btn-fullscreen" title="전체화면 (F)" aria-label="Toggle Fullscreen">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
       </button>
-      <a href="Jaewoong_Jung_Enterprise_Portfolio_2026.pdf" download="Jaewoong_Jung_Enterprise_Portfolio_2026.pdf" target="_blank" class="btn-print" style="text-decoration: none;" title="대기업 제출용 41페이지 통합 포트폴리오 PDF 다운로드">
+      <a href="Jaewoong_Jung_Enterprise_Portfolio_2026.pdf" download="Jaewoong_Jung_Enterprise_Portfolio_2026.pdf" target="_blank" class="btn-print" style="text-decoration: none;" title="대기업 제출용 27페이지 통합 포트폴리오 PDF 다운로드">
         <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
         </svg>
-        통합 PDF 다운로드 (41p)
+        통합 PDF 다운로드 (27p)
       </a>
     </div>
   </aside>
