@@ -476,86 +476,88 @@ def make_slide_08():
         draw, 8, 
         "CORE FEATURE 01 · LAND ANALYSIS", 
         "Simulation Step 1~2 | ", 
-        "지번 입력 3초 만에 규제 판정부터 토지 분석 보고서까지 완성", 
-        "멀티스크린 실물 연동: [1] GIS 듀얼 스플릿 규제 탐색  |  [2] 원페이지 토지 분석 보고서  |  [3] 모바일 현장 조회 UI", 
+        "지번 입력 3초 만에 규제 확인부터 토지 분석 보고서까지", 
+        "PC 지도 규제 탐색부터 원페이지 분석 보고서, 모바일 현장 조회까지 하나로 연동되는 핵심 분석 화면", 
         right_badge=("3-SCREEN LIVE FLOW", "green")
     )
     
-    card_y = 215
-    card_h = 745
+    card_y = 208
+    card_h = 752
     
     # LEFT ZONE: STEP 1 GIS MAP DESKTOP + KEY METRIC (x=100, w=580)
     lx, lw = 100, 580
     draw.rounded_rectangle([lx, card_y, lx + lw, card_y + card_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_l = draw_pill_badge(draw, left_x=lx + 24, cy=card_y + 34, text="STEP 01 · GIS PARCEL MAP", font=get_font(10, 'bold'), theme='green', pad_x=10, height=24)
-    draw.text((lx + 24 + bw_l + 12, card_y + 34), "대상지 규제 탐색 & 지적도 듀얼 뷰", font=get_font(13, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
+    bw_l = draw_pill_badge(draw, left_x=lx + 24, cy=card_y + 34, text="STEP 01 · GIS MAP", font=get_font(9.5, 'bold'), theme='green', pad_x=10, height=24)
+    draw.text((lx + 24 + bw_l + 12, card_y + 34), "대상지 규제 탐색 & 지적도 듀얼 뷰", font=get_font(12.5, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
     
     step2_desk = os.path.join(ASSETS_DIR, "figma_step2_land_analysis_desktop.png")
     desk_h_used = draw_browser_mockup(img, step2_desk, x=lx + 24, y=card_y + 66, w=lw - 48, h=360, title="STEP 1 · GIS MAP", url="https://farmingsys.io/app/land-map")
     
     # Annotations under Step 1 Desktop
-    info_y = card_y + 66 + desk_h_used + 22
+    info_y = card_y + 66 + desk_h_used + 20
     specs_l = [
-        ("01. 4대 공적 규제 실시간 파싱", "기본정보·자연환경·토지건물·도시계획 4대 탭으로 100여 개 법령을 3초 만에 판정"),
-        ("02. 용도지역 제외면적 자동 필터링", "개발 불가 및 조건부 구역을 체크박스와 컬러 배지로 즉시 분리해 인허가 리스크 차단")
+        ("01. 4대 공적 규제 자동 확인", "기본정보·자연환경·토지건물·도시계획 4대 탭으로 주요 인허가 법령을 3초 만에 판정"),
+        ("02. 개발 불가 면적 자동 필터링", "개발 제한 및 조건부 구역을 체크박스와 컬러 배지로 즉시 분리해 인허가 리스크 차단")
     ]
     for st, sd in specs_l:
         draw.rounded_rectangle([lx + 24, info_y, lx + lw - 24, info_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw.text((lx + 40, info_y + 18), st, font=get_font(13, 'bold'), fill=BRAND_GREEN)
-        lines = wrap_text(sd, get_font(11, 'regular'), lw - 80, draw)
-        dy = info_y + 44
+        draw.text((lx + 40, info_y + 20), st, font=get_font(12.5, 'bold'), fill=BRAND_GREEN)
+        lines = wrap_text(sd, get_font(10.8, 'regular'), lw - 80, draw)
+        dy = info_y + 46
         for l in lines[:2]:
-            draw.text((lx + 40, dy), l, font=get_font(11, 'regular'), fill=TEXT_LIGHT_SUB)
-            dy += 18
+            draw.text((lx + 40, dy), l, font=get_font(10.8, 'regular'), fill=TEXT_LIGHT_SUB)
+            dy += 19
         info_y += 104
 
-    # Bottom Metric Strip in Left Zone
-    draw.rounded_rectangle([lx + 24, card_y + card_h - 86, lx + lw - 24, card_y + card_h - 22], radius=12, fill=(236, 253, 245), outline=(167, 243, 208), width=1)
-    bw_m = draw_pill_badge(draw, left_x=lx + 40, cy=card_y + card_h - 54, text="LEAD TIME -90%", font=get_font(10, 'bold'), theme='green', solid=True, pad_x=10, height=22)
-    draw.text((lx + 40 + bw_m + 12, card_y + card_h - 54), "지자체 열람 14일 → 지번 입력 3초 원클릭 분석", font=get_font(12, 'bold'), fill=BRAND_DARK, anchor='lm')
+    # Bottom Metric Strip in Left Zone (exact symmetric padding)
+    draw.rounded_rectangle([lx + 24, card_y + card_h - 82, lx + lw - 24, card_y + card_h - 22], radius=12, fill=(236, 253, 245), outline=(167, 243, 208), width=1)
+    bw_m = draw_pill_badge(draw, left_x=lx + 40, cy=card_y + card_h - 52, text="분석 시간 -90%", font=get_font(9.5, 'bold'), theme='green', solid=True, pad_x=10, height=22)
+    draw.text((lx + 40 + bw_m + 12, card_y + card_h - 52), "지자체 열람 14일 → 지번 입력 3초 원클릭 분석", font=get_font(11.5, 'bold'), fill=BRAND_DARK, anchor='lm')
 
     # CENTER ZONE: HERO LAND ANALYSIS REPORT DESKTOP (x=700, w=530)
     mx, mw = 700, 530
     draw.rounded_rectangle([mx, card_y, mx + mw, card_y + card_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_c = draw_pill_badge(draw, left_x=mx + 24, cy=card_y + 34, text="STEP 02 · LAND REPORT", font=get_font(10, 'bold'), theme='blue', pad_x=10, height=24)
-    draw.text((mx + 24 + bw_c + 12, card_y + 34), "원페이지 토지 분석 보고서 실물", font=get_font(13, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
+    bw_c = draw_pill_badge(draw, left_x=mx + 24, cy=card_y + 34, text="STEP 02 · REPORT", font=get_font(9.5, 'bold'), theme='blue', pad_x=10, height=24)
+    draw.text((mx + 24 + bw_c + 12, card_y + 34), "원페이지 토지 분석 보고서 실물", font=get_font(12.5, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
     
     rep_desk = os.path.join(ASSETS_DIR, "figma_step2_land_analysis_report_desktop.jpg")
     rep_im = Image.open(rep_desk)
-    target_rep_h = 640
+    target_rep_h = 656
     rep_vp_h = target_rep_h - 34 - 4
     rep_vp_w = int(rep_vp_h * (rep_im.width / rep_im.height))
     tot_rep_w = min(mw - 48, rep_vp_w + 4)
     rep_x = mx + (mw - tot_rep_w) // 2
-    draw_browser_mockup(img, rep_desk, x=rep_x, y=card_y + 70, w=tot_rep_w, h=target_rep_h, title="", url="https://farmingsys.io/report/land")
+    draw_browser_mockup(img, rep_desk, x=rep_x, y=card_y + 66, w=tot_rep_w, h=target_rep_h, title="", url="https://farmingsys.io/report/land")
 
-    # RIGHT ZONE: MOBILE FIELD VIEW + ANNOTATED CALLOUTS (x=1250, w=570)
+    # RIGHT ZONE: MOBILE FIELD VIEW + PIXEL-ALIGNED CALLOUTS (x=1250, w=570)
     rx, rw = 1250, 570
     draw.rounded_rectangle([rx, card_y, rx + rw, card_y + card_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_r = draw_pill_badge(draw, left_x=rx + 24, cy=card_y + 34, text="MOBILE RESPONSIVE", font=get_font(10, 'bold'), theme='green', pad_x=10, height=24)
-    draw.text((rx + 24 + bw_r + 12, card_y + 34), "모바일 현장 조회 & 바텀시트 UI", font=get_font(13, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
+    bw_r = draw_pill_badge(draw, left_x=rx + 24, cy=card_y + 34, text="MOBILE FIELD VIEW", font=get_font(9.5, 'bold'), theme='green', pad_x=10, height=24)
+    draw.text((rx + 24 + bw_r + 12, card_y + 34), "모바일 현장 조회 & 요약 시트 UI", font=get_font(12.5, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
     
     mob_asset = os.path.join(ASSETS_DIR, "figma_step2_land_analysis_mobile.png")
-    draw_phone_mockup(img, mob_asset, cx=rx + 155, cy=card_y + 398, target_h=620, bezel=7, radius=28)
+    # Phone top = card_y + 76, bottom = card_y + 720 (height = 644 -> cy = card_y + 398)
+    draw_phone_mockup(img, mob_asset, cx=rx + 155, cy=card_y + 398, target_h=644, bezel=7, radius=28)
     
-    # Right-side callout cards next to Mobile Phone
-    ax, aw = rx + 305, rw - 328
+    # Right-side 3 callout cards aligned PIXEL-FOR-PIXEL with phone top (card_y+76) and bottom (card_y+720)
+    # 644px = 3 * 204 + 2 * 16 = 644px EXACT!
+    ax, aw = rx + 306, rw - 330
     callouts = [
-        ("GIS OVERLAY", "위치·면적 지적도", "위성영상과 연속지적도를 오버레이해 총면적(750㎡)과 경계선을 직관 확인"),
-        ("6-AXIS AUDIT", "6대 공적장부 종합", "용도지역·지목·경사도·표고·접도조건을 단일 요약 테이블로 자동 정제"),
-        ("NET USABLE", "가용 부지 자동 선별", "법적 제한 구역을 제외한 순수 시공 가능 면적을 100% 정밀 분리")
+        ("지적도 오버레이", "위치 · 면적 즉시 확인", "위성지도와 연속지적도를 겹쳐 보여줘 땅 경계와 총면적을 현장에서 바로 확인합니다."),
+        ("공적장부 통합", "6대 핵심 정보 자동 요약", "용도지역·지목·경사도·표고·접도조건을 한눈에 보는 요약 테이블로 자동 정리합니다."),
+        ("가용 부지 선별", "실제 시공 면적 분리", "법적 제한 구역을 제외한 실제 시설 설치 가능 면적을 정확하게 계산해 보여줍니다.")
     ]
-    ay = card_y + 84
+    ay = card_y + 76
     for badge_t, c_title, c_desc in callouts:
-        draw.rounded_rectangle([ax, ay, ax + aw, ay + 186], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw_pill_badge(draw, left_x=ax + 16, cy=ay + 26, text=badge_t, font=get_font(9, 'bold'), theme='green', pad_x=8, height=20)
-        draw.text((ax + 16, ay + 52), c_title, font=get_font(13.5, 'bold'), fill=TEXT_LIGHT_MAIN)
-        lines = wrap_text(c_desc, get_font(10.5, 'regular'), aw - 32, draw)
-        dy = ay + 82
+        draw.rounded_rectangle([ax, ay, ax + aw, ay + 204], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw_pill_badge(draw, left_x=ax + 18, cy=ay + 30, text=badge_t, font=get_font(9, 'bold'), theme='green', pad_x=9, height=22)
+        draw.text((ax + 18, ay + 58), c_title, font=get_font(13, 'bold'), fill=TEXT_LIGHT_MAIN)
+        lines = wrap_text(c_desc, get_font(10.5, 'regular'), aw - 36, draw)
+        dy = ay + 90
         for l in lines[:4]:
-            draw.text((ax + 16, dy), l, font=get_font(10.5, 'regular'), fill=TEXT_LIGHT_SUB)
-            dy += 19
-        ay += 204
+            draw.text((ax + 18, dy), l, font=get_font(10.5, 'regular'), fill=TEXT_LIGHT_SUB)
+            dy += 20
+        ay += 220
 
     draw_slide_footer(draw, 8, 12, dark_mode=False)
     out_path = os.path.join(OUT_DIR, "slide_08.png")

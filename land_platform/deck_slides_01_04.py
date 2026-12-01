@@ -28,34 +28,38 @@ def make_slide_01():
     draw.text((1820, 76), meta_txt, font=get_font(13, 'medium'), fill=(100, 116, 139), anchor='rm')
     
     # 4. Category Label
-    draw.text((100, 132), "SMARTFARM CENTER · RESPONSIVE WEB", font=get_font(12.5, 'bold'), fill=BRAND_GREEN)
+    draw.text((100, 140), "FARMINGSYS · B2B 토지개발 사업성 분석 플랫폼", font=get_font(12.5, 'bold'), fill=BRAND_GREEN)
     
-    # 5. Editorial Headline (Balanced 2-line layout with clean leading & zero mockup collision)
-    draw.text((100, 162), "토지를 분석하다,", font=get_font(32, 'bold'), fill=(15, 23, 42))
-    draw.text((100, 218), "토지개발분석플랫폼", font=get_font(46, 'black'), fill=BRAND_GREEN)
+    # 5. Crisp 1-Line Editorial Headline (aligned with MES/Check&Pay Hero standard)
+    f_h1 = get_font(39, 'black')
+    h1_p1 = "땅의 가치를 한눈에, "
+    h1_p2 = "원클릭 토지개발 분석 플랫폼"
+    w_h1 = draw.textlength(h1_p1, font=f_h1)
+    draw.text((100, 174), h1_p1, font=f_h1, fill=(15, 23, 42))
+    draw.text((100 + w_h1, 174), h1_p2, font=f_h1, fill=BRAND_GREEN)
     
-    # 6. Clean UX Subtitle (2 balanced lines, generous breathing room below title)
-    sub1 = "수많은 공적 장부와 복잡한 인허가 규제에 가로막혀 있던 토지개발의 진입 장벽을 허물고,"
-    sub2 = "지번 입력 한 번으로 규제 판정, 스마트팜 시설배치, 공사비 적산 및 타당성을 원클릭 도출합니다."
-    draw.text((100, 304), sub1, font=get_font(13.5, 'regular'), fill=(71, 85, 105))
-    draw.text((100, 330), sub2, font=get_font(13.5, 'semibold'), fill=(30, 41, 59))
+    # 6. Plain, Intuitive 2-Line Subtitle
+    sub1 = "복잡한 공적 장부와 인허가 규제를 일일이 찾아볼 필요 없이,"
+    sub2 = "지번 입력 한 번으로 토지 규제 확인부터 시설 배치·예상 공사비·수익성 분석까지 한 번에 끝냅니다."
+    draw.text((100, 252), sub1, font=get_font(13.5, 'regular'), fill=(71, 85, 105))
+    draw.text((100, 278), sub2, font=get_font(13.5, 'semibold'), fill=(30, 41, 59))
     
-    # 7. OPEN STORYLINE: 4 Key Strengths (Uniform 1-line rhythm, pixel-aligned headers, zero overflow)
+    # 7. OPEN STORYLINE: 4 Easy-to-Understand Key Pillars
     strengths = [
-        ("01", "정보 통합", "3초 규제 판정 및 지적도 통합", "GIS & Legal Analysis Engine",
-         "연속지적도와 국토계획법 등 100여 개 공공 규제를 오버레이해 개발 가능 여부를 3초 만에 판별합니다."),
-        ("02", "스마트팜 설계", "온실 모듈 원클릭 자동 배치", "Intelligent Facility Layout",
-         "CAD 없이도 비닐·유리온실과 에너지 부대시설을 부지 형상에 맞춰 자동 배치하고 유효 면적을 산출합니다."),
-        ("03", "실시간 적산", "LH 표준건축비 연동 재무 모델", "Automated CapEx/OpEx Estimation",
-         "토목·건축·설비비와 최저시급 연동 운영비를 실시간 자동 산출해 예산 초과 및 금융 심사 지연을 방지합니다."),
-        ("04", "타당성 보고서", "금융 표준 분석 보고서 원클릭 발급", "Institutional-Grade Valuation PDF",
-         "지번 현황, 시설 조감도, 10개년 현금흐름(IRR/ROI)이 담긴 금융 표준 보고서를 PDF로 즉시 발급합니다.")
+        ("01", "규제 확인", "지번 입력 3초 만에 개발 가능 여부 확인", "GIS & Legal Check",
+         "연속지적도와 주요 공공 규제를 지도 위에 겹쳐 보여줘 개발 가능 여부를 3초 만에 파악합니다."),
+        ("02", "시설 배치", "온실·부대시설 원클릭 자동 배치", "Auto Facility Layout",
+         "전문 도면 프로그램(CAD) 없이도 땅 모양에 맞춰 비닐·유리온실과 부대시설을 자동 배치합니다."),
+        ("03", "공사비 계산", "표준 건축비 연동 공사비·수익성 시뮬레이션", "Cost & Profit Simulation",
+         "토목·건축·설비 예상 공사비와 운영비·예상 수익을 자동 계산해 초기 투자 판단을 돕습니다."),
+        ("04", "보고서 발급", "토지 분석 · 사업성 보고서 PDF 즉시 발급", "One-Click Report PDF",
+         "지번 현황, 시설 배치도, 예상 수익성이 담긴 표준 분석 보고서를 클릭 한 번으로 다운로드합니다.")
     ]
     
     max_badge_w = max(draw.textlength(tag, font=get_font(10, 'bold')) + 16 for _, tag, _, _, _ in strengths)
     title_x = int(round(144 + max_badge_w + 18))
     
-    k_y = 392
+    k_y = 356
     for idx, (num, tag, title_ko, sub_en, desc) in enumerate(strengths):
         row_cy = k_y + 14
         # Open number pill
@@ -82,20 +86,20 @@ def make_slide_01():
         if idx < 3:
             draw.line([(100, k_y + 76), (880, k_y + 76)], fill=(226, 232, 240), width=1)
             
-        k_y += 96
+        k_y += 106
 
     # 8. Right Side: Flagship 3D Tablet + Mobile Mockup (Hero Podium)
     mockup_path = os.path.join(ASSETS_DIR, "figma_hero_podium_mockup.png")
     if os.path.exists(mockup_path):
         m_img = Image.open(mockup_path).convert('RGBA')
-        target_w = 840
+        target_w = 820
         aspect = m_img.height / m_img.width
         target_h = int(target_w * aspect)
         m_resized = m_img.resize((target_w, target_h), Image.Resampling.LANCZOS)
         
-        # Position right side: px = 950, py = 178 (bottom = 759, cleanly 65px above bar_y = 824)
-        px = 950
-        py = 178
+        # Position right side cleanly below the 1-line headline (y=248..800, balanced above bar_y=836)
+        px = 980
+        py = 248
         
         # Soft clean shadow strictly conforming to the alpha mask and kept above bar_y
         m_alpha = m_resized.split()[3]
@@ -117,10 +121,10 @@ def make_slide_01():
     
     col_w = 1720 // 4
     specs = [
-        ("PROJECT ROLE", "UX 리서치 · UI 설계 · GUI 디자인 100%", "리서치 · 페르소나/여정맵 · IA · 와이어프레임 · GUI 총괄"),
-        ("PERIOD & TIMELINE", "2025.01 - 2025.02 (2개월 완결)", "토지개발 타당성 분석 기획, 데스크톱·모바일 반응형 완성"),
-        ("DESIGN SYSTEM", "Agri-Tech Trust 디자인 시스템", "Pretendard 12단계 스케일 · 10색 컬러 · 8-pt 그리드"),
-        ("PLATFORM SCOPE", "Web (Desktop & Mobile 반응형)", "데스크톱 12-Col 분석 뷰어 및 모바일 4-Col 현장 최적화")
+        ("담당 역할", "UX 리서치 · UI 설계 · GUI 디자인 100%", "사용자 리서치 · IA 정보 구조 · 와이어프레임 · GUI 총괄"),
+        ("진행 기간", "2025.01 - 2025.02 (2개월 완결)", "토지개발 사업성 분석 기획 및 데스크톱·모바일 반응형 완성"),
+        ("디자인 시스템", "표준 토큰 기반 프롭테크 디자인 시스템", "Pretendard 타이포 스케일 · 10색 시맨틱 컬러 · 8pt 그리드"),
+        ("지원 플랫폼", "반응형 웹 (Desktop & Mobile)", "데스크톱 12컬럼 분석 뷰어 및 모바일 현장 조회 최적화")
     ]
     
     for i, (cat, val_bold, val_desc) in enumerate(specs):

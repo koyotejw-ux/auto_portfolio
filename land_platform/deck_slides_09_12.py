@@ -188,18 +188,18 @@ def make_slide_11():
     )
     
     gallery_items = [
-        ("01. 대상지 규제 탐색", "연속지적도 오버레이\n& 3초 인허가 판정", "figma_step2_land_analysis_mobile.png", "green"),
-        ("02. 스마트팜 시설 설계", "비닐·유리·수직농장\n모듈 원클릭 구획", "figma_step4_smartfarm_mobile.png", "green"),
-        ("03. 조성비 견적 산출", "LH 표준건축비 연동\n실시간 공사비 계산", "figma_step5_construction_cost_mobile.png", "blue"),
-        ("04. 투자 대안 비교", "복수 설계 시나리오\n예산·효율 병렬 대조", "figma_step6_cost_comparison_mobile.png", "blue"),
-        ("05. 매출·수익성 설계", "작물별 생산량 예측\n& 최저시급 OPEX 연동", "figma_step7_revenue_design_mobile.png", "green"),
-        ("06. 시뮬레이션 이력", "과거 프로젝트 아카이브\n& 원클릭 PDF 재호출", "figma_simulation_history_mobile.png", "gray")
+        ("01. 대상지 규제 탐색", "연속지적도 오버레이\n& 3초 개발 가능 판정", "figma_step2_land_analysis_mobile.png", "green"),
+        ("02. 스마트팜 시설 배치", "비닐·유리·수직농장\n모듈 원클릭 자동 구획", "figma_step4_smartfarm_mobile.png", "green"),
+        ("03. 예상 공사비 계산", "표준건축비 연동\n실시간 공사비 자동 산출", "figma_step5_construction_cost_mobile.png", "blue"),
+        ("04. 투자 대안 비교", "복수 설계 시나리오\n예산·효율 한눈에 비교", "figma_step6_cost_comparison_mobile.png", "blue"),
+        ("05. 매출·수익성 분석", "작물별 예상 생산량\n& 운영비·수익 시뮬레이션", "figma_step7_revenue_design_mobile.png", "green"),
+        ("06. 분석 이력·보고서", "과거 프로젝트 보관\n& 원클릭 PDF 재발급", "figma_simulation_history_mobile.png", "gray")
     ]
     
-    # Evenly space 6 phone mockups across x=100..1820 (total 1720px -> ~286px slot each)
+    # Evenly space 6 phone mockups inside a clean balanced vertical rhythm
     slot_w = 1720 // 6
-    phone_cy = 485
-    phone_h = 505
+    phone_cy = 468
+    phone_h = 500
     
     for idx, (pill_txt, cap_txt, asset_fn, theme) in enumerate(gallery_items):
         cx = 100 + idx * slot_w + slot_w // 2
@@ -208,19 +208,19 @@ def make_slide_11():
         
         # Pill label + 2-line caption underneath
         pill_y = phone_cy + phone_h // 2 + 34
-        draw_pill_badge(draw, cx=cx, cy=pill_y, text=pill_txt, font=get_font(10.5, 'bold'), theme=theme, pad_x=12, height=26)
+        draw_pill_badge(draw, cx=cx, cy=pill_y, text=pill_txt, font=get_font(10.2, 'bold'), theme=theme, pad_x=11, height=26)
         
         cap_lines = cap_txt.split('\n')
-        draw.text((cx, pill_y + 30), cap_lines[0], font=get_font(11, 'medium'), fill=TEXT_LIGHT_MAIN, anchor='mm')
-        draw.text((cx, pill_y + 49), cap_lines[1], font=get_font(10.5, 'regular'), fill=TEXT_LIGHT_SUB, anchor='mm')
+        draw.text((cx, pill_y + 30), cap_lines[0], font=get_font(10.8, 'semibold'), fill=TEXT_LIGHT_MAIN, anchor='mm')
+        draw.text((cx, pill_y + 49), cap_lines[1], font=get_font(10.2, 'regular'), fill=TEXT_LIGHT_SUB, anchor='mm')
 
-    # Bottom Full-Width USER JOURNEY Flow Bar (Inspired by Smart DCA Slide 10)
-    bar_y = 878
-    bar_h = 68
-    draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    bw_uj = draw_pill_badge(draw, left_x=128, cy=bar_y + bar_h // 2, text="USER JOURNEY", font=get_font(10, 'bold'), theme='green', solid=True, pad_x=12, height=26)
+    # Bottom Full-Width USER JOURNEY Flow Card (pure white card floating on #F8FAFC canvas)
+    bar_y = 882
+    bar_h = 72
+    draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=14, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
+    bw_uj = draw_pill_badge(draw, left_x=128, cy=bar_y + bar_h // 2, text="USER JOURNEY", font=get_font(9.8, 'bold'), theme='green', solid=True, pad_x=12, height=26)
     
-    steps_flow = ["01 지번·규제 탐색", "02 스마트팜 설계", "03 조성비 적산", "04 대안 비교", "05 수익성 분석", "06 이력·보고서"]
+    steps_flow = ["01 지번·규제 탐색", "02 스마트팜 배치", "03 예상 공사비", "04 대안 비교", "05 수익성 분석", "06 이력·보고서"]
     flow_start_x = 128 + bw_uj + 42
     flow_span = 1790 - flow_start_x
     step_dx = flow_span // len(steps_flow)
