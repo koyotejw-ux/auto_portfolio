@@ -27,24 +27,34 @@ TOTAL_PAGES = 27
 
 def get_font(size, weight='regular'):
     mapping = {
+        'light': [
+            r"C:\Windows\Fonts\Pretendard-Light.ttf",
+            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-Light.ttf",
+            r"C:\Windows\Fonts\malgun.ttf",
+        ],
         'regular': [
-            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-Regular.otf",
+            r"C:\Windows\Fonts\Pretendard-Regular.ttf",
+            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-Regular.ttf",
             r"C:\Windows\Fonts\malgun.ttf",
         ],
         'medium': [
-            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-Medium.otf",
+            r"C:\Windows\Fonts\Pretendard-Medium.ttf",
+            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-Medium.ttf",
             r"C:\Windows\Fonts\malgun.ttf",
         ],
         'semibold': [
-            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-SemiBold.otf",
+            r"C:\Windows\Fonts\Pretendard-SemiBold.ttf",
+            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-SemiBold.ttf",
             r"C:\Windows\Fonts\malgunbd.ttf",
         ],
         'bold': [
-            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-Bold.otf",
+            r"C:\Windows\Fonts\Pretendard-Bold.ttf",
+            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-Bold.ttf",
             r"C:\Windows\Fonts\malgunbd.ttf",
         ],
         'black': [
-            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-ExtraBold.otf",
+            r"C:\Windows\Fonts\Pretendard-ExtraBold.ttf",
+            r"C:\Users\coyot\AppData\Local\Microsoft\Windows\Fonts\Pretendard-ExtraBold.ttf",
             r"C:\Windows\Fonts\malgunbd.ttf",
         ],
     }
@@ -251,114 +261,74 @@ def make_page_01_cover():
 
 
 # =============================================================
-# PAGE 02: CJW DARK TECH-EDITORIAL PROFILE & 7-PROJECT INDEX
+# PAGE 02: ULTRA-MINIMAL CJW INDEX (PRETENDARD + POINT ACCENTS)
 # =============================================================
 def make_page_02_index():
-    im = make_cjw_dark_backdrop(mesh_intensity=0.28, right_shift=40)
+    im = make_cjw_dark_backdrop(mesh_intensity=0.22, right_shift=60)
     draw = ImageDraw.Draw(im)
 
-    # Top Architectural Header Bar
-    draw.line([(100, 48), (1820, 48)], fill=LINE_DARK, width=1)
-    lw = paste_cjw_logo(im, 100, 66, target_h=24)
-    draw.line([(100 + lw + 18, 66), (100 + lw + 18, 90)], fill=GLASS_BORDER, width=1)
-    draw_pill(draw, 100 + lw + 36, 78, "02  프로필 및 목차", get_font(10.5, 'bold'), (7, 26, 46), CYAN_PRI, CYAN_SOFT, pad_x=14, height=26)
-    draw.text((1820, 78), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(10.5, 'medium'), fill=TXT_MUT, anchor='rm')
+    # Minimal Top Bar
+    draw.line([(110, 56), (1810, 56)], fill=LINE_DARK, width=1)
+    paste_cjw_logo(im, 110, 74, target_h=22)
+    draw.text((1810, 85), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
 
-    # LEFT COLUMN (x=100..595): Identity Statement + 3 Core Strengths + Executive Metrics
-    # Eyebrow with signature CJW lime dot
-    draw.ellipse([100, 146, 108, 154], fill=LIME_DOT)
-    draw.text((120, 150), "PRODUCT PLANNER & UX/UI DESIGNER", font=get_font(10, 'bold'), fill=CYAN_BRT, anchor='lm')
+    # Left Minimal Anchor (generous negative space)
+    draw.ellipse([110, 214, 117, 221], fill=LIME_DOT)
+    draw.text((128, 217), "CONTENTS", font=get_font(11, 'semibold'), fill=CYAN_BRT, anchor='lm')
 
-    draw.text((100, 178), "문제를 정의하고,", font=get_font(29, 'bold'), fill=TXT_WHT)
-    draw.text((100, 224), "구조로 풀고,", font=get_font(29, 'bold'), fill=TXT_WHT)
-    draw.text((100, 270), "양산까지 끝냅니다.", font=get_font(29, 'black'), fill=CYAN_BRT)
+    draw.text((110, 250), "Selected", font=get_font(46, 'bold'), fill=TXT_WHT)
+    f_w = get_font(46, 'bold')
+    draw.text((110, 318), "Works", font=f_w, fill=TXT_WHT)
+    ww = draw.textlength("Works", font=f_w)
+    draw.text((110 + ww + 2, 318), ".", font=f_w, fill=LIME_DOT)
 
-    # Signature CJW 2-tone accent bar (Electric Blue + Lime Green)
-    draw.rectangle([100, 330, 176, 334], fill=CYAN_PRI)
-    draw.rectangle([176, 330, 198, 334], fill=LIME_DOT)
-    draw.line([(198, 332), (590, 332)], fill=LINE_DARK, width=1)
+    # Crisp 2-tone CJW point bar
+    draw.rectangle([110, 412, 164, 416], fill=CYAN_PRI)
+    draw.rectangle([164, 412, 180, 416], fill=LIME_DOT)
 
-    pillars = [
-        ("01", "멀티 도메인 End-to-End", "핀테크·보험 규제·스마트 팩토리·프롭테크·임베디드 OS까지 도메인 경계 없이 기획부터 출시까지 완결합니다."),
-        ("02", "확장 가능한 디자인 시스템", "W3C·Figma Variables 기반 시맨틱 토큰과 라이트/다크/고대비 멀티 테마 체계를 직접 설계하고 표준화합니다."),
-        ("03", "비즈니스와 사용자의 접점", "건설사·금융사 이해관계자의 요구와 실사용자의 여정을 하나의 직관적인 제품 구조로 통합합니다."),
+    draw.text((110, 444), "핵심 7대 프로젝트 엄선", font=get_font(14, 'medium'), fill=TXT_SLV)
+    draw.text((110, 474), "Product Planner & UX/UI Designer", font=get_font(11.5, 'light'), fill=TXT_MUT)
+
+    # Right Ultra-Clean Single-Line 7-Project List (no boxes, no visual noise)
+    rx = 600
+    short_tags = [
+        "출결 키오스크 · 수납 자동화 앱",
+        "오행 레이더 · 정밀 궁합 앱",
+        "AI 음성 입력 · 목표 평단가 역산 앱",
+        "스마트 팩토리 통합 생산관리 SaaS",
+        "금융위 고령자 가이드라인 · 보험 UX",
+        "GIS 토지 분석 · 수익성 시뮬레이션",
+        "1군 건설사 스마트홈 커스텀 OS · IoT",
     ]
-    py = 368
-    for num, pt, pd in pillars:
-        draw.text((100, py + 2), num, font=get_font(11.5, 'bold'), fill=CYAN_BRT)
-        draw.text((138, py), pt, font=get_font(15.5, 'bold'), fill=TXT_WHT)
-        words = pd.split(' ')
-        lines, cur = [], ""
-        f_d = get_font(11.8, 'regular')
-        for w in words:
-            test = (cur + " " + w).strip()
-            if draw.textlength(test, font=f_d) <= 448:
-                cur = test
-            else:
-                lines.append(cur)
-                cur = w
-        if cur:
-            lines.append(cur)
-        dy = py + 32
-        for l in lines[:3]:
-            draw.text((138, dy), l, font=f_d, fill=TXT_SLV)
-            dy += 22
-        py += 136
-
-    # Bottom Compact Executive Metrics (3 dark-glass cells)
-    metrics = [
-        ("07", "핵심 프로젝트", CYAN_BRT),
-        ("100%", "기획 · UX/UI", LIME_DOT),
-        ("27P", "엄선 리포트", TXT_WHT),
-    ]
-    mx = 100
-    mw, mh, mgap = 154, 92, 14
-    my = 816
-    for val, lbl, col in metrics:
-        draw.rounded_rectangle([mx, my, mx + mw, my + mh], radius=10, fill=GLASS_BG, outline=GLASS_BORDER, width=1)
-        draw.text((mx + 18, my + 20), val, font=get_font(20, 'black'), fill=col)
-        draw.text((mx + 18, my + 58), lbl, font=get_font(10.5, 'medium'), fill=TXT_SLV)
-        mx += mw + mgap
-
-    # Vertical architectural divider
-    draw.line([(642, 140), (642, 940)], fill=LINE_DARK, width=1)
-
-    # RIGHT COLUMN (x=692..1820): Sleek Dark-Editorial 7-Project Index
-    rx = 692
-    draw.ellipse([rx, 148, rx + 8, 156], fill=CYAN_BRT)
-    draw.text((rx + 18, 152), "INDEX  ·  7 SELECTED PROJECTS", font=get_font(11, 'bold'), fill=CYAN_SOFT, anchor='lm')
-    draw.text((1820, 152), "총 27페이지 엄선 구성", font=get_font(11, 'medium'), fill=TXT_SLV, anchor='rm')
-    draw.line([(rx, 180), (rx + 160, 180)], fill=CYAN_PRI, width=2)
-    draw.line([(rx + 160, 180), (1820, 180)], fill=GLASS_BORDER, width=1)
-
     cur_p = 3
-    row_h = 107
+    row_h = 98
+    start_y = 200
     for idx, proj in enumerate(PROJECTS):
-        ry = 190 + idx * row_h
+        ry = start_y + idx * row_h
         cy_r = ry + row_h // 2
         end_p = cur_p + len(proj["slides"]) - 1
 
-        if idx > 0:
-            draw.line([(rx, ry), (1820, ry)], fill=LINE_DARK, width=1)
+        if idx == 0:
+            draw.line([(rx, ry), (rx + 96, ry)], fill=CYAN_PRI, width=2)
+            draw.line([(rx + 96, ry), (1810, ry)], fill=LINE_DARK, width=1)
+        else:
+            draw.line([(rx, ry), (1810, ry)], fill=LINE_DARK, width=1)
 
-        # Glowing node dot matching constellation motif
-        ac_l = proj["accent_light"]
-        draw.ellipse([rx - 2, cy_r - 7, rx + 12, cy_r + 7], fill=(12, 34, 54), outline=ac_l, width=1)
-        draw.ellipse([rx + 2, cy_r - 3, rx + 8, cy_r + 3], fill=ac_l)
+        # Number (CJW cyan point)
+        draw.text((rx, cy_r), proj["num"], font=get_font(14, 'bold'), fill=CYAN_BRT, anchor='lm')
 
-        draw.text((rx + 28, cy_r), proj["num"], font=get_font(15.5, 'black'), fill=CYAN_BRT, anchor='lm')
+        # Project Name (crisp Pretendard SemiBold white)
+        draw.text((rx + 66, cy_r), proj["name"], font=get_font(19.5, 'semibold'), fill=TXT_WHT, anchor='lm')
 
-        # Project Title + 1-line Achievement
-        draw.text((rx + 84, cy_r - 14), proj["name"], font=get_font(17.5, 'bold'), fill=TXT_WHT, anchor='lm')
-        draw.text((rx + 84, cy_r + 16), proj["impact"], font=get_font(11.8, 'regular'), fill=TXT_SLV, anchor='lm')
+        # Concise 1-phrase tag
+        draw.text((1160, cy_r), short_tags[idx], font=get_font(13, 'light'), fill=TXT_SLV, anchor='lm')
 
-        # Right side: Domain & Role + Crisp White Page Range
-        draw.text((1642, cy_r - 12), proj["domain"], font=get_font(11, 'semibold'), fill=ac_l, anchor='rm')
-        draw.text((1642, cy_r + 14), proj["role"], font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
-
-        p_str = f"P.{cur_p:02d}–{end_p:02d}"
-        draw.text((1820, cy_r), p_str, font=get_font(14.5, 'bold'), fill=TXT_WHT, anchor='rm')
+        # Clean Page Range
+        draw.text((1810, cy_r), f"{cur_p:02d} — {end_p:02d}", font=get_font(13.5, 'medium'), fill=TXT_MUT, anchor='rm')
         cur_p = end_p + 1
+
+    # Bottom closing hairline under last row
+    draw.line([(rx, start_y + len(PROJECTS) * row_h), (1810, start_y + len(PROJECTS) * row_h)], fill=LINE_DARK, width=1)
 
     draw_master_footer(draw, 2, "정재웅 포트폴리오", "7대 핵심 프로젝트 엄선본 (27페이지)", CYAN_BRT, dark_mode=True)
     out_p = os.path.join(SLIDES_DIR, "slide_02.png")
@@ -367,49 +337,37 @@ def make_page_02_index():
 
 
 # =============================================================
-# PAGE 27: MATCHING CJW DARK CONSTELLATION CLOSING
+# PAGE 27: ULTRA-MINIMAL CJW CLOSING (PRETENDARD + POINT ACCENTS)
 # =============================================================
 def make_page_27_closing():
-    im = make_cjw_dark_backdrop(mesh_intensity=0.72, right_shift=10)
+    im = make_cjw_dark_backdrop(mesh_intensity=0.68, right_shift=20)
     draw = ImageDraw.Draw(im)
 
-    # Top Header Bar
-    draw.line([(100, 48), (1820, 48)], fill=LINE_DARK, width=1)
-    draw.ellipse([100, 74, 108, 82], fill=LIME_DOT)
-    draw.text((120, 78), "THANK YOU", font=get_font(11, 'bold'), fill=CYAN_BRT, anchor='lm')
-    draw.text((1820, 78), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(11, 'medium'), fill=TXT_MUT, anchor='rm')
+    # Minimal Top Hairline
+    draw.line([(110, 56), (1810, 56)], fill=LINE_DARK, width=1)
+    draw.text((1810, 85), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
 
-    # CJW Brand Emblem above statement (seamless blend)
-    paste_cjw_logo(im, 100, 198, target_h=54)
+    # Clean CJW Emblem
+    paste_cjw_logo(im, 110, 290, target_h=52)
 
-    # Authoritative Korean Closing Statement
-    draw.text((100, 290), "좋은 제품에 대한 고민을", font=get_font(48, 'bold'), fill=TXT_WHT)
-    draw.text((100, 368), "함께 나누고 싶습니다.", font=get_font(48, 'black'), fill=TXT_WHT)
+    # Ultra-Simple Closing Headline (Pretendard Bold + Lime Point Dot)
+    f_ty = get_font(52, 'bold')
+    draw.text((110, 382), "Thank You", font=f_ty, fill=TXT_WHT)
+    tw = draw.textlength("Thank You", font=f_ty)
+    draw.text((110 + tw + 4, 382), ".", font=f_ty, fill=LIME_DOT)
 
-    # Signature CJW 2-tone Accent Bar (Electric Blue + Lime Green)
-    draw.rectangle([100, 464, 192, 470], fill=CYAN_PRI)
-    draw.rectangle([192, 464, 222, 470], fill=LIME_DOT)
+    # Single calm Korean line
+    draw.text((110, 476), "끝까지 봐주셔서 감사합니다.", font=get_font(16, 'light'), fill=TXT_SLV)
 
-    # Concise 2-line Subtitle (kept cleanly on left side away from polygonal sphere)
-    draw.text((100, 506), "각 프로젝트의 전체 풀버전 슬라이드와 실제 동작하는 인터랙티브 프로토타입은", font=get_font(15, 'medium'), fill=TXT_SLV)
-    draw.text((100, 538), "아래 온라인 포트폴리오 허브에서 바로 확인하실 수 있습니다.", font=get_font(15, 'medium'), fill=TXT_SLV)
+    # Crisp 2-tone CJW point bar
+    draw.rectangle([110, 534, 166, 538], fill=CYAN_PRI)
+    draw.rectangle([166, 534, 182, 538], fill=LIME_DOT)
 
-    # Bottom Dark-Glass Contact Bar (mirrors Cover Page 01's exact contact info + Online Hub)
-    draw.rounded_rectangle([100, 738, 1820, 912], radius=14, fill=GLASS_BG, outline=GLASS_BORDER, width=1)
-    # Subtle glowing top edge accent
-    draw.line([(114, 738), (340, 738)], fill=CYAN_PRI, width=2)
-
-    cols = [
-        (144, "DESIGNER", "정재웅  Jaewoong Jung", "Product Planner & UX/UI Designer"),
-        (680, "CONTACT", "coyotejw@naver.com", "+82 10 4375 3599"),
-        (1210, "ONLINE PORTFOLIO HUB", "koyotejw-ux.github.io/auto_portfolio", "7대 프로젝트 풀버전 · 라이브 프로토타입"),
-    ]
-    for idx, (bx, lbl, val, sub) in enumerate(cols):
-        if idx > 0:
-            draw.line([(bx - 36, 770), (bx - 36, 880)], fill=LINE_DARK, width=1)
-        draw.text((bx, 768), lbl, font=get_font(9.5, 'bold'), fill=CYAN_BRT)
-        draw.text((bx, 800), val, font=get_font(17.5, 'bold'), fill=TXT_WHT)
-        draw.text((bx, 842), sub, font=get_font(12, 'regular'), fill=TXT_SLV)
+    # Borderless, understated contact strip (mirrors Cover Slide 01's exact minimal vibe)
+    draw.text((110, 772), "coyotejw@naver.com", font=get_font(14.5, 'medium'), fill=TXT_WHT, anchor='lm')
+    draw.line([(110, 790), (308, 790)], fill=GLASS_BORDER, width=1)
+    draw.text((380, 772), "+82 10 4375 3599", font=get_font(14.5, 'regular'), fill=TXT_SLV, anchor='lm')
+    draw.text((110, 822), "koyotejw-ux.github.io/auto_portfolio", font=get_font(13.5, 'regular'), fill=CYAN_BRT, anchor='lm')
 
     draw_master_footer(draw, TOTAL_PAGES, "정재웅 포트폴리오", "7대 핵심 프로젝트 엄선본 (27페이지)", CYAN_BRT, dark_mode=True)
     out_p = os.path.join(SLIDES_DIR, f"slide_{TOTAL_PAGES:02d}.png")
@@ -476,7 +434,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v3" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v4" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
