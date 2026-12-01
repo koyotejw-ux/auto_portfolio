@@ -170,22 +170,28 @@ class AiAgentService {
     try {
       if (provider == AiProvider.geminiCli) {
         if (Platform.isWindows) {
+          // Use cmd.exe + gemini.cmd directly to avoid Windows PowerShell ExecutionPolicy (PSSecurityException on .ps1)
           await Process.start(
             'cmd',
-            ['/c', 'start', 'powershell', '-NoExit', '-Command', 'gemini'],
+            ['/c', 'start', 'Gemini CLI Login', 'cmd', '/k', 'gemini.cmd'],
             runInShell: true,
           );
+        } else {
+          await Process.start('gemini', [], runInShell: true);
         }
-        return '🌐 Google(Gemini) 로그인 터미널을 열었습니다. 브라우저에서 로그인을 완료하면 바로 실시간 작업이 가능합니다!';
+        return '🌐 Google(Gemini) 로그인 터미널(CMD)을 열었습니다. 브라우저에서 로그인을 완료하면 바로 실시간 작업이 가능합니다!';
       } else if (provider == AiProvider.claudeCli) {
         if (Platform.isWindows) {
+          // Use cmd.exe + claude.cmd directly to avoid Windows PowerShell ExecutionPolicy (PSSecurityException on .ps1)
           await Process.start(
             'cmd',
-            ['/c', 'start', 'powershell', '-NoExit', '-Command', 'claude login'],
+            ['/c', 'start', 'Claude CLI Login', 'cmd', '/k', 'claude.cmd login'],
             runInShell: true,
           );
+        } else {
+          await Process.start('claude', ['login'], runInShell: true);
         }
-        return '🌐 Claude 로그인 터미널을 열었습니다. 브라우저에서 로그인을 완료하면 바로 실시간 작업이 가능합니다!';
+        return '🌐 Claude 로그인 터미널(CMD)을 열었습니다. 브라우저에서 로그인을 완료하면 바로 실시간 작업이 가능합니다!';
       } else {
         final url = switch (provider) {
           AiProvider.geminiApi => 'https://aistudio.google.com/apikey',
@@ -407,22 +413,33 @@ class AiAgentService {
     String? workingDirectory,
   ) async {
     final fullPrompt = '$systemPrompt\n\n[사용자 요청]:\n$userMessage';
-    final args = cliCmd == 'claude' ? ['-p', fullPrompt] : ['-p', fullPrompt];
+    // Invoke .cmd via cmd.exe on Windows to bypass PowerShell ExecutionPolicy (.ps1 PSSecurityException)
+    final proc = Platform.isWindows
+        ? await Process.start(
+            'cmd',
+            ['/c', '$cliCmd.cmd', '-p', ''],
+            workingDirectory: workingDirectory,
+          )
+        : await Process.start(
+            cliCmd,
+            const ['-p', ''],
+            workingDirectory: workingDirectory,
+          );
+    proc.stdin.writeln(fullPrompt);
+    await proc.stdin.close();
 
-    final result = await Process.run(
-      cliCmd,
-      args,
-      workingDirectory: workingDirectory,
-      runInShell: true,
-    ).timeout(const Duration(seconds: 90));
+    final stdoutFuture = proc.stdout.transform(utf8.decoder).join();
+    final stderrFuture = proc.stderr.transform(utf8.decoder).join();
+    final exitCode = await proc.exitCode.timeout(const Duration(seconds: 90));
+    final stdoutStr = (await stdoutFuture).trim();
+    final stderrStr = (await stderrFuture).trim();
 
-    if (result.exitCode != 0) {
-      final err = result.stderr.toString().trim();
+    if (exitCode != 0) {
       throw Exception(
-        '$cliCmd CLI 실행 실패 (PC에 $cliCmd CLI가 설치 및 로그인되어 있는지 확인하세요).\n$err',
+        '$cliCmd CLI 실행 실패 (PC에 $cliCmd CLI가 설치 및 로그인되어 있는지 확인하세요).\n$stderrStr',
       );
     }
-    return result.stdout.toString().trim();
+    return stdoutStr;
   }
 
   static Future<String> _postJson(
