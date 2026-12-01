@@ -484,10 +484,10 @@ def make_mes_ux_planning_slide(page_num, proj):
     for idx_e, et in enumerate(erp_items):
         draw.text((lx1 + 466, box_y1 + 52 + idx_e * 26), f"·  {et}", font=get_font(10.5, 'medium'), fill=(51, 65, 85))
 
-    # Unified Bottom Outcome Strip inside Left Card
-    draw.rounded_rectangle([lx1 + 26, by1 + 288, lx2 - 26, by2 - 22], radius=10, fill=(239, 246, 255), outline=(191, 219, 254), width=1)
-    draw.text((lx1 + 46, by1 + 312), "단일 플랫폼 실시간 동기화  →  대표이사 모바일 즉시 알림 · 의사결정 & 전 부서 개별 프로그램 제거", font=get_font(11.2, 'bold'), fill=(0, 85, 255))
-    draw.text((lx1 + 46, by1 + 338), "현장 실적 입력 즉시 매출·재고·납기 대시보드에 반영되어 보고 지연 없이 전사 실시간 의사결정 체계 완성", font=get_font(10.2, 'regular'), fill=(71, 85, 105))
+    # Unified Bottom Outcome Strip inside Left Card (exact symmetric 19px top/bottom padding)
+    draw.rounded_rectangle([lx1 + 26, by1 + 284, lx2 - 26, by2 - 20], radius=10, fill=(239, 246, 255), outline=(191, 219, 254), width=1)
+    draw.text((lx1 + 46, by1 + 311), "단일 플랫폼 실시간 동기화  →  대표이사 모바일 즉시 알림 · 의사결정 & 전 부서 개별 프로그램 제거", font=get_font(11.2, 'bold'), fill=(0, 85, 255), anchor='lm')
+    draw.text((lx1 + 46, by1 + 338), "현장 실적 입력 즉시 매출·재고·납기 대시보드에 반영되어 보고 지연 없이 전사 실시간 의사결정 체계 완성", font=get_font(10.2, 'regular'), fill=(71, 85, 105), anchor='lm')
 
     # Bottom-Right: CodeBridgeX Industry Custom Preset Engine
     rx1, rx2 = lx2 + 24, 1820
@@ -518,14 +518,14 @@ def make_mes_ux_planning_slide(page_num, proj):
             ay = (sy1 + sy2) // 2
             draw.text((ax + 7, ay), "→", font=get_font(14, 'bold'), fill=(13, 148, 136), anchor='mm')
 
-    # Bottom 4 Industry Preset Badges inside Right Card
-    draw.rounded_rectangle([rx1 + 26, by1 + 288, rx2 - 26, by2 - 22], radius=10, fill=(240, 253, 250), outline=(153, 246, 228), width=1)
+    # Bottom 4 Industry Preset Badges inside Right Card (exact symmetric 16px top/bottom padding)
+    draw.rounded_rectangle([rx1 + 26, by1 + 284, rx2 - 26, by2 - 20], radius=10, fill=(240, 253, 250), outline=(153, 246, 228), width=1)
     presets = ["사출 · 금형 프리셋", "정밀 가공 프리셋", "전자 조립 · SMT 프리셋", "식품 · 물류 프리셋"]
     px = rx1 + 44
     for ptxt in presets:
-        pw = draw_pill(draw, px, by1 + 314, ptxt, get_font(9.8, 'bold'), (255, 255, 255), (153, 246, 228), (13, 148, 136), pad_x=13, height=24)
+        pw = draw_pill(draw, px, by1 + 311, ptxt, get_font(9.8, 'bold'), (255, 255, 255), (153, 246, 228), (13, 148, 136), pad_x=13, height=22)
         px += pw + 12
-    draw.text((rx1 + 44, by1 + 340), "업종별 사전 검증된 프리셋 아키텍처로 중소·중견 제조사의 초기 SI 구축 비용 및 도입 기간 80% 단축", font=get_font(10.2, 'regular'), fill=(71, 85, 105))
+    draw.text((rx1 + 44, by1 + 341), "업종별 사전 검증된 프리셋 아키텍처로 중소·중견 제조사의 초기 SI 구축 비용 및 도입 기간 80% 단축", font=get_font(10.2, 'regular'), fill=(71, 85, 105), anchor='lm')
 
     # 5) Unified Master Footer
     draw_master_footer(draw, page_num, f"{proj['num']}. {proj['name']}", proj["impact"], proj["accent"], dark_mode=False)
@@ -597,7 +597,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v9" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v10" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
