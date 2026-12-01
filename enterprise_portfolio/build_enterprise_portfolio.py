@@ -23,7 +23,6 @@ TXT_SLV = (156, 176, 198)    # #9CB0C6 cool silver secondary
 TXT_MUT = (100, 122, 146)    # #647A92 muted slate metadata
 
 W, H = 1920, 1080
-TOTAL_PAGES = 27
 
 def get_font(size, weight='regular'):
     mapping = {
@@ -74,7 +73,10 @@ def draw_pill(draw, left_x, cy, text, font, bg, border, fg, pad_x=13, height=26)
     draw.text((left_x + bw / 2, cy), text, font=font, fill=fg, anchor='mm')
     return bw
 
-# Compact 27-page Executive Curation (7 Projects in exact user order)
+# Strategic 33-page Enterprise Curation:
+# - Full Planning + UI depth on 3 Flagship Pillars (Check&Pay, AIA+, HT Wallpad)
+# - Ultra-lean 2-page Visual Showcases on remaining 4 projects
+# - Zero unnecessary Closing Page
 PROJECTS = [
     {
         "num": "01",
@@ -88,7 +90,10 @@ PROJECTS = [
         "pill_bg": (240, 253, 250),
         "slides": [
             (1, "프로젝트 개요"),
-            (8, "핵심 기능 · 출결/수납"),
+            (2, "시장 분석 및 문제 정의"),
+            (4, "정보 구조 (IA)"),
+            (5, "핵심 사용자 플로우"),
+            (6, "와이어프레임 설계"),
             (10, "모바일 상용 화면"),
         ],
     },
@@ -104,7 +109,6 @@ PROJECTS = [
         "pill_bg": (245, 243, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (8, "핵심 기능 · 오행 레이더"),
             (10, "모바일 상용 화면"),
         ],
     },
@@ -120,7 +124,6 @@ PROJECTS = [
         "pill_bg": (239, 246, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (9, "핵심 기능 · 목표가 역산"),
             (10, "모바일 상용 화면"),
         ],
     },
@@ -136,7 +139,6 @@ PROJECTS = [
         "pill_bg": (239, 246, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (7, "디자인 시스템"),
             (10, "멀티 디바이스 상용 화면"),
         ],
     },
@@ -152,9 +154,13 @@ PROJECTS = [
         "pill_bg": (255, 241, 244),
         "slides": [
             (1, "프로젝트 개요"),
+            (2, "문제 정의 및 규제 리서치"),
+            (3, "경쟁사 벤치마킹"),
+            (4, "핵심 인사이트 도출"),
+            (5, "모드 전환 분기 플로우차트"),
+            (6, "고령자 화면설계서 (와이어프레임)"),
             (8, "메인화면 일반 vs 고령자 비교"),
-            (10, "4대 핵심 업무 화면"),
-            (11, "성과 및 회고"),
+            (10, "4대 핵심 비대면 업무 UI"),
         ],
     },
     {
@@ -169,7 +175,6 @@ PROJECTS = [
         "pill_bg": (236, 253, 245),
         "slides": [
             (1, "프로젝트 개요"),
-            (8, "핵심 기능 · 토지 분석"),
             (11, "모바일 6대 핵심 화면"),
         ],
     },
@@ -185,13 +190,19 @@ PROJECTS = [
         "pill_bg": (255, 241, 244),
         "slides": [
             (1, "프로젝트 개요"),
-            (7, "디자인 시스템"),
+            (2, "경쟁사 분석"),
+            (3, "사용자 리서치 · 페르소나/여정"),
+            (5, "정보 구조 (IA) 및 방문자 플로우"),
+            (6, "멀티 스크린 와이어프레임"),
+            (7, "디자인 시스템 및 시맨틱 토큰"),
             (10, "핵심 상용 UI · 소통/제어"),
             (11, "핵심 상용 UI · 냉난방/정보"),
             (12, "모바일 앱 연동"),
         ],
     },
 ]
+
+TOTAL_PAGES = 2 + sum(len(p["slides"]) for p in PROJECTS)
 
 def draw_master_footer(draw, page_num, left_bold, left_sub, accent, dark_mode=False):
     line_col = (40, 50, 68) if dark_mode else (226, 232, 240)
@@ -330,49 +341,11 @@ def make_page_02_index():
     # Bottom closing hairline under last row
     draw.line([(rx, start_y + len(PROJECTS) * row_h), (1810, start_y + len(PROJECTS) * row_h)], fill=LINE_DARK, width=1)
 
-    draw_master_footer(draw, 2, "정재웅 포트폴리오", "7대 핵심 프로젝트 엄선본 (27페이지)", CYAN_BRT, dark_mode=True)
+    draw_master_footer(draw, 2, "정재웅 포트폴리오", f"7대 핵심 프로젝트 엄선본 ({TOTAL_PAGES}페이지)", CYAN_BRT, dark_mode=True)
     out_p = os.path.join(SLIDES_DIR, "slide_02.png")
     im.save(out_p, quality=95)
     return im
 
-
-# =============================================================
-# PAGE 27: ULTRA-MINIMAL CJW CLOSING (PRETENDARD + POINT ACCENTS)
-# =============================================================
-def make_page_27_closing():
-    im = make_cjw_dark_backdrop(mesh_intensity=0.68, right_shift=20)
-    draw = ImageDraw.Draw(im)
-
-    # Minimal Top Hairline
-    draw.line([(110, 56), (1810, 56)], fill=LINE_DARK, width=1)
-    draw.text((1810, 85), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
-
-    # Clean CJW Emblem
-    paste_cjw_logo(im, 110, 290, target_h=52)
-
-    # Ultra-Simple Closing Headline (Pretendard Bold + Lime Point Dot)
-    f_ty = get_font(52, 'bold')
-    draw.text((110, 382), "Thank You", font=f_ty, fill=TXT_WHT)
-    tw = draw.textlength("Thank You", font=f_ty)
-    draw.text((110 + tw + 4, 382), ".", font=f_ty, fill=LIME_DOT)
-
-    # Single calm Korean line
-    draw.text((110, 476), "끝까지 봐주셔서 감사합니다.", font=get_font(16, 'light'), fill=TXT_SLV)
-
-    # Crisp 2-tone CJW point bar
-    draw.rectangle([110, 534, 166, 538], fill=CYAN_PRI)
-    draw.rectangle([166, 534, 182, 538], fill=LIME_DOT)
-
-    # Borderless, understated contact strip (mirrors Cover Slide 01's exact minimal vibe)
-    draw.text((110, 772), "coyotejw@naver.com", font=get_font(14.5, 'medium'), fill=TXT_WHT, anchor='lm')
-    draw.line([(110, 790), (308, 790)], fill=GLASS_BORDER, width=1)
-    draw.text((380, 772), "+82 10 4375 3599", font=get_font(14.5, 'regular'), fill=TXT_SLV, anchor='lm')
-    draw.text((110, 822), "koyotejw-ux.github.io/auto_portfolio", font=get_font(13.5, 'regular'), fill=CYAN_BRT, anchor='lm')
-
-    draw_master_footer(draw, TOTAL_PAGES, "정재웅 포트폴리오", "7대 핵심 프로젝트 엄선본 (27페이지)", CYAN_BRT, dark_mode=True)
-    out_p = os.path.join(SLIDES_DIR, f"slide_{TOTAL_PAGES:02d}.png")
-    im.save(out_p, quality=95)
-    return im
 
 def build_all():
     # Clean old slides beyond TOTAL_PAGES
@@ -422,9 +395,6 @@ def build_all():
             slide_meta.append((page_num, f"{page_num:02d}. [{proj['name']}] {sec_label}"))
             page_num += 1
 
-    pages.append(make_page_27_closing())
-    slide_meta.append((TOTAL_PAGES, f"{TOTAL_PAGES:02d}. 맺음말 및 연락처"))
-
     assert len(pages) == TOTAL_PAGES, f"Expected {TOTAL_PAGES}, got {len(pages)}"
 
     pdf_path = os.path.join(OUT_BASE, "Jaewoong_Jung_Enterprise_Portfolio_2026.pdf")
@@ -434,7 +404,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v4" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v5" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
@@ -444,7 +414,7 @@ def build_all():
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>정재웅 통합 포트폴리오 | 대기업 제출용 7대 핵심 프로젝트 (27p)</title>
+  <title>정재웅 통합 포트폴리오 | 대기업 제출용 7대 핵심 프로젝트 ({TOTAL_PAGES}p)</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="../ht_wallpad/style.css?v=20261128_unified_viewport_v2">
   <style>
