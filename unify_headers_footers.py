@@ -277,8 +277,9 @@ def apply_unified_header_footer(deck):
         im = Image.open(p).convert("RGB")
         draw = ImageDraw.Draw(im)
 
-        # 1) UNIFIED KOREAN HEADER STRIP (y=42..102) on content slides
-        if idx not in deck["skip_header"] and idx in deck["sections"]:
+        # 1) UNIFIED KOREAN HEADER STRIP (y=42..102) on ALL slides including Slide 01 (only skip dark full-bleed Outro slides)
+        sec_name = "프로젝트 개요" if idx == 1 else deck["sections"].get(idx)
+        if idx not in [s for s in deck["skip_header"] if s != 1] and sec_name:
             top_bg = im.getpixel((40, 20))
             dark_top = is_dark(top_bg)
             # Clear existing top hairline + pill + right badge cleanly
@@ -287,8 +288,8 @@ def apply_unified_header_footer(deck):
             line_col = (40, 50, 68) if dark_top else (226, 232, 240)
             draw.line([(100, 48), (1820, 48)], fill=line_col, width=1)
 
-            # Left: Clean Korean Section Pill "{02} {한글 섹션명}"
-            sec_txt = f"{idx:02d}  {deck['sections'][idx]}"
+            # Left: Clean Korean Section Pill "{01} {한글 섹션명}"
+            sec_txt = f"{idx:02d}  {sec_name}"
             f_pill = get_font(10.5, 'bold')
             tw = draw.textlength(sec_txt, font=f_pill)
             bw = tw + 26
@@ -332,7 +333,7 @@ def apply_unified_header_footer(deck):
     idx_html = os.path.join(d_dir, "index.html")
     if os.path.exists(idx_html):
         s = open(idx_html, encoding="utf-8").read()
-        s = re.sub(r'(behance_slides/slide_\d+\.png)(\?v=[^"\']*)?', r'\1?v=20261201_kr_hf', s)
+        s = re.sub(r'(behance_slides/slide_\d+\.png)(\?v=[^"\']*)?', r'\1?v=20261201_kr_hf2', s)
         open(idx_html, "w", encoding="utf-8").write(s)
 
     print(f"[OK] {deck['dir']} ({total} slides + PDF + index.html)")
