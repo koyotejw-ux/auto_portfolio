@@ -147,7 +147,7 @@ PROJECTS = [
         "pill_bg": (239, 246, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (5, "제조 5단계 UX 플로우차트"),
+            ("custom_mes_ux", "핵심 UX 기획 · 역할별 MES+ERP 통합"),
             (7, "B2B 멀티디바이스 디자인 시스템"),
             (10, "PC·태블릿·모바일 상용 화면"),
         ],
@@ -315,7 +315,7 @@ def make_page_02_index():
         "0→1 서비스 기획 · 출결/수납 자동화",
         "다크 디자인 시스템 · 오행 레이더 UI",
         "AI 음성 입력 UX · 퀀트 계산 앱",
-        "B2B 제조 UX 플로우 · 디자인 시스템",
+        "역할별 MES+ERP 통합 UX · 디자인 시스템",
         "금융 규제 기획 · 고령자 모드 고도화",
         "고밀도 GIS 분석 · 수익성 시뮬레이션",
         "임베디드 OS 기획 · 시맨틱 DS · 앱 연동",
@@ -356,6 +356,184 @@ def make_page_02_index():
     return im
 
 
+# =============================================================
+# CUSTOM SLIDE: MES ROLE-BASED ALL-IN-ONE (MES+ERP) & PRESET UX
+# =============================================================
+def make_mes_ux_planning_slide(page_num, proj):
+    im = Image.new("RGB", (W, H), (248, 250, 252))  # #F8FAFC AIA+ Gold Standard canvas
+    draw = ImageDraw.Draw(im)
+
+    def wrap_lines(text, font, max_w):
+        words = text.split(' ')
+        lines, cur = [], ""
+        for w in words:
+            test = (cur + " " + w).strip()
+            if draw.textlength(test, font=font) <= max_w:
+                cur = test
+            else:
+                if cur:
+                    lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        return lines
+
+    # 1) Unified Master Header
+    draw.line([(100, 48), (1820, 48)], fill=(226, 232, 240), width=1)
+    pill_txt = f"{proj['num']} {proj['name']}  ·  핵심 UX 기획 · 역할별 MES+ERP 통합"
+    draw_pill(draw, 100, 78, pill_txt, get_font(10.5, 'bold'), proj["pill_bg"], proj["accent"], proj["accent"], pad_x=13, height=26)
+    draw.text((1820, 78), proj["domain"], font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
+
+    # 2) AIA+ Gold Standard Title (33px exact Pretendard Bold + 2px #CBD5E1 hairline divider)
+    f_title = get_font(33 / 1.333, 'bold')
+    left_t = "Role-Based All-in-One UX"
+    w_left = draw.textlength(left_t, font=f_title)
+    draw.text((100, 118), left_t, font=f_title, fill=(15, 23, 42))
+    sep_x = int(round(100 + w_left + 16))
+    draw.line([(sep_x, 124), (sep_x, 150)], fill=(203, 213, 225), width=2)
+    draw.text((sep_x + 16, 118), "역할별 맞춤 메뉴 · MES+ERP 통합 · 업종 프리셋 설계", font=f_title, fill=(0, 85, 255))
+    draw.text((100, 164), "별도 개별 프로그램 없이 대표이사의 모바일 즉시 의사결정부터 각 담당자 실무까지 하나의 플랫폼에서 완결하는 UX 아키텍처", font=get_font(15 / 1.333, 'regular'), fill=(71, 85, 105))
+
+    # 3) TOP SECTION (y=204..560): 3 Role-Based Dynamic UX Cards
+    roles = [
+        (
+            "ROLE 01 · 대표이사 (CEO)",
+            "전사 공정 한눈에 관제 & 모바일 즉시 의사결정",
+            (0, 85, 255), (239, 246, 255), (191, 219, 254),
+            [
+                ("통합 관제", "MES(생산·가동률·납기)와 ERP(매출·손익·결재) 핵심 지표를 한 화면에서 직관 파악"),
+                ("모바일 알림", "설비 이상·납기 지연·긴급 결재 등 주요 이슈를 모바일 실시간 알림으로 보고받고 즉시 의사결정"),
+                ("비즈 가치", "현장 방문이나 엑셀 취합 대기 없이 언제 어디서든 1분 내 신속한 경영 판단 지원"),
+            ],
+        ),
+        (
+            "ROLE 02 · 공장장 / 공정·품질 관리자",
+            "생산계획 · 작업지시 · 품질(SPC) 집중 관제 뷰",
+            (79, 70, 229), (238, 242, 255), (199, 210, 254),
+            [
+                ("맞춤 메뉴", "스마트 간트 스케줄러 · 호기별 작업지시 · 자재 수급 · 부적합(CAPA) 관리 메뉴만 노출"),
+                ("현장 동기화", "관제실 PC와 현장 10인치 태블릿이 실시간 연동되어 병목 공정 즉시 재배치·지시 배포"),
+                ("비즈 가치", "불필요한 회계·인사 메뉴를 권한 단에서 차단해 현장 생산성·품질 관리에 100% 집중"),
+            ],
+        ),
+        (
+            "ROLE 03 · 현장 작업자 / 영업·구매 담당자",
+            "개별 프로그램 불필요 · 직무 전용 원스톱 업무",
+            (13, 148, 136), (240, 253, 250), (153, 246, 228),
+            [
+                ("직무 전용", "작업자(1-Tap 실적·LOT 스캔) / 영업·구매(수주·발주·재고) 등 본인 역할 메뉴만 경량 노출"),
+                ("원스톱 완결", "엑셀·별도 ERP·메신저를 오갈 필요 없이 단일 프로그램 안에서 본인 담당 업무 100% 처리"),
+                ("비즈 가치", "방진 장갑 터치 대응 대형 UI와 자동 연계 로직으로 교육 비용·오입력 리스크 최소화"),
+            ],
+        ),
+    ]
+    cw = 558
+    cgap = 23
+    cy1, cy2 = 204, 560
+    for i, (badge, title, acc, bg_t, bd_t, rows) in enumerate(roles):
+        cx1 = 100 + i * (cw + cgap)
+        cx2 = cx1 + cw
+        draw.rounded_rectangle([cx1, cy1, cx2, cy2], radius=14, fill=(255, 255, 255), outline=(226, 232, 240), width=1)
+        # Subtle top color bar
+        draw.rounded_rectangle([cx1 + 24, cy1, cx1 + 110, cy1 + 4], radius=2, fill=acc)
+        draw_pill(draw, cx1 + 24, cy1 + 36, badge, get_font(10, 'bold'), bg_t, bd_t, acc, pad_x=11, height=24)
+        draw.text((cx1 + 24, cy1 + 64), title, font=get_font(13.5, 'bold'), fill=(15, 23, 42))
+        draw.line([(cx1 + 24, cy1 + 98), (cx2 - 24, cy1 + 98)], fill=(241, 245, 249), width=1)
+
+        ry = cy1 + 114
+        f_lbl = get_font(10, 'bold')
+        f_txt = get_font(10.8, 'regular')
+        for r_lbl, r_txt in rows:
+            draw.rounded_rectangle([cx1 + 24, ry, cx1 + 104, ry + 24], radius=6, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
+            draw.text((cx1 + 64, ry + 12), r_lbl, font=f_lbl, fill=acc, anchor='mm')
+            lines = wrap_lines(r_txt, f_txt, cw - 144)
+            ly = ry + 1
+            for ln in lines[:3]:
+                draw.text((cx1 + 118, ly), ln, font=f_txt, fill=(71, 85, 105))
+                ly += 21
+            ry += 78
+
+    # 4) BOTTOM SECTION (y=584..968): 2 Equal Strategic Architecture Cards
+    bw = 848
+    by1, by2 = 584, 968
+
+    # Bottom-Left: MES + ERP All-in-One Architecture
+    lx1, lx2 = 100, 100 + bw
+    draw.rounded_rectangle([lx1, by1, lx2, by2], radius=14, fill=(255, 255, 255), outline=(226, 232, 240), width=1)
+    draw_pill(draw, lx1 + 26, by1 + 36, "ALL-IN-ONE ARCHITECTURE", get_font(9.8, 'bold'), (239, 246, 255), (191, 219, 254), (0, 85, 255), pad_x=11, height=24)
+    draw.text((lx1 + 26, by1 + 62), "MES와 ERP를 모두 품은 단일 통합 플랫폼 구조", font=get_font(14.5, 'bold'), fill=(15, 23, 42))
+    draw.text((lx1 + 26, by1 + 90), "별도 개별 프로그램 없이 제조 현장(MES)과 경영 관리(ERP) 데이터를 하나의 엔진에서 실시간 통합", font=get_font(10.8, 'regular'), fill=(100, 116, 139))
+
+    # Inner 2-pillar diagram
+    box_y1, box_y2 = by1 + 128, by1 + 268
+    # MES box
+    draw.rounded_rectangle([lx1 + 26, box_y1, lx1 + 402, box_y2], radius=10, fill=(248, 250, 252), outline=(191, 219, 254), width=1)
+    draw.text((lx1 + 46, box_y1 + 18), "MES · 제조 현장 실행", font=get_font(12, 'bold'), fill=(0, 85, 255))
+    mes_items = ["생산 계획 · 작업지시 배포", "실시간 공정 실적 · 설비 OEE", "품질 검사(SPC) · LOT 이력 추적"]
+    for idx_m, mt in enumerate(mes_items):
+        draw.text((lx1 + 46, box_y1 + 52 + idx_m * 26), f"·  {mt}", font=get_font(10.5, 'medium'), fill=(51, 65, 85))
+
+    # Center '+' badge
+    draw.ellipse([lx1 + 410, (box_y1 + box_y2) // 2 - 14, lx1 + 438, (box_y1 + box_y2) // 2 + 14], fill=(0, 85, 255))
+    draw.text((lx1 + 424, (box_y1 + box_y2) // 2), "+", font=get_font(14, 'bold'), fill=(255, 255, 255), anchor='mm')
+
+    # ERP box
+    draw.rounded_rectangle([lx1 + 446, box_y1, lx2 - 26, box_y2], radius=10, fill=(248, 250, 252), outline=(199, 210, 254), width=1)
+    draw.text((lx1 + 466, box_y1 + 18), "ERP · 전사 경영 관리", font=get_font(12, 'bold'), fill=(79, 70, 229))
+    erp_items = ["견적 · 수주 · 매출/매입 관리", "BOM 소요량(MRP) · 구매 발주", "창고 재고 · 전자결재 · 인사/근태"]
+    for idx_e, et in enumerate(erp_items):
+        draw.text((lx1 + 466, box_y1 + 52 + idx_e * 26), f"·  {et}", font=get_font(10.5, 'medium'), fill=(51, 65, 85))
+
+    # Unified Bottom Outcome Strip inside Left Card
+    draw.rounded_rectangle([lx1 + 26, by1 + 288, lx2 - 26, by2 - 22], radius=10, fill=(239, 246, 255), outline=(191, 219, 254), width=1)
+    draw.text((lx1 + 46, by1 + 312), "단일 플랫폼 실시간 동기화  →  대표이사 모바일 즉시 알림 · 의사결정 & 전 부서 개별 프로그램 제거", font=get_font(11.2, 'bold'), fill=(0, 85, 255))
+    draw.text((lx1 + 46, by1 + 338), "현장 실적 입력 즉시 매출·재고·납기 대시보드에 반영되어 보고 지연 없이 전사 실시간 의사결정 체계 완성", font=get_font(10.2, 'regular'), fill=(71, 85, 105))
+
+    # Bottom-Right: CodeBridgeX Industry Custom Preset Engine
+    rx1, rx2 = lx2 + 24, 1820
+    draw.rounded_rectangle([rx1, by1, rx2, by2], radius=14, fill=(255, 255, 255), outline=(226, 232, 240), width=1)
+    draw_pill(draw, rx1 + 26, by1 + 36, "INDUSTRY PRESET ENGINE", get_font(9.8, 'bold'), (240, 253, 250), (153, 246, 228), (13, 148, 136), pad_x=11, height=24)
+    draw.text((rx1 + 26, by1 + 62), "코드브릿지엑스 사업군 조사 기반 업종별 커스텀 프리셋", font=get_font(14.5, 'bold'), fill=(15, 23, 42))
+    draw.text((rx1 + 26, by1 + 90), "고객사 사업군·공정 사전 조사를 바탕으로 업종에 최적화된 메뉴·권한·화면을 프리셋으로 맞춤 제공", font=get_font(10.8, 'regular'), fill=(100, 116, 139))
+
+    # 3-Step Horizontal Pipeline
+    steps = [
+        ("STEP 01", "사업군 · 공정 사전 조사", "고객사 업종·공정 흐름·\n직무 권한 구조 정밀 진단"),
+        ("STEP 02", "역할 · 메뉴 커스텀 설계", "불필요 기능 제거 및 업종\n필수 MES+ERP 모듈 조합"),
+        ("STEP 03", "업종 프리셋 즉시 배포", "커스텀 프리셋 원클릭 적용\n→ 도입 즉시 현장 가동"),
+    ]
+    sw = 248
+    sgap = 26
+    sy1, sy2 = by1 + 128, by1 + 268
+    for idx_s, (snum, stitle, sdesc) in enumerate(steps):
+        sx1 = rx1 + 26 + idx_s * (sw + sgap)
+        sx2 = sx1 + sw
+        draw.rounded_rectangle([sx1, sy1, sx2, sy2], radius=10, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
+        draw.text((sx1 + 18, sy1 + 18), snum, font=get_font(9.8, 'bold'), fill=(13, 148, 136))
+        draw.text((sx1 + 18, sy1 + 42), stitle, font=get_font(11.5, 'bold'), fill=(15, 23, 42))
+        for li, dl in enumerate(sdesc.split('\n')):
+            draw.text((sx1 + 18, sy1 + 76 + li * 22), dl, font=get_font(10.2, 'regular'), fill=(71, 85, 105))
+        if idx_s < 2:
+            ax = sx2 + 6
+            ay = (sy1 + sy2) // 2
+            draw.text((ax + 7, ay), "→", font=get_font(14, 'bold'), fill=(13, 148, 136), anchor='mm')
+
+    # Bottom 4 Industry Preset Badges inside Right Card
+    draw.rounded_rectangle([rx1 + 26, by1 + 288, rx2 - 26, by2 - 22], radius=10, fill=(240, 253, 250), outline=(153, 246, 228), width=1)
+    presets = ["사출 · 금형 프리셋", "정밀 가공 프리셋", "전자 조립 · SMT 프리셋", "식품 · 물류 프리셋"]
+    px = rx1 + 44
+    for ptxt in presets:
+        pw = draw_pill(draw, px, by1 + 314, ptxt, get_font(9.8, 'bold'), (255, 255, 255), (153, 246, 228), (13, 148, 136), pad_x=13, height=24)
+        px += pw + 12
+    draw.text((rx1 + 44, by1 + 340), "업종별 사전 검증된 프리셋 아키텍처로 중소·중견 제조사의 초기 SI 구축 비용 및 도입 기간 80% 단축", font=get_font(10.2, 'regular'), fill=(71, 85, 105))
+
+    # 5) Unified Master Footer
+    draw_master_footer(draw, page_num, f"{proj['num']}. {proj['name']}", proj["impact"], proj["accent"], dark_mode=False)
+    out_p = os.path.join(SLIDES_DIR, f"slide_{page_num:02d}.png")
+    im.save(out_p, quality=95)
+    return im
+
+
 def build_all():
     # Clean old slides beyond TOTAL_PAGES
     for old_f in glob.glob(os.path.join(SLIDES_DIR, "slide_*.png")):
@@ -374,6 +552,12 @@ def build_all():
     for proj in PROJECTS:
         src_dir = os.path.join(ROOT_DIR, proj["dir"], "behance_slides")
         for s_idx, sec_label in proj["slides"]:
+            if s_idx == "custom_mes_ux":
+                im = make_mes_ux_planning_slide(page_num, proj)
+                pages.append(im)
+                slide_meta.append((page_num, f"{page_num:02d}. [{proj['name']}] {sec_label}"))
+                page_num += 1
+                continue
             src_path = os.path.join(src_dir, f"slide_{s_idx:02d}.png")
             im = Image.open(src_path).convert("RGB")
             draw = ImageDraw.Draw(im)
@@ -413,7 +597,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v8" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v9" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
