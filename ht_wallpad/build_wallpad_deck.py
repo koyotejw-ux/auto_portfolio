@@ -369,70 +369,75 @@ def make_slide_03_research():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 3, "USER RESEARCH · PERSONAS & JOURNEY MAP",
-        "User Research | ", "전 세대 3대 페르소나 요약 & 방문자 응대 5단계 여정 분석",
-        "20대~70대 실사용자 핵심 Pain Point를 압축 도출하고, 방문자 호출~세대 방문 5단계 병목 구간에서 UX 전환 기회를 정의했습니다.",
-        right_badge=("PERSONAS + JOURNEY", "red")
+        draw, 3, "B2B STAKEHOLDER RESEARCH · PROTO-PERSONAS & JOURNEY",
+        "User Research | ", "사내 임원·사업담당 · 건설사 PM 인터뷰 기반 프로토 페르소나 & 여정",
+        "B2B 건설사 납품 특성상 사내 주요 팀장·사업담당·임원진 및 클라이언트(건설사) PM 심층 인터뷰·현장 VOC를 교차 수집해 3세대 프로토 페르소나와 5단계 여정을 구조화했습니다.",
+        right_badge=("B2B STAKEHOLDER VOC", "red")
     )
 
-    # TOP SECTION (y=212..392, h=180): 3-Generation Compact Persona Cards
+    # B2B RESEARCH INPUT BAR (y=206..242, h=36)
+    draw.rounded_rectangle([100, 206, 1820, 244], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    bw_src = draw_pill(draw, left_x=116, cy=225, text="B2B RESEARCH INPUT", font=get_font(9.5, 'bold'), theme='dark', solid=True, pad_x=10, height=22)
+    draw.text((116 + bw_src + 16, 225), "① 사내 주요 팀장 · 사업담당 · 임원 인터뷰    ·    ② 1군 건설사(클라이언트) PM 요구사항    ·    ③ 기존 리눅스 월패드 현장 CS · VOC 분석   →   3세대 Proto-Persona & 5-Step Journey 도출", font=get_font(11.5, 'medium'), fill=TEXT_MAIN, anchor='lm')
+
+    # TOP SECTION (y=256..420, h=164): 3-Generation Compact Proto-Persona Cards
     personas = [
-        ("40대 가장", "김선도 · 43세 IT Planner", '"분석하는게 좋아"', "persona_01.png", "blue",
+        ("40대 가장 · 사업/PM 공통 VOC", "김선도 · 43세 IT Planner", '"분석하는게 좋아"', "persona_01.png", "blue",
          "메뉴 탐색 불가 · 메인에서 전체 앱/기능 위치 파악 어려움",
          "홈 위젯 대시보드 + 3대 카테고리 앱 서랍(App Drawer)"),
-        ("20대 대학생", "정지은 · 23세 Student", '"불편한건 못참아"', "persona_02.png", "red",
+        ("20대 · 현장 CS 빈발 이슈", "정지은 · 23세 Student", '"불편한건 못참아"', "persona_02.png", "red",
          "버튼 터치 인식률 저하 · 택배 도착 통합 알림 부재",
          "고반응 대형 터치 타깃 + 실시간 배지(N) 통합 알림"),
-        ("70대 시니어", "조한석 · 72세 Senior", '"새로운건 어려워"', "persona_03.png", "teal",
+        ("70대 · 건설사 배리어프리 요건", "조한석 · 72세 Senior", '"새로운건 어려워"', "persona_03.png", "teal",
          "흐릿한 색상과 작은 글씨 · 문열기 버튼 직관 인지 불가",
          "WCAG 고대비 컬러 · 원거리 대형 폰트 · 직관 문열기 CTA")
     ]
-    cw, ch_p = 556, 178
-    py_top = 212
+    cw, ch_p = 556, 166
+    py_top = 254
     for idx, (badge, name_job, quote, av_fn, th, pain, sol) in enumerate(personas):
         cx = 100 + idx * (cw + 26)
         draw.rounded_rectangle([cx, py_top, cx + cw, py_top + ch_p], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
 
-        # Compact circular avatar (62x62)
+        # Compact circular avatar (58x58)
         av_p = os.path.join(ASSETS_DIR, av_fn)
         if os.path.exists(av_p):
-            av = Image.open(av_p).convert('RGBA').resize((62, 62), Image.Resampling.LANCZOS)
-            mask = Image.new('L', (62, 62), 0)
-            ImageDraw.Draw(mask).ellipse([0, 0, 62, 62], fill=255)
-            img.paste(av, (cx + 20, py_top + 18), mask)
-            draw.ellipse([cx + 20, py_top + 18, cx + 82, py_top + 80], outline=BORDER_LIGHT, width=2)
+            av = Image.open(av_p).convert('RGBA').resize((58, 58), Image.Resampling.LANCZOS)
+            mask = Image.new('L', (58, 58), 0)
+            ImageDraw.Draw(mask).ellipse([0, 0, 58, 58], fill=255)
+            img.paste(av, (cx + 18, py_top + 16), mask)
+            draw.ellipse([cx + 18, py_top + 16, cx + 76, py_top + 74], outline=BORDER_LIGHT, width=2)
 
-        bw_p = draw_pill(draw, left_x=cx + 98, cy=py_top + 32, text=badge, font=get_font(9.5, 'bold'), theme=th, pad_x=9, height=22)
+        bw_p = draw_pill(draw, left_x=cx + 90, cy=py_top + 29, text=badge, font=get_font(9, 'bold'), theme=th, pad_x=9, height=21)
         accent_c = HT_RED if th == 'red' else (HT_BLUE if th == 'blue' else HT_TEAL)
-        draw.text((cx + 98 + bw_p + 10, py_top + 32), quote, font=get_font(11.5, 'bold'), fill=accent_c, anchor='lm')
-        draw.text((cx + 98, py_top + 54), name_job, font=get_font(13.5, 'bold'), fill=TEXT_MAIN)
+        draw.text((cx + 90 + bw_p + 10, py_top + 29), quote, font=get_font(11, 'bold'), fill=accent_c, anchor='lm')
+        draw.text((cx + 90, py_top + 50), name_job, font=get_font(13, 'bold'), fill=TEXT_MAIN)
 
-        draw.line([(cx + 20, py_top + 92), (cx + cw - 20, py_top + 92)], fill=BORDER_LIGHT, width=1)
+        draw.line([(cx + 18, py_top + 84), (cx + cw - 18, py_top + 84)], fill=BORDER_LIGHT, width=1)
 
         # Pain & Solution compact 2-row summary
-        draw.rounded_rectangle([cx + 20, py_top + 102, cx + 82, py_top + 124], radius=6, fill=(255, 241, 244))
-        draw.text((cx + 51, py_top + 113), "PAIN", font=get_font(9, 'bold'), fill=HT_RED, anchor='mm')
-        draw.text((cx + 92, py_top + 113), pain, font=get_font(11, 'medium'), fill=(71, 85, 105), anchor='lm')
+        draw.rounded_rectangle([cx + 18, py_top + 94, cx + 80, py_top + 116], radius=6, fill=(255, 241, 244))
+        draw.text((cx + 49, py_top + 105), "PAIN", font=get_font(9, 'bold'), fill=HT_RED, anchor='mm')
+        draw.text((cx + 90, py_top + 105), pain, font=get_font(10.8, 'medium'), fill=(71, 85, 105), anchor='lm')
 
-        draw.rounded_rectangle([cx + 20, py_top + 134, cx + 82, py_top + 156], radius=6, fill=(240, 253, 244))
-        draw.text((cx + 51, py_top + 145), "SOLVE", font=get_font(9, 'bold'), fill=(4, 120, 87), anchor='mm')
-        draw.text((cx + 92, py_top + 145), sol, font=get_font(11, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        draw.rounded_rectangle([cx + 18, py_top + 126, cx + 80, py_top + 148], radius=6, fill=(240, 253, 244))
+        draw.text((cx + 49, py_top + 137), "SOLVE", font=get_font(9, 'bold'), fill=(4, 120, 87), anchor='mm')
+        draw.text((cx + 90, py_top + 137), sol, font=get_font(10.8, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
-    # BOTTOM SECTION (y=406..960, h=554): 5-Step Visitor Call-to-Entry Journey Map
-    ly, lh = 406, 554
+    # BOTTOM SECTION (y=432..960, h=528): 5-Step Visitor Call-to-Entry Journey Map
+    ly, lh = 432, 528
     draw.rounded_rectangle([100, ly, 1820, ly + lh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
 
     col_ws = [166, 290, 290, 290, 290, 290]
     gap = 10
     gx = 128
-    gy = ly + 22
+    gy = ly + 20
 
     steps = ["5-Step Journey", "01. 방문자 호출", "02. 세대주 호출 인지", "03. 세대주 방문자 확인", "04. 세대주 기능 실행", "05. 방문자 세대 방문"]
     cur_x = gx
     for idx, (st, cw_j) in enumerate(zip(steps, col_ws)):
         bg = HT_RED if idx > 0 else (30, 41, 59)
-        draw.rounded_rectangle([cur_x, gy, cur_x + cw_j, gy + 42], radius=10, fill=bg)
-        draw.text((cur_x + cw_j // 2, gy + 21), st, font=get_font(12.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+        draw.rounded_rectangle([cur_x, gy, cur_x + cw_j, gy + 40], radius=10, fill=bg)
+        draw.text((cur_x + cw_j // 2, gy + 20), st, font=get_font(12.5, 'bold'), fill=(255, 255, 255), anchor='mm')
         cur_x += cw_j + gap
 
     rows = [
@@ -450,7 +455,7 @@ def make_slide_03_research():
             ("불만 · 스트레스", "red"),
             ("안도 · 완료", "teal")
         ]),
-        ("Pain Point\n(핵심 병목)", (255, 241, 244), HT_DARK, [
+        ("Pain Point\n(현장 VOC 병목)", (255, 241, 244), HT_DARK, [
             "동·호 오입력 시 전체 취소 후 다시 입력해야 하는 번거로움",
             "화면이 작아 월패드 가까이 다가가야 방문자 식별 가능",
             "스피커·마이크 볼륨 조절이 어려워 통화 음질 저하",
@@ -466,8 +471,8 @@ def make_slide_03_research():
         ])
     ]
 
-    row_hs = [104, 58, 134, 134]
-    ry = gy + 52
+    row_hs = [98, 54, 126, 126]
+    ry = gy + 48
     for r_idx, ((rlbl, rbg, rcol, rvals), rh) in enumerate(zip(rows, row_hs)):
         draw.rounded_rectangle([gx, ry, gx + col_ws[0], ry + rh], radius=10, fill=(241, 245, 249), outline=BORDER_LIGHT, width=1)
         l_parts = rlbl.split('\n')
@@ -1699,7 +1704,7 @@ def make_slide_14():
     stars = [
         ("S · Situation (상황)", "기존 주력 리눅스 월패드는 건설사별 커스텀 요구와 신규 IoT 서비스 확장에 한계가 있었으며, 복잡한 메뉴와 낮은 시인성으로 전 세대 사용자의 불편이 누적되고 있었습니다."),
         ("T · Task (과제)", "부팅·초기동기화·런처·앱서랍까지 완전히 새로운 Android Custom OS 아키텍처를 설계하고, 온 가족 전 세대가 별도 학습 없이 직관적으로 쓰는 스마트홈 OS UX를 구축해야 했습니다."),
-        ("A · Action (실행)", "경쟁 4사 벤치마킹과 3세대 페르소나를 바탕으로 소통(Blue)·제어(Orange) 도메인 컬러 체계, 공통 시스템바, 실별 8단 디밍·환기 블레이드·LED 도트 매트릭스 엘리베이터 등 5대 핵심 상용 UI와 도어폰·이마주 2.0 연동을 표준화했습니다."),
+        ("A · Action (실행)", "사내 임원·사업담당 및 1군 건설사 PM 인터뷰·현장 VOC 기반 프로토 페르소나와 경쟁 4사 벤치마킹을 토대로 3도메인 컬러·시맨틱 디자인 시스템, 11종 핵심 상용 UI, 그리고 imazu 2.0·IoT 모바일 앱 연동까지 일관 표준화했습니다."),
         ("R · Result (성과)", "현대건설·현대엔지니어링·대우건설 등 국내 1군 건설사 단지에 차세대 안드로이드 월패드 라인업을 성공적으로 안착시키며 HT의 핵심 플래그십 OS 표준을 확립했습니다.")
     ]
     sc_w = (sw - 52 - 60) // 4
