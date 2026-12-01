@@ -954,15 +954,25 @@ def make_slide_10_systembar_bg():
     sb_src = Image.open(os.path.join(ASSETS_DIR, "ui_08_system_common_bar.png")).convert('RGBA')
     sw0, sh0 = sb_src.size  # 586 x 1024
 
-    # 1) Top Bar 4-State Diagram crop (y=108..212)
-    bar_crop = sb_src.crop((120, 108, 520, 212))
-    bw1 = lw - 52
-    bh1 = int(round(bw1 * (bar_crop.height / bar_crop.width)))
-    if bh1 > 195:
-        bh1 = 195
-        bw1 = int(round(bh1 * (bar_crop.width / bar_crop.height)))
+    # 1) Top Bar 4-State Diagram crop (exclude blurry bitmap right labels; render crisp vector labels instead)
+    bar_crop = sb_src.crop((120, 108, 456, 212))
+    bh1 = 195
+    bw1 = int(round(bh1 * (bar_crop.width / bar_crop.height)))  # ~630px
     bar_res = bar_crop.resize((bw1, bh1), Image.Resampling.LANCZOS)
-    img.paste(bar_res, (lx + (lw - bw1) // 2, cy + 62), bar_res)
+    bx1, by1 = lx + 34, cy + 62
+    img.paste(bar_res, (bx1, by1), bar_res)
+
+    # Crisp vector labels aligned with each of the 4 system bars
+    bar_labels = [
+        ("비상 상태", "red", True),
+        ("디바이스 상태", "dark", False),
+        ("통합 알림", "blue", False),
+        ("네비게이션", "gray", False)
+    ]
+    lbl_x = bx1 + bw1 + 18
+    for bi, (blbl, bth, bsol) in enumerate(bar_labels):
+        row_cy = by1 + 31 + bi * 44
+        draw_pill(draw, left_x=lbl_x, cy=row_cy, text=blbl, font=get_font(11, 'bold'), theme=bth, solid=bsol, pad_x=14, height=26)
 
     # 2) Two real Notification screens side-by-side (Notification History & Leak Popup)
     # History tablet: y=355..575, Popup tablet: y=602..825
