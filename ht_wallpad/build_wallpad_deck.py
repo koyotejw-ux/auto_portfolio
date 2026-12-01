@@ -159,8 +159,8 @@ def make_slide_01():
          "부팅 애니메이션, 초기 데이터 동기화, 홈 런처, 시스템 네비게이션바까지 커스텀 OS 전 단계를 일관 설계했습니다."),
         ("02", "경쟁 우위 UX", "업계 최초 앱 서랍 & 통합 알림 센터", "App Drawer & Notification Hub",
          "K·C·S·L사 등 주요 경쟁사에 부재한 앱 서랍, 공통 네비게이션바, 실시간 통합 알림 시스템을 선도적으로 도입했습니다."),
-        ("03", "유니버설 디자인", "20대부터 70대 시니어까지 전 세대 접근성", "3-Generation Barrier-Free",
-         "원거리에서도 한눈에 인지되는 고대비 타이포그래피와 대형 터치 타깃으로 시니어·가족 모두의 오작동을 차단했습니다."),
+        ("03", "유니버설 디자인", "20대부터 70대까지 전 세대 가족 공용 UX", "3-Generation Barrier-Free",
+         "원거리에서도 한눈에 인지되는 고대비 타이포그래피와 대형 터치 타깃으로 온 가족 누구나 오작동 없이 제어하도록 설계했습니다."),
         ("04", "멀티 디바이스", "도어폰·로비폰·이마주2.0 앱 실시간 연동", "Cross-Device Ecosystem",
          "공동현관 호출부터 화상 통화, 문열기, 세대현관 모니터링까지 4대 스마트홈 기기 간 끊김 없는 시나리오를 구현했습니다.")
     ]
@@ -875,7 +875,7 @@ def make_slide_09_launcher_flow():
     pts = [
         ("로딩 피드백", "초기 동기화 중에도 퀵 아이콘을 선노출해 대기 체감 시간 최소화"),
         ("색상 코드 일관성", "소통(블루)·제어(오렌지)·정보(틸) 3색 체계를 서랍~스플래시~서브앱까지 유지"),
-        ("직관적 통화 UI", "대형 문열기·통화종료 CTA와 우측 볼륨바로 시니어 오작동 방지")
+        ("직관적 통화 UI", "대형 문열기·통화종료 CTA와 우측 볼륨바로 즉각적이고 안전한 방문자 응대")
     ]
     py = bot_y + 96
     for pt, pd in pts:
@@ -1021,7 +1021,7 @@ def make_slide_11_app_functions():
         (
             972, "COMMUNICATION 02", "가족 음성 · 영상 메모 녹화", "ui_prod_memo.png",
             [
-                ("대형 상태 피드백", "시니어도 한눈에 인지하는 대형 그라데이션 마이크 & 저장 토스트"),
+                ("대형 상태 피드백", "원거리에서도 한눈에 인지되는 대형 그라데이션 마이크 & 저장 완료 토스트"),
                 ("1-Tap 모드 전환", "하단 [영상 / 음성] 토글과 오렌지 원형 녹음 버튼으로 오조작 방지"),
                 ("공통 시스템바 고정", "모든 서브 앱 하단에 뒤로·홈·멀티태스킹·상태 아이콘 일관 고정")
             ]
@@ -1128,7 +1128,7 @@ def make_slide_12_hvac_info():
             [
                 ("6대 실별 상단 탭", "전체·거실·큰방·작은방·방1·방2 1-Tap 공간 전환"),
                 ("현재 vs 설정 대비", "22°C(차콜) vs 38°C(오렌지) 대형 타이포로 원거리 즉시 판독"),
-                ("시니어 친화 조작", "대형 원형 [+/-] 버튼·정상 운행 상태 표시 및 원터치 [끄기]")
+                ("직관적 원터치 조작", "대형 원형 [+/-] 버튼·정상 운행 상태 표시 및 원터치 [끄기]")
             ]
         ),
         (
@@ -1301,7 +1301,7 @@ def make_slide_13():
     draw_header(
         draw, 13, "DESIGN SYSTEM · UNIVERSAL UX",
         "Design System | ", "3세대 가족의 원거리 가독성을 보장하는 월패드 디자인 시스템",
-        "어두운 거실·밝은 낮 환경 모두에서 시니어부터 청년까지 오작동 없이 제어하는 고대비 다크 서피스 및 아토믹 UI 토큰",
+        "어두운 거실·밝은 낮 환경 모두에서 전 세대 가족이 오작동 없이 제어하는 고대비 다크 서피스 및 아토믹 UI 토큰",
         right_badge=("HT CUSTOM UI KIT", "red")
     )
 
@@ -1311,7 +1311,7 @@ def make_slide_13():
     draw.rounded_rectangle([c1_x, cy, c1_x + c1_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
     draw_pill(draw, left_x=c1_x + 24, cy=cy + 34, text="FOUNDATION 01 · TYPOGRAPHY", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
     draw.text((c1_x + 24, cy + 66), "원거리 시인성 타이포그래피 스케일", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c1_x + 24, cy + 92), "벽면 부착 1.5m 시거리 기준 시니어 가독성 최적화", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    draw.text((c1_x + 24, cy + 92), "벽면 부착 1.5m 시거리 기준 거실 원거리 가독성 최적화", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
 
     typos = [
         ("Clock 64", "64sp / Light", "대기화면 시계(09:01) & 온도(25°)", 20, HT_RED),
@@ -1422,7 +1422,7 @@ def make_slide_13():
     # Bottom Ergonomic Spec Cards
     erg_y = dk_y + 298
     erg_specs = [
-        ("MINIMUM TOUCH TARGET", "56 × 56 dp 이상 대형 터치 영역", "20대 빠른 터치와 70대 시니어 오터치를 동시 방지하는 물리 버튼급 타깃 규격"),
+        ("MINIMUM TOUCH TARGET", "56 × 56 dp 이상 대형 터치 영역", "벽면 조작 환경에서 남녀노소 오터치를 방지하는 물리 버튼급 타깃 규격"),
         ("CONTRAST RATIO", "WCAG 2.1 AAA (8.5:1) 초고대비", "거실 직사광선 및 야간 소등 환경 모두에서 즉각 판독되는 다크 글래스 대비"),
         ("OS CONSISTENCY", "전 화면 공통 하단 시스템바 고정", "어떤 앱에 진입해도 1-Tap으로 홈·이전·앱서랍으로 복귀하는 제로 미아 구조")
     ]
@@ -1445,7 +1445,7 @@ def make_slide_14():
     draw = ImageDraw.Draw(img)
     draw_header(
         draw, 14, "OUTCOMES & RETROSPECTIVE",
-        "Outcomes & STAR | ", "차세대 Android 월패드 라인업 안착 및 시니어 UX 회고",
+        "Outcomes & STAR | ", "차세대 Android 월패드 라인업 안착 및 OS UX 회고",
         "기존 리눅스 월패드 대비 UX 혁신 성과(Before/After), 1군 건설사 적용 성과 지표 및 STAR 기법 기술 회고",
         right_badge=("PROJECT OUTCOMES", "red")
     )
@@ -1455,11 +1455,11 @@ def make_slide_14():
     lx = 100
     draw.rounded_rectangle([lx, t1_y, lx + half_w, t1_y + t1_h], radius=16, fill=(255, 250, 250), outline=(254, 202, 202), width=1)
     draw_pill(draw, left_x=lx + 26, cy=t1_y + 32, text="BEFORE · 기존 Linux 월패드 라인업", font=get_font(10, 'bold'), theme='gray', pad_x=10, height=22)
-    draw.text((lx + 26, t1_y + 58), "확장성 한계 · 복잡한 메뉴 구조 · 시니어 접근성 미흡", font=get_font(16, 'bold'), fill=TEXT_MAIN)
+    draw.text((lx + 26, t1_y + 58), "확장성 한계 · 복잡한 메뉴 구조 · 원거리 가독성 미흡", font=get_font(16, 'bold'), fill=TEXT_MAIN)
     for idx, (k, v) in enumerate([
         ("OS 및 확장성", "폐쇄형 리눅스 기반으로 신규 IoT 서비스·고객사 커스텀 대응 지연"),
         ("메뉴 탐색 및 알림", "앱 서랍·공통 네비게이션바·통합 알림 부재로 기능 탐색 혼란"),
-        ("시니어 사용성", "작은 글씨·흐린 대비·좁은 터치 영역으로 문열기 등 핵심 과업 실패")
+        ("거실 조작성", "작은 글씨·흐린 대비·좁은 터치 영역으로 문열기·제어 과업 오류 발생")
     ]):
         by = t1_y + 94 + idx * 52
         draw.rounded_rectangle([lx + 26, by, lx + half_w - 26, by + 44], radius=8, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
@@ -1473,7 +1473,7 @@ def make_slide_14():
     for idx, (k, v) in enumerate([
         ("OS 및 확장성", "Android Custom OS 전면 전환으로 1군 건설사 맞춤형 확장성 확보"),
         ("메뉴 탐색 및 알림", "업계 최초 앱 서랍·공통 네비게이션바·실시간 통합 알림 센터 구축"),
-        ("시니어 사용성", "원거리 고대비 타이포·56dp 대형 터치 타깃으로 전 세대 오작동 제로화")
+        ("거실 조작성", "원거리 고대비 타이포·56dp 대형 터치 타깃으로 전 세대 오작동 제로화")
     ]):
         ay = t1_y + 94 + idx * 52
         draw.rounded_rectangle([rx + 26, ay, rx + half_w - 26, ay + 44], radius=8, fill=(255, 241, 244), outline=(254, 205, 211), width=1)
@@ -1500,12 +1500,12 @@ def make_slide_14():
     # TIER 3: STAR RETROSPECTIVE (y=640..960)
     sy, sw, sh = 640, 1720, 320
     draw.rounded_rectangle([100, sy, 100 + sw, sy + sh], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    bw_s = draw_pill(draw, left_x=126, cy=sy + 32, text="SENIOR UX STRATEGY RETROSPECTIVE (STAR)", font=get_font(10, 'bold'), theme='red', solid=True, pad_x=12, height=24)
+    bw_s = draw_pill(draw, left_x=126, cy=sy + 32, text="PRODUCT & OS UX RETROSPECTIVE (STAR)", font=get_font(10, 'bold'), theme='red', solid=True, pad_x=12, height=24)
     draw.text((126 + bw_s + 16, sy + 32), "임베디드 리눅스에서 차세대 Android 커스텀 OS 스마트홈 표준을 구축한 6년의 여정", font=get_font(15, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
     stars = [
         ("S · Situation (상황)", "기존 주력 리눅스 월패드는 건설사별 커스텀 요구와 신규 IoT 서비스 확장에 한계가 있었으며, 복잡한 메뉴와 낮은 시인성으로 전 세대 사용자의 불편이 누적되고 있었습니다."),
-        ("T · Task (과제)", "부팅·초기동기화·런처·앱서랍까지 완전히 새로운 Android Custom OS 아키텍처를 설계하고, 20대부터 70대 시니어까지 학습 없이 쓰는 스마트홈 UX를 구축해야 했습니다."),
+        ("T · Task (과제)", "부팅·초기동기화·런처·앱서랍까지 완전히 새로운 Android Custom OS 아키텍처를 설계하고, 온 가족 전 세대가 별도 학습 없이 직관적으로 쓰는 스마트홈 OS UX를 구축해야 했습니다."),
         ("A · Action (실행)", "경쟁 4사 벤치마킹과 3세대 페르소나를 바탕으로 소통(Blue)·제어(Orange) 도메인 컬러 체계, 공통 시스템바, 실별 8단 디밍·환기 블레이드·LED 도트 매트릭스 엘리베이터 등 5대 핵심 상용 UI와 도어폰·이마주 2.0 연동을 표준화했습니다."),
         ("R · Result (성과)", "현대건설·현대엔지니어링·대우건설 등 국내 1군 건설사 단지에 차세대 안드로이드 월패드 라인업을 성공적으로 안착시키며 HT의 핵심 플래그십 OS 표준을 확립했습니다.")
     ]
