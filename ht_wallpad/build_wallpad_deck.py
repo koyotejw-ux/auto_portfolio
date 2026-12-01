@@ -19,7 +19,7 @@ BORDER_LIGHT = (226, 232, 240)
 TEXT_MAIN = (15, 23, 42)
 TEXT_SUB = (100, 116, 139)
 
-TOTAL_SLIDES = 13
+TOTAL_SLIDES = 14
 
 def get_font(size, weight='bold'):
     candidates = {
@@ -1190,13 +1190,136 @@ def make_slide_12_hvac_info():
     print("Generated slide_11.png")
 
 # -------------------------------------------------------------
+# SLIDE 12: CROSS-DEVICE APP CONNECTION (WALLPAD x MOBILE APP)
+# -------------------------------------------------------------
+def make_slide_12_app_connection():
+    img = Image.new('RGB', (W, H), BG_LIGHT)
+    draw = ImageDraw.Draw(img)
+    draw_header(
+        draw, 12, "CROSS-DEVICE ECOSYSTEM · APP CONNECTION",
+        "App Connection | ", "HT 통합 계정 기반 월패드 · imazu 2.0 · IoT 앱 실시간 연동",
+        "단일 HT 계정 회원가입만으로 세대 월패드(마이홈)와 모바일 앱(imazu 2.0 · 글로벌 IoT 앱)의 방범·에너지·기기 제어를 실시간 동기화합니다.",
+        right_badge=("WALLPAD × MOBILE APP", "red")
+    )
+
+    def paste_device_rgba(fname, x, y, target_w=None, target_h=None, shadow_alpha=68):
+        im = Image.open(os.path.join(ASSETS_DIR, fname)).convert('RGBA')
+        if target_w is not None:
+            tw = target_w
+            th = int(round(tw * (im.height / im.width)))
+        else:
+            th = target_h
+            tw = int(round(th * (im.width / im.height)))
+        res = im.resize((tw, th), Image.Resampling.LANCZOS)
+        # Soft elevation shadow
+        sh = Image.new('RGBA', (tw + 48, th + 48), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle([22, 26, tw + 26, th + 26], radius=22, fill=(15, 23, 42, shadow_alpha))
+        sh = sh.filter(ImageFilter.GaussianBlur(14))
+        img.paste(sh, (x - 24, y - 18), sh)
+        img.paste(res, (x, y), res)
+        return tw, th
+
+    def draw_conn_arrow(x1, y, x2):
+        draw.line([(x1, y), (x2, y)], fill=HT_RED, width=3)
+        draw.polygon([(x2 - 9, y - 6), (x2 - 9, y + 6), (x2, y)], fill=HT_RED)
+
+    # TOP-LEFT & TOP-CENTER: STEP 01 (HT 통합 계정) & STEP 02 (월패드 마이홈 연동)
+    top_y, top_h = 215, 515
+
+    # STEP 01 CARD (x=100, w=486)
+    s1_x, s1_w = 100, 486
+    draw.rounded_rectangle([s1_x, top_y, s1_x + s1_w, top_y + top_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw1 = draw_pill(draw, left_x=s1_x + 24, cy=top_y + 32, text="STEP 01 · UNIFIED ACCOUNT", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=10, height=22)
+    draw.text((s1_x + 24, top_y + 60), "HT 통합 회원가입 (SSO)", font=get_font(16, 'bold'), fill=TEXT_MAIN)
+    draw.text((s1_x + 24, top_y + 84), "약관동의 → 가입인증 → 계정등록 3단계 통합 ID 발급", font=get_font(11, 'regular'), fill=TEXT_SUB)
+    tw1, th1 = paste_device_rgba("app_conn_01_signup.png", s1_x + 24, top_y + 114, target_w=s1_w - 48)
+    draw.rounded_rectangle([s1_x + 24, top_y + 114 + th1 + 18, s1_x + s1_w - 24, top_y + top_h - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((s1_x + 38, top_y + 114 + th1 + 36), "• 1회 계정 생성으로 월패드 · 모바일 앱 전체 인증 통합", font=get_font(11, 'medium'), fill=TEXT_MAIN)
+    draw.text((s1_x + 38, top_y + 114 + th1 + 62), "• 세대별 독립 권한(Administrator / Family) 안전 관리", font=get_font(11, 'regular'), fill=TEXT_SUB)
+
+    # Arrow 01 -> 02
+    draw_conn_arrow(s1_x + s1_w + 8, top_y + 250, s1_x + s1_w + 42)
+
+    # STEP 02 CARD (x=636, w=486)
+    s2_x, s2_w = 636, 486
+    draw.rounded_rectangle([s2_x, top_y, s2_x + s2_w, top_y + top_h], radius=16, fill=CARD_LIGHT, outline=(242, 97, 32), width=2)
+    draw_pill(draw, left_x=s2_x + 24, cy=top_y + 32, text="STEP 02 · WALLPAD MY HOME", font=get_font(9.5, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
+    draw.text((s2_x + 24, top_y + 60), "월패드 설정 → 마이홈 계정 연동", font=get_font(16, 'bold'), fill=TEXT_MAIN)
+    draw.text((s2_x + 24, top_y + 84), "세대 월패드에서 통합 계정 로그인 및 즉시 바인딩 적용", font=get_font(11, 'regular'), fill=TEXT_SUB)
+    tw2, th2 = paste_device_rgba("app_conn_02_myhome.png", s2_x + 24, top_y + 114, target_w=s2_w - 48)
+    draw.rounded_rectangle([s2_x + 24, top_y + 114 + th2 + 18, s2_x + s2_w - 24, top_y + top_h - 20], radius=10, fill=(255, 247, 237), outline=(253, 186, 116), width=1)
+    draw.text((s2_x + 38, top_y + 114 + th2 + 36), "• 다세대(my home 03 등) 멀티 홈 프로필 선택 지원", font=get_font(11, 'bold'), fill=(194, 65, 12))
+    draw.text((s2_x + 38, top_y + 114 + th2 + 62), "• '적용이 완료되었습니다' 토스트로 즉시 연동 피드백", font=get_font(11, 'regular'), fill=TEXT_MAIN)
+
+    # Arrow 02 -> 03
+    draw_conn_arrow(s2_x + s2_w + 8, top_y + 250, s2_x + s2_w + 42)
+
+    # RIGHT FULL-HEIGHT DARK ECOSYSTEM CARD: STEP 03 (x=1172, w=648, y=215..958)
+    s3_x, s3_w, s3_h = 1172, 648, 743
+    draw.rounded_rectangle([s3_x, top_y, s3_x + s3_w, top_y + s3_h], radius=18, fill=(17, 24, 39))
+    draw_pill(draw, left_x=s3_x + 28, cy=top_y + 34, text="STEP 03 · MOBILE APP REAL-TIME SYNC", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=12, height=24)
+    draw.text((s3_x + 28, top_y + 64), "imazu 2.0 · 스마트홈 IoT 앱 양방향 제어", font=get_font(18, 'bold'), fill=(255, 255, 255))
+    draw.text((s3_x + 28, top_y + 92), "외출 중에도 세대 방범·택배·방문자·HEMS 에너지·가전을 스마트폰으로 실시간 제어", font=get_font(11.5, 'regular'), fill=(148, 163, 184))
+
+    # Two razor-sharp Smartphones side-by-side inside Dark Ecosystem Card
+    ph_h = 468
+    ph_w = int(round(ph_h * (601 / 1024)))  # ~275px
+    gap_ph = 32
+    start_ph_x = s3_x + (s3_w - (ph_w * 2 + gap_ph)) // 2
+    ph_y = top_y + 128
+
+    paste_device_rgba("app_conn_03_imazu.png", start_ph_x, ph_y, target_h=ph_h, shadow_alpha=120)
+    paste_device_rgba("app_conn_04_iot_app.png", start_ph_x + ph_w + gap_ph, ph_y, target_h=ph_h, shadow_alpha=120)
+
+    # Bottom captions under each phone
+    cap_y = ph_y + ph_h + 18
+    phone_caps = [
+        (start_ph_x, "imazu 2.0 홈넷 앱", "날씨·미세먼지 · 공지/택배/방문자 · 전기/수도/가스 동기화", (35, 166, 150)),
+        (start_ph_x + ph_w + gap_ph, "HT 스마트홈 IoT 앱", "Armed(Home/Away) 방범 · 실별 IoT 기기 · 시나리오/이력", (105, 119, 250))
+    ]
+    for pcx, pt, pd, pcol in phone_caps:
+        draw.rounded_rectangle([pcx, cap_y, pcx + ph_w, top_y + s3_h - 22], radius=12, fill=(30, 41, 59), outline=(51, 65, 85), width=1)
+        draw.text((pcx + 16, cap_y + 20), pt, font=get_font(13, 'bold'), fill=pcol)
+        lines = wrap_text(pd, get_font(10.5, 'regular'), ph_w - 32, draw)
+        ly_p = cap_y + 46
+        for l in lines[:2]:
+            draw.text((pcx + 16, ly_p), l, font=get_font(10.5, 'regular'), fill=(203, 213, 225))
+            ly_p += 18
+
+    # BOTTOM-LEFT SUMMARY STRIP (x=100..1122, y=750..958, h=208): 3 Cross-Device UX Highlights
+    bot_y, bot_h = 750, 208
+    draw.rounded_rectangle([100, bot_y, 1122, bot_y + bot_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_b = draw_pill(draw, left_x=126, cy=bot_y + 30, text="CROSS-DEVICE UX VALUE", font=get_font(9.5, 'bold'), theme='dark', pad_x=10, height=22)
+    draw.text((126 + bw_b + 12, bot_y + 30), "월패드 단독 기기를 넘어 모바일 앱까지 이어지는 끊김 없는 스마트홈 경험", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
+
+    vals = [
+        ("01 · 단일 계정 SSO 연동", "월패드와 모바일 앱 간 별도 페어링 코드 입력 없이 HT 통합 계정 로그인만으로 즉시 세대 기기 연결", HT_RED),
+        ("02 · 외출·귀가 원격 방범/제어", "외출 시 IoT 앱에서 Armed(Away) 보안 설정 및 조명·에어컨 원격 OFF, 귀가 전 미리 냉난방 예열", HT_BLUE),
+        ("03 · 생활 알림·에너지 실시간 동기화", "월패드에 수신된 택배(6)·방문자(2)·동평형 대비 에너지 사용량을 imazu 2.0 앱 대시보드에 실시간 반영", HT_TEAL)
+    ]
+    vc_w = (1022 - 52 - 32) // 3
+    for vi, (vt, vd, vcol) in enumerate(vals):
+        vx = 126 + vi * (vc_w + 16)
+        draw.rounded_rectangle([vx, bot_y + 56, vx + vc_w, bot_y + bot_h - 20], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw.text((vx + 16, bot_y + 74), vt, font=get_font(12, 'bold'), fill=vcol)
+        lines = wrap_text(vd, get_font(10.5, 'regular'), vc_w - 32, draw)
+        ly_v = bot_y + 100
+        for l in lines[:3]:
+            draw.text((vx + 16, ly_v), l, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
+            ly_v += 18
+
+    draw_footer(draw, 12)
+    img.save(os.path.join(OUT_DIR, "slide_12.png"), quality=95)
+    print("Generated slide_12.png")
+
+# -------------------------------------------------------------
 # SLIDE 12: TEAM PROJECT · UPGRADE LAUNCHER (6 CUSTOM THEMES)
 # -------------------------------------------------------------
 def make_slide_12_upgrade_launcher():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 12, "TEAM PROJECT · UPGRADE LAUNCHER",
+        draw, 13, "TEAM PROJECT · UPGRADE LAUNCHER",
         "Upgrade Launcher | ", "위젯부터 테마까지 사용자 커스텀 가능한 차세대 런처 고도화",
         "다양한 입주민 니즈를 반영하기 위해 사용자·관리자 설정 IA, 커스터마이징 와이어프레임 및 6종 맞춤형 런처 테마를 제안했습니다.",
         right_badge=("6-THEME CUSTOMIZER", "red")
@@ -1254,9 +1377,9 @@ def make_slide_12_upgrade_launcher():
     py_t = cy + 72 + (inner_h - th_t) // 2
     img.paste(themes_crop.resize((tw_t, th_t), Image.Resampling.LANCZOS), (px_t, py_t))
 
-    draw_footer(draw, 12)
-    img.save(os.path.join(OUT_DIR, "slide_12.png"), quality=95)
-    print("Generated slide_12.png")
+    draw_footer(draw, 13)
+    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
+    print("Generated slide_13.png")
 
 # -------------------------------------------------------------
 # SLIDE 13: DESIGN SYSTEM & UNIVERSAL UX TOKENS
@@ -1514,7 +1637,7 @@ def make_slide_14():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 13, "OUTCOMES & RETROSPECTIVE",
+        draw, 14, "OUTCOMES & RETROSPECTIVE",
         "Outcomes & STAR | ", "차세대 Android 월패드 라인업 안착 및 OS UX 회고",
         "기존 리눅스 월패드 대비 UX 혁신 성과(Before/After), 1군 건설사 적용 성과 지표 및 STAR 기법 기술 회고",
         right_badge=("PROJECT OUTCOMES", "red")
@@ -1590,9 +1713,9 @@ def make_slide_14():
             draw.text((sx + 18, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 21
 
-    draw_footer(draw, 13)
-    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
-    print("Generated slide_13.png")
+    draw_footer(draw, 14)
+    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
+    print("Generated slide_14.png")
 
 if __name__ == '__main__':
     for fn in [
@@ -1600,7 +1723,7 @@ if __name__ == '__main__':
         make_slide_06, make_slide_07, make_slide_08, make_slide_13,
         make_slide_09_launcher_flow, make_slide_10_systembar_bg,
         make_slide_11_app_functions, make_slide_12_hvac_info,
-        make_slide_12_upgrade_launcher, make_slide_14
+        make_slide_12_app_connection, make_slide_12_upgrade_launcher, make_slide_14
     ]:
         fn()
     pdf_path = os.path.join(BASE_DIR, "HT_Android_Custom_Wallpad_Portfolio.pdf")
