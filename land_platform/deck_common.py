@@ -16,7 +16,7 @@ BRAND_LIGHT = (83, 232, 130)       # Primary-2 #53E882
 BRAND_TEAL = (0, 157, 220)         # Secondary #009DDC
 AIA_RED = BRAND_GREEN              # Primary Accent
 
-BG_LIGHT = (255, 255, 255)
+BG_LIGHT = (248, 250, 252)         # #F8FAFC AIA-grade soft slate canvas
 BG_DARK = (15, 23, 42)
 CARD_LIGHT = (255, 255, 255)
 CARD_DARK = (30, 41, 59)
@@ -24,16 +24,17 @@ BORDER_LIGHT = (226, 232, 240)
 BORDER_DARK = (51, 65, 85)
 
 TEXT_LIGHT_MAIN = (15, 23, 42)     # #0F172A
-TEXT_LIGHT_SUB = (100, 116, 139)   # #64748B
+TEXT_LIGHT_SUB = (71, 85, 105)     # #475569 refined slate
 TEXT_DARK_MAIN = (248, 250, 252)
 TEXT_DARK_SUB = (148, 163, 184)
 
 def get_font(size, weight='bold'):
     candidates = {
-        'black': ["Pretendard-Black.otf", "Pretendard-Black.ttf", "malgunbd.ttf", "arialbd.ttf"],
-        'bold': ["Pretendard-Bold.otf", "Pretendard-Bold.ttf", "malgunbd.ttf", "arialbd.ttf"],
-        'medium': ["Pretendard-Medium.otf", "Pretendard-Medium.ttf", "malgun.ttf", "arial.ttf"],
-        'regular': ["Pretendard-Regular.otf", "Pretendard-Regular.ttf", "malgun.ttf", "arial.ttf"],
+        'black': ["Pretendard-Black.ttf", "Pretendard-ExtraBold.ttf", "Pretendard-Black.otf", "malgunbd.ttf"],
+        'bold': ["Pretendard-Bold.ttf", "Pretendard-Bold.otf", "malgunbd.ttf"],
+        'semibold': ["Pretendard-SemiBold.ttf", "Pretendard-Bold.ttf", "malgunbd.ttf"],
+        'medium': ["Pretendard-Medium.ttf", "Pretendard-Medium.otf", "malgun.ttf"],
+        'regular': ["Pretendard-Regular.ttf", "Pretendard-Regular.otf", "malgun.ttf"],
     }
     font_paths = [
         r"C:\Windows\Fonts",
@@ -45,10 +46,14 @@ def get_font(size, weight='bold'):
             fp = os.path.join(d, fn)
             if os.path.exists(fp):
                 try:
-                    return ImageFont.truetype(fp, int(size * 1.33))
+                    return ImageFont.truetype(fp, int(round(size * 1.33)))
                 except Exception:
                     pass
     return ImageFont.load_default()
+
+def get_exact_font(px_size, weight='bold'):
+    """Exact pixel-sized Pretendard font matching AIA+ Gold Standard header typography."""
+    return get_font(px_size / 1.33, weight=weight)
 
 def get_num_font(size, weight='black'):
     return get_font(size, weight=weight)
@@ -133,21 +138,32 @@ def draw_slide_header(draw, slide_num, category_kr, title_bold, title_accent, su
     draw.line([(100, 48), (1820, 48)], fill=line_col, width=1)
     
     badge_text = f"{slide_num:02d} {category_kr}"
-    draw_pill_badge(draw, left_x=100, cy=78, text=badge_text, font=get_font(10.5, 'bold'), theme='green', dark_mode=dark_mode, pad_x=12, height=26)
+    draw_pill_badge(draw, left_x=100, cy=78, text=badge_text, font=get_exact_font(14, 'bold'), theme='green', dark_mode=dark_mode, pad_x=12, height=26)
     
     if right_badge:
         txt, theme = right_badge
-        draw_pill_badge(draw, cx=1700, cy=78, text=txt, font=get_font(10.5, 'bold'), theme=theme, solid=True, dark_mode=dark_mode, pad_x=14, height=28)
+        draw_pill_badge(draw, cx=1700, cy=78, text=txt, font=get_exact_font(13, 'bold'), theme=theme, solid=True, dark_mode=dark_mode, pad_x=14, height=28)
         
-    font_title = get_font(33, 'bold')
-    w_bold = draw.textlength(title_bold, font=font_title)
+    # Exact AIA+ Gold Standard Title & Thin Hairline Divider Spec
+    font_title = get_exact_font(33, 'bold')
     text_main_col = TEXT_DARK_MAIN if dark_mode else TEXT_LIGHT_MAIN
     text_accent_col = BRAND_LIGHT if dark_mode else BRAND_GREEN
-    draw.text((100, 118), title_bold, font=font_title, fill=text_main_col)
-    draw.text((100 + w_bold, 118), title_accent, font=font_title, fill=text_accent_col)
+
+    if "|" in title_bold:
+        left_part = title_bold.split("|")[0].rstrip()
+        w_left = draw.textlength(left_part, font=font_title)
+        draw.text((100, 118), left_part, font=font_title, fill=text_main_col)
+        sep_x = int(round(100 + w_left + 16))
+        sep_col = (71, 85, 105) if dark_mode else (203, 213, 225)
+        draw.line([(sep_x, 124), (sep_x, 150)], fill=sep_col, width=2)
+        draw.text((sep_x + 16, 118), title_accent.lstrip(), font=font_title, fill=text_accent_col)
+    else:
+        w_bold = draw.textlength(title_bold, font=font_title)
+        draw.text((100, 118), title_bold, font=font_title, fill=text_main_col)
+        draw.text((100 + w_bold, 118), title_accent, font=font_title, fill=text_accent_col)
     
     sub_col = TEXT_DARK_SUB if dark_mode else TEXT_LIGHT_SUB
-    draw.text((100, 166), subtitle_kr, font=get_font(14.5, 'regular'), fill=sub_col)
+    draw.text((100, 164), subtitle_kr, font=get_exact_font(15, 'regular'), fill=sub_col)
 
 def draw_slide_footer(draw, slide_num, total_slides=12, dark_mode=False):
     line_col = (40, 50, 68) if dark_mode else (226, 232, 240)
