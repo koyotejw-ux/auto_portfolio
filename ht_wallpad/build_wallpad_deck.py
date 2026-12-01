@@ -906,26 +906,28 @@ def make_slide_09_launcher_flow():
         if idx < 2:
             draw_flow_arrow(sx + sw + 10, bot_y + sh_bot // 2, sx + sw + gap - 10)
 
-    # Bottom-Right Architecture Summary Card (aligned with 4th column of Top Row)
+    # Bottom-Right Architecture Summary Card (aligned with 4th column of Top Row, generous inner & bottom margins)
     cx4 = 100 + 3 * (sw + gap)
-    draw.rounded_rectangle([cx4, bot_y, cx4 + sw, bot_y + sh_bot + 60], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=cx4 + 22, cy=bot_y + 30, text="UX CONTINUITY", font=get_font(10, 'bold'), theme='red', pad_x=10, height=22)
-    draw.text((cx4 + 22, bot_y + 58), "끊김 없는 OS 부팅~실행 경험", font=get_font(15, 'bold'), fill=TEXT_MAIN)
+    card_h4 = sh_bot + 78
+    draw.rounded_rectangle([cx4, bot_y, cx4 + sw, bot_y + card_h4], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw_pill(draw, left_x=cx4 + 22, cy=bot_y + 26, text="UX CONTINUITY", font=get_font(9.5, 'bold'), theme='red', pad_x=10, height=22)
+    draw.text((cx4 + 22, bot_y + 50), "끊김 없는 OS 부팅~실행 경험", font=get_font(15, 'bold'), fill=TEXT_MAIN)
     pts = [
-        ("로딩 피드백", "초기 동기화 중에도 퀵 아이콘을 선노출해 대기 체감 시간 최소화"),
-        ("색상 코드 일관성", "소통(블루)·제어(오렌지)·정보(틸) 3색 체계를 서랍~스플래시~서브앱까지 유지"),
-        ("직관적 통화 UI", "대형 문열기·통화종료 CTA와 우측 볼륨바로 즉각적이고 안전한 방문자 응대")
+        ("로딩 피드백", "초기 동기화 중 퀵 아이콘 선노출로 대기 체감 시간 최소화"),
+        ("색상 코드 일관성", "소통(블루)·제어(오렌지)·정보(틸) 3색 체계를 전 화면 유지"),
+        ("직관적 통화 UI", "대형 문열기·통화종료 CTA와 우측 볼륨바로 안전한 방문자 응대")
     ]
-    py = bot_y + 96
+    py = bot_y + 84
+    sub_h = 68
     for pt, pd in pts:
-        draw.rounded_rectangle([cx4 + 20, py, cx4 + sw - 20, py + 62], radius=10, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw.text((cx4 + 34, py + 14), pt, font=get_font(11.5, 'bold'), fill=HT_RED)
-        lines = wrap_text(pd, get_font(10, 'regular'), sw - 68, draw)
-        dy = py + 34
+        draw.rounded_rectangle([cx4 + 20, py, cx4 + sw - 20, py + sub_h], radius=10, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
+        draw.text((cx4 + 34, py + 12), pt, font=get_font(11.5, 'bold'), fill=HT_RED)
+        lines = wrap_text(pd, get_font(10.2, 'regular'), sw - 68, draw)
+        dy = py + 32
         for l in lines[:2]:
-            draw.text((cx4 + 34, dy), l, font=get_font(10, 'regular'), fill=TEXT_SUB)
-            dy += 15
-        py += 70
+            draw.text((cx4 + 34, dy), l, font=get_font(10.2, 'regular'), fill=TEXT_SUB)
+            dy += 16
+        py += sub_h + 10
 
     draw_footer(draw, 8)
     img.save(os.path.join(OUT_DIR, "slide_08.png"), quality=95)
