@@ -1466,60 +1466,59 @@ def make_slide_13():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 7, "DESIGN SYSTEM · SEMANTIC TOKENS & KIT",
-        "Design System | ", "시맨틱 토큰 네이밍 · Noto Sans CJK KR · 48px 아이콘 규격",
-        "W3C·Figma Variables 표준({category}/{scale}) 기반 타이포·시맨틱 컬러·48×48 아이콘 키라인·스페이싱/래디어스 및 컴포넌트 킷",
-        right_badge=("SEMANTIC DESIGN TOKENS", "red")
+        draw, 7, "DESIGN SYSTEM · SEMANTIC TOKENS & COMPONENT KIT",
+        "Design System | ", "시맨틱 토큰 체계 & 월패드 전용 UI 컴포넌트 라이브러리",
+        "W3C·Figma Variables 표준({category}/{scale}) 파운데이션과 양산 월패드 전 화면에 일관 적용된 4대 핵심 컴포넌트 킷",
+        right_badge=("TOKENS + COMPONENT KIT", "red")
     )
 
-    cy, ch = 215, 745
+    # =========================================================
+    # ROW 1 (y=212..546, h=334): 3-COLUMN FOUNDATION BENTO GRID
+    # Col A: x=100..650 (w=550) | Col B: x=670..1240 (w=570) | Col C: x=1260..1820 (w=560)
+    # =========================================================
+    r1_y, r1_h = 212, 334
 
-    # ---------------------------------------------------------
-    # COL 1: SEMANTIC TYPOGRAPHY SCALE (Noto Sans CJK KR) (x=100, w=520)
-    # ---------------------------------------------------------
-    c1_x, c1_w = 100, 520
-    draw.rounded_rectangle([c1_x, cy, c1_x + c1_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=c1_x + 24, cy=cy + 34, text="FOUNDATION 01 · TYPOGRAPHY", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
-    draw.text((c1_x + 24, cy + 64), "타이포그래피 시맨틱 토큰", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c1_x + 24, cy + 90), "Font: Noto Sans CJK KR  ·  LH 130%  ·  Role/Scale 체계", font=get_font(11.5, 'medium'), fill=TEXT_SUB)
+    # --- CARD A: TYPOGRAPHY (x=100, w=550) ---
+    ax, aw = 100, 550
+    draw.rounded_rectangle([ax, r1_y, ax + aw, r1_y + r1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_a = draw_pill(draw, left_x=ax + 22, cy=r1_y + 28, text="01 · TYPOGRAPHY", font=get_font(9.5, 'bold'), theme='red', pad_x=10, height=22)
+    draw.text((ax + 22 + bw_a + 10, r1_y + 28), "Noto Sans CJK KR · LH 130%", font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
 
-    # Table Header
-    th_y = cy + 122
-    draw.rounded_rectangle([c1_x + 20, th_y, c1_x + c1_w - 20, th_y + 34], radius=8, fill=(241, 245, 249))
-    draw.text((c1_x + 38, th_y + 17), "Token (role/size)", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
-    draw.text((c1_x + 235, th_y + 17), "Size", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
-    draw.text((c1_x + 340, th_y + 17), "Weight", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
-    draw.text((c1_x + 448, th_y + 17), "Line-H", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    # Clean hairline table (no heavy boxes)
+    th_y = r1_y + 52
+    draw.rectangle([ax + 22, th_y, ax + aw - 22, th_y + 24], fill=(248, 250, 252))
+    draw.line([(ax + 22, th_y + 24), (ax + aw - 22, th_y + 24)], fill=BORDER_LIGHT, width=1)
+    draw.text((ax + 32, th_y + 12), "Token", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    draw.text((ax + 188, th_y + 12), "Size", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((ax + 270, th_y + 12), "Weight", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((ax + 345, th_y + 12), "Usage", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
 
     typos = [
-        ("display/lg", "36", "Medium", "130%", (35, 166, 150), 'medium'),
-        ("heading/lg", "26", "Bold", "130%", (105, 119, 250), 'bold'),
-        ("heading/md", "26", "Medium", "130%", TEXT_MAIN, 'medium'),
-        ("title/lg", "22", "Medium", "130%", (105, 119, 250), 'medium'),
-        ("title/md", "20", "Bold", "130%", (242, 97, 32), 'bold'),
-        ("body/lg", "22", "Medium", "130%", TEXT_SUB, 'medium'),
-        ("label/lg", "20", "Medium", "130%", TEXT_MAIN, 'medium'),
-        ("label/md", "18", "Medium", "130%", TEXT_SUB, 'medium'),
-        ("label/sm", "16", "Medium", "130%", TEXT_SUB, 'medium'),
+        ("display/lg", "36px", "Medium", "온도 · HEMS 계측 수치", (35, 166, 150), 'medium'),
+        ("heading/lg", "26px", "Bold", "상단 GNB · 도메인 헤더", (105, 119, 250), 'bold'),
+        ("heading/md", "26px", "Medium", "주요 본문 · 서브 수치", TEXT_MAIN, 'medium'),
+        ("title/lg",   "22px", "Medium", "서브 탭 · 설정 메뉴", (105, 119, 250), 'medium'),
+        ("title/md",   "20px", "Bold",   "카드 타이틀 · 섹션 헤더", (242, 97, 32), 'bold'),
+        ("body/lg",    "22px", "Medium", "상태 안내 · 기본 본문", TEXT_SUB, 'medium'),
+        ("label/lg·sm","20~16px","Medium","런처 아이콘 · 보조 라벨", TEXT_MAIN, 'medium'),
     ]
-    ty = th_y + 42
-    for i, (tn, sz, wt, lh, col, fw) in enumerate(typos):
-        row_bg = (255, 255, 255) if i % 2 == 0 else (248, 250, 252)
-        draw.rounded_rectangle([c1_x + 20, ty, c1_x + c1_w - 20, ty + 54], radius=8, fill=row_bg, outline=BORDER_LIGHT, width=1)
-        draw.text((c1_x + 38, ty + 27), tn, font=get_font(13.5, fw), fill=col, anchor='lm')
-        draw.text((c1_x + 235, ty + 27), f"{sz}px", font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        draw_pill(draw, cx=c1_x + 340, cy=ty + 27, text=wt, font=get_font(10, 'bold'), theme='red' if wt == 'Bold' else 'gray', pad_x=10, height=20)
-        draw.text((c1_x + 448, ty + 27), lh, font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='mm')
-        ty += 60
+    ty = th_y + 24
+    row_h_t = 34
+    for i, (tn, sz, wt, usg, col, fw) in enumerate(typos):
+        cy_r = ty + row_h_t // 2
+        draw.text((ax + 32, cy_r), tn, font=get_font(12, fw), fill=col, anchor='lm')
+        draw.text((ax + 188, cy_r), sz, font=get_font(11, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        draw_pill(draw, cx=ax + 270, cy=cy_r, text=wt, font=get_font(9, 'bold'), theme='red' if wt == 'Bold' else 'gray', pad_x=8, height=18)
+        draw.text((ax + 345, cy_r), usg, font=get_font(10.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+        if i < len(typos) - 1:
+            draw.line([(ax + 22, ty + row_h_t), (ax + aw - 22, ty + row_h_t)], fill=(241, 245, 249), width=1)
+        ty += row_h_t
 
-    # ---------------------------------------------------------
-    # COL 2: SEMANTIC COLOR TOKENS & 48x48 ICON KEYLINE GRID (x=640, w=600)
-    # ---------------------------------------------------------
-    c2_x, c2_w = 640, 600
-    draw.rounded_rectangle([c2_x, cy, c2_x + c2_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=c2_x + 24, cy=cy + 34, text="FOUNDATION 02 · COLOR & ICON GRID", font=get_font(10, 'bold'), theme='blue', pad_x=10, height=24)
-    draw.text((c2_x + 24, cy + 64), "시맨틱 컬러 토큰 & 48×48 아이콘 키라인", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c2_x + 24, cy + 90), "도메인(comm·control·info) · 상태(status) · 뉴트럴(neutral) 체계", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    # --- CARD B: SEMANTIC COLOR & 48px ICON KEYLINE (x=670, w=570) ---
+    bx, bw = 670, 570
+    draw.rounded_rectangle([bx, r1_y, bx + bw, r1_y + r1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_b = draw_pill(draw, left_x=bx + 22, cy=r1_y + 28, text="02 · COLOR & ICON GRID", font=get_font(9.5, 'bold'), theme='blue', pad_x=10, height=22)
+    draw.text((bx + 22 + bw_b + 10, r1_y + 28), "시맨틱 컬러 10종 · 48×48px 키라인", font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
 
     colors = [
         ("comm/primary", "#6977FA", (105, 119, 250)),
@@ -1533,148 +1532,238 @@ def make_slide_13():
         ("neutral/300", "#C5C5C5", (197, 197, 197)),
         ("neutral/700", "#474747", (71, 71, 71)),
     ]
-    sw_w, sw_h = 104, 82
+    sw_w, sw_h = 98, 60
     for idx, (cn, chx, rgb) in enumerate(colors):
         r, c = idx // 5, idx % 5
-        bx = c2_x + 20 + c * (sw_w + 10)
-        by = cy + 122 + r * (sw_h + 10)
-        draw.rounded_rectangle([bx, by, bx + sw_w, by + sw_h], radius=10, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw.rounded_rectangle([bx + 7, by + 8, bx + sw_w - 7, by + 36], radius=6, fill=rgb)
-        draw.text((bx + 7, by + 44), cn, font=get_font(8.2, 'bold'), fill=TEXT_MAIN)
-        draw.text((bx + 7, by + 60), chx, font=get_font(8.5, 'medium'), fill=TEXT_SUB)
+        sx = bx + 22 + c * (sw_w + 9)
+        sy = r1_y + 52 + r * (sw_h + 8)
+        draw.rounded_rectangle([sx, sy, sx + sw_w, sy + 24], radius=6, fill=rgb)
+        draw.text((sx + 2, sy + 30), cn, font=get_font(8.2, 'bold'), fill=TEXT_MAIN)
+        draw.text((sx + 2, sy + 43), chx, font=get_font(8.2, 'medium'), fill=TEXT_SUB)
 
-    # Embedded Official 48x48 Icon Keyline Grid Image
-    div_y = cy + 314
-    draw.line([(c2_x + 20, div_y), (c2_x + c2_w - 20, div_y)], fill=BORDER_LIGHT, width=1)
-    bw_ic = draw_pill(draw, left_x=c2_x + 20, cy=div_y + 26, text="ICON KEYLINE · 48×48px", font=get_font(9.5, 'bold'), theme='red', pad_x=10, height=22)
-    draw.text((c2_x + 20 + bw_ic + 12, div_y + 26), "40px 라이브 영역 + 상하좌우 4px 안전 여백", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
-
+    # Compact Icon Keyline Grid right below color swatches (zero dead space)
+    ic_y = r1_y + 190
+    draw.line([(bx + 22, ic_y), (bx + bw - 22, ic_y)], fill=BORDER_LIGHT, width=1)
     grid_p = os.path.join(ASSETS_DIR, "ds_icon_grid.png")
     if os.path.exists(grid_p):
         gim = Image.open(grid_p).convert('RGB')
-        # Crop cleanly to the light-gray 3-stage keyline grid box (skip top caption text)
-        g_crop = gim.crop((0, 92, gim.width, gim.height))
-        gw_t = c2_w - 40
-        gh_t = int(round(gw_t * (g_crop.height / g_crop.width)))
-        if gh_t > 240:
-            gh_t = 240
-            gw_t = int(round(gh_t * (g_crop.width / g_crop.height)))
+        g_crop = gim.crop((0, 96, gim.width, gim.height - 6))
+        gh_t = 114
+        gw_t = int(round(gh_t * (g_crop.width / g_crop.height)))
+        if gw_t > 330:
+            gw_t = 330
+            gh_t = int(round(gw_t * (g_crop.height / g_crop.width)))
         g_res = g_crop.resize((gw_t, gh_t), Image.Resampling.LANCZOS)
         g_mask = Image.new('L', (gw_t, gh_t), 0)
-        ImageDraw.Draw(g_mask).rounded_rectangle([0, 0, gw_t - 1, gh_t - 1], radius=12, fill=255)
-        gx_p = c2_x + (c2_w - gw_t) // 2
-        gy_p = div_y + 52
-        img.paste(g_res, (gx_p, gy_p), g_mask)
-        draw.rounded_rectangle([gx_p, gy_p, gx_p + gw_t, gy_p + gh_t], radius=12, outline=BORDER_LIGHT, width=1)
+        ImageDraw.Draw(g_mask).rounded_rectangle([0, 0, gw_t - 1, gh_t - 1], radius=10, fill=255)
+        img.paste(g_res, (bx + 22, ic_y + 14), g_mask)
+        draw.rounded_rectangle([bx + 22, ic_y + 14, bx + 22 + gw_t, ic_y + 14 + gh_t], radius=10, outline=BORDER_LIGHT, width=1)
 
-    # Bottom Icon System Spec Strip
-    spec_y = cy + ch - 134
-    icon_rules = [
-        ("표준 그리드", "48 × 48px 캔버스 내 40 × 40px 라이브 영역 + 상하좌우 4px 여백 고정"),
-        ("비율 리사이징", "레이아웃 규격(24/44/64px)에 맞춰 벡터 비율 그대로 스케일링 적용"),
-        ("런처 앱 아이콘", "4px 안전 여백을 포함한 스퀘어클(#6977FA·#F26120·#23A696) 표준화")
-    ]
-    draw.rounded_rectangle([c2_x + 20, spec_y, c2_x + c2_w - 20, cy + ch - 20], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    ry_i = spec_y + 18
-    for rk, rv in icon_rules:
-        draw.text((c2_x + 36, ry_i), f"• {rk}", font=get_font(11, 'bold'), fill=HT_RED)
-        draw.text((c2_x + 132, ry_i), rv, font=get_font(11, 'regular'), fill=TEXT_MAIN)
-        ry_i += 30
+        # Clean Icon Rules beside the keyline grid (fills right half cleanly)
+        rx_ic = bx + 22 + gw_t + 16
+        draw.text((rx_ic, ic_y + 18), "48×48px ICON GRID", font=get_font(10, 'bold'), fill=HT_RED)
+        ic_pts = [
+            "40×40px 라이브 영역",
+            "상하좌우 4px 안전 여백",
+            "24/44/64px 비율 스케일",
+            "런처 스퀘어클 표준화"
+        ]
+        iy_p = ic_y + 42
+        for pt in ic_pts:
+            draw.text((rx_ic, iy_p), f"· {pt}", font=get_font(10, 'medium'), fill=TEXT_MAIN)
+            iy_p += 21
 
-    # ---------------------------------------------------------
-    # COL 3: SPACING / RADIUS / STROKE / EFFECT & COMPONENT KIT (x=1260, w=560)
-    # ---------------------------------------------------------
-    c3_x, c3_w = 1260, 560
-    draw.rounded_rectangle([c3_x, cy, c3_x + c3_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=c3_x + 24, cy=cy + 34, text="FOUNDATION 03 · TOKENS & KIT", font=get_font(10, 'bold'), theme='teal', pad_x=10, height=24)
-    draw.text((c3_x + 24, cy + 64), "스페이싱 · 래디어스 · 컴포넌트 킷", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c3_x + 24, cy + 90), "4px 배수 스페이싱 · 5단 라운드 · 도메인 토글 & 공통 시스템바", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    # --- CARD C: SPACING / RADIUS / BORDER / SHADOW (x=1260, w=560) ---
+    cx, cw = 1260, 560
+    draw.rounded_rectangle([cx, r1_y, cx + cw, r1_y + r1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_c = draw_pill(draw, left_x=cx + 22, cy=r1_y + 28, text="03 · LAYOUT TOKENS", font=get_font(9.5, 'bold'), theme='teal', pad_x=10, height=22)
+    draw.text((cx + 22 + bw_c + 10, r1_y + 28), "4px 그리드 · 래디어스 · 보더 · 섀도우", font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
 
-    # 1) Spacing 4px Scale Card
-    sp_y = cy + 122
-    draw.rounded_rectangle([c3_x + 24, sp_y, c3_x + c3_w - 24, sp_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 40, sp_y + 14), "SPACING TOKENS · space/4 ~ space/56 (4px Grid)", font=get_font(10, 'bold'), fill=HT_RED)
+    # Row 1: Spacing 4px Scale
+    sp_y = r1_y + 56
+    draw.text((cx + 24, sp_y), "SPACING · space/4 ~ space/56 (4px Base)", font=get_font(9.5, 'bold'), fill=HT_RED)
     sp_vals = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56]
-    sx_p = c3_x + 40
+    sx_p = cx + 24
     for sv in sp_vals:
-        bw_sp = 32
-        draw.rounded_rectangle([sx_p, sp_y + 40, sx_p + bw_sp, sp_y + 74], radius=6, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        bar_h = max(4, int((sv / 56) * 14))
-        draw.rectangle([sx_p + 6, sp_y + 56 - bar_h, sx_p + bw_sp - 6, sp_y + 56], fill=(242, 97, 32))
-        draw.text((sx_p + bw_sp // 2, sp_y + 65), str(sv), font=get_font(8.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        bw_sp = 34
+        draw.rounded_rectangle([sx_p, sp_y + 20, sx_p + bw_sp, sp_y + 62], radius=6, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        bar_h = max(4, int((sv / 56) * 18))
+        draw.rectangle([sx_p + 7, sp_y + 44 - bar_h, sx_p + bw_sp - 7, sp_y + 44], fill=(242, 97, 32))
+        draw.text((sx_p + bw_sp // 2, sp_y + 53), str(sv), font=get_font(8.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
         sx_p += bw_sp + 3
 
-    # 2) Corner Radius (5-Step) + Border & Elevation Shadow
-    cr_y = sp_y + 104
-    draw.rounded_rectangle([c3_x + 24, cr_y, c3_x + c3_w - 24, cr_y + 106], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 40, cr_y + 14), "BORDER RADIUS TOKENS (5-Step)", font=get_font(10, 'bold'), fill=HT_BLUE)
+    # Row 2: Border Radius 5-Step
+    cr_y = sp_y + 78
+    draw.line([(cx + 24, cr_y - 6), (cx + cw - 24, cr_y - 6)], fill=(241, 245, 249), width=1)
+    draw.text((cx + 24, cr_y + 4), "BORDER RADIUS (5-Step)", font=get_font(9.5, 'bold'), fill=HT_BLUE)
     radii = [("radius/xs", "2px", 2), ("radius/sm", "4px", 4), ("radius/md", "8px", 8), ("radius/xl", "22px", 14), ("radius/full", "999px", 22)]
-    rx_p = c3_x + 40
+    rx_p = cx + 24
     for rlbl, rval, rpx in radii:
-        rw_r = 90
-        draw.rounded_rectangle([rx_p, cr_y + 38, rx_p + rw_r, cr_y + 88], radius=rpx, fill=(255, 255, 255), outline=(244, 0, 68), width=2)
-        draw.text((rx_p + rw_r // 2, cr_y + 56), rlbl, font=get_font(9.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        draw.text((rx_p + rw_r // 2, cr_y + 73), rval, font=get_font(9.5, 'medium'), fill=TEXT_SUB, anchor='mm')
-        rx_p += rw_r + 8
+        rw_r = 95
+        draw.rounded_rectangle([rx_p, cr_y + 24, rx_p + rw_r, cr_y + 72], radius=rpx, fill=(255, 255, 255), outline=(244, 0, 68), width=2)
+        draw.text((rx_p + rw_r // 2, cr_y + 41), rlbl, font=get_font(9.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        draw.text((rx_p + rw_r // 2, cr_y + 57), rval, font=get_font(9, 'medium'), fill=TEXT_SUB, anchor='mm')
+        rx_p += rw_r + 9
 
-    # 3) Border Width & Elevation Shadow Row
-    st_y = cr_y + 118
-    draw.rounded_rectangle([c3_x + 24, st_y, c3_x + 272, st_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 38, st_y + 14), "BORDER WIDTH", font=get_font(10, 'bold'), fill=TEXT_MAIN)
+    # Row 3: Border Width & Elevation Shadow (side-by-side cleanly)
+    bs_y = cr_y + 88
+    draw.line([(cx + 24, bs_y - 6), (cx + cw - 24, bs_y - 6)], fill=(241, 245, 249), width=1)
+    draw.text((cx + 24, bs_y + 4), "BORDER WIDTH", font=get_font(9.5, 'bold'), fill=TEXT_MAIN)
     for si, (sl, sw_px) in enumerate([("border/thin · 1px", 1), ("border/base · 2px", 2), ("border/thick · 3px", 3)]):
-        ly_s = st_y + 40 + si * 18
-        draw.line([(c3_x + 38, ly_s), (c3_x + 126, ly_s)], fill=(244, 0, 68), width=sw_px)
-        draw.text((c3_x + 136, ly_s), sl, font=get_font(9, 'medium'), fill=TEXT_SUB, anchor='lm')
+        ly_s = bs_y + 28 + si * 21
+        draw.line([(cx + 24, ly_s), (cx + 114, ly_s)], fill=(244, 0, 68), width=sw_px)
+        draw.text((cx + 124, ly_s), sl, font=get_font(9.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
-    draw.rounded_rectangle([c3_x + 286, st_y, c3_x + c3_w - 24, st_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c3_x + 300, st_y + 14), "ELEVATION SHADOW", font=get_font(10, 'bold'), fill=TEXT_MAIN)
+    draw.line([(cx + 276, bs_y + 4), (cx + 276, r1_y + r1_h - 18)], fill=BORDER_LIGHT, width=1)
+    draw.text((cx + 294, bs_y + 4), "ELEVATION SHADOW", font=get_font(9.5, 'bold'), fill=TEXT_MAIN)
     for ei, (el, ev) in enumerate([("shadow/sm", "Y1 Blur2 · 10%"), ("shadow/md", "Y1 Blur2 · 16%"), ("shadow/lg", "Y1 Blur4 · 30%")]):
-        ly_e = st_y + 38 + ei * 18
-        draw.text((c3_x + 300, ly_e), el, font=get_font(9, 'bold'), fill=HT_RED, anchor='lm')
-        draw.text((c3_x + 382, ly_e), ev, font=get_font(9, 'regular'), fill=TEXT_SUB, anchor='lm')
+        ly_e = bs_y + 28 + ei * 21
+        draw.text((cx + 294, ly_e), el, font=get_font(9.5, 'bold'), fill=HT_RED, anchor='lm')
+        draw.text((cx + 382, ly_e), ev, font=get_font(9.5, 'regular'), fill=TEXT_SUB, anchor='lm')
 
-    # 4) Official Dark Surface Component Kit (Toggles + 4-Stage Progress + Common System Bar)
-    dk_y = st_y + 106
-    dk_h = cy + ch - dk_y - 20
-    draw.rounded_rectangle([c3_x + 24, dk_y, c3_x + c3_w - 24, dk_y + dk_h], radius=14, fill=(24, 28, 38))
-    draw_pill(draw, left_x=c3_x + 42, cy=dk_y + 26, text="OFFICIAL COMPONENT KIT (FIGMA)", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=10, height=22)
+    # =========================================================
+    # ROW 2 (y=566..960, h=394): FULL-WIDTH 4-COLUMN COMPONENT KIT
+    # =========================================================
+    r2_y, r2_h = 566, 394
+    draw.rounded_rectangle([100, r2_y, 1820, r2_y + r2_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_k = draw_pill(draw, left_x=124, cy=r2_y + 30, text="04 · WALLPAD UI COMPONENT KIT (FIGMA)", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=12, height=22)
+    draw.text((124 + bw_k + 14, r2_y + 30), "양산 월패드 전 화면에 표준 적용된 버튼 · 스위치 · 디밍/모드 · 탭/슬라이더 · 공통 시스템바 컴포넌트", font=get_font(12, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
-    # Domain Toggle Switches (Off, Comm #6977FA, Control #F26120, Info #23A696)
-    draw.text((c3_x + 42, dk_y + 52), "Domain Toggle Switches", font=get_font(10.5, 'bold'), fill=(148, 163, 184))
-    toggles = [
-        ("OFF", (197, 197, 197), False),
-        ("소통 ON", (105, 119, 250), True),
-        ("제어 ON", (242, 97, 32), True),
-        ("정보 ON", (35, 166, 150), True),
-    ]
-    tx_p = c3_x + 42
-    for tlbl, tcol, is_on in toggles:
-        draw.rounded_rectangle([tx_p, dk_y + 72, tx_p + 56, dk_y + 98], radius=13, fill=tcol)
-        kx = tx_p + 43 if is_on else tx_p + 13
-        draw.ellipse([kx - 14, dk_y + 71, kx + 14, dk_y + 99], fill=(255, 255, 255), outline=(197, 197, 197), width=1)
-        draw.text((tx_p + 28, dk_y + 112), tlbl, font=get_font(9.5, 'medium'), fill=(203, 213, 225), anchor='mm')
-        tx_p += 122
+    # 4 Equal Component Columns (each w=404, gap=18 -> 124 + 4*404 + 3*18 = 1794)
+    col_w = 404
+    col_gap = 18
+    c_top = r2_y + 58
+    c_bot = r2_y + r2_h - 22
 
-    # 4-Stage Status Progress Bars (#36C3FF -> #ACD933 -> #FCC74B -> #F26120)
-    draw.text((c3_x + 42, dk_y + 134), "4-Stage Level Progress Bars", font=get_font(10.5, 'bold'), fill=(148, 163, 184))
-    progs = [((54, 195, 255), 0.28), ((172, 217, 51), 0.50), ((252, 199, 75), 0.74), ((242, 97, 32), 1.0)]
-    px_p = c3_x + 42
-    for pcol, pct in progs:
-        pw_p = 108
-        draw.rounded_rectangle([px_p, dk_y + 156, px_p + pw_p, dk_y + 170], radius=7, fill=(45, 55, 72), outline=(255, 255, 255), width=1)
-        fill_w = max(14, int(pw_p * pct))
-        draw.rounded_rectangle([px_p, dk_y + 156, px_p + fill_w, dk_y + 170], radius=7, fill=pcol)
-        px_p += pw_p + 15
+    # --- COMP COL 1: BUTTONS, STEPPERS & MEDIA CONTROLS ---
+    k1 = 124
+    draw.rounded_rectangle([k1, c_top, k1 + col_w, c_bot], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((k1 + 18, c_top + 16), "A. Action CTAs · Steppers · Media", font=get_font(11, 'bold'), fill=TEXT_MAIN)
 
-    # Common Android System Bar (Normal #232222 + Emergency Alert #FF2300)
-    draw.text((c3_x + 42, dk_y + 184), "Common Android System Bar (Normal / Emergency)", font=get_font(10.5, 'bold'), fill=(148, 163, 184))
-    draw.rounded_rectangle([c3_x + 42, dk_y + 204, c3_x + c3_w - 42, dk_y + 236], radius=8, fill=(35, 34, 34), outline=(71, 85, 105), width=1)
-    draw.text((c3_x + 60, dk_y + 220), "← 뒤로   ·   홈   ·   최근앱", font=get_font(10.5, 'bold'), fill=(226, 232, 240), anchor='lm')
-    draw.text((c3_x + c3_w - 60, dk_y + 220), "CAM · NET · 오후 12:34", font=get_font(10, 'medium'), fill=(203, 213, 225), anchor='rm')
+    # Solid & Outline Pill CTAs
+    draw.rounded_rectangle([k1 + 18, c_top + 46, k1 + 134, c_top + 86], radius=20, fill=(242, 97, 32))
+    draw.text((k1 + 76, c_top + 66), "통화종료", font=get_font(12, 'bold'), fill=(255, 255, 255), anchor='mm')
+    draw.rounded_rectangle([k1 + 146, c_top + 46, k1 + 262, c_top + 86], radius=20, fill=(255, 255, 255), outline=(71, 71, 71), width=1)
+    draw.text((k1 + 204, c_top + 66), "문열기", font=get_font(12, 'medium'), fill=TEXT_MAIN, anchor='mm')
+    draw.rounded_rectangle([k1 + 274, c_top + 46, k1 + 386, c_top + 86], radius=20, fill=(255, 255, 255), outline=(203, 213, 225), width=1)
+    draw.text((k1 + 330, c_top + 66), "화면저장", font=get_font(12, 'medium'), fill=(148, 163, 184), anchor='mm')
 
-    draw.rounded_rectangle([c3_x + 42, dk_y + 244, c3_x + c3_w - 42, dk_y + 276], radius=8, fill=(255, 35, 0))
-    draw.text((c3_x + 60, dk_y + 260), "← 뒤로   ·   홈   ·   최근앱", font=get_font(10.5, 'bold'), fill=(255, 255, 255), anchor='lm')
-    draw.text((c3_x + c3_w - 60, dk_y + 260), "긴급 경보 · 오후 12:34", font=get_font(10, 'bold'), fill=(255, 255, 255), anchor='rm')
+    # Temperature Steppers & Navigation Circles
+    draw.text((k1 + 18, c_top + 106), "Circular Steppers & Paging", font=get_font(9.5, 'medium'), fill=TEXT_SUB)
+    st_y2 = c_top + 130
+    for si, (sym, col_b) in enumerate([("+", TEXT_MAIN), ("-", TEXT_MAIN), ("<", TEXT_MAIN), (">", (180, 180, 180))]):
+        scx = k1 + 42 + si * 58
+        draw.ellipse([scx - 20, st_y2, scx + 20, st_y2 + 40], fill=(255, 255, 255), outline=col_b, width=1)
+        draw.text((scx, st_y2 + 20), sym, font=get_font(16, 'bold'), fill=col_b, anchor='mm')
+    draw.text((k1 + 292, st_y2 + 20), "22°C", font=get_font(20, 'bold'), fill=(242, 97, 32), anchor='lm')
+
+    # Media / Recording Controls (from Figma SVG: Play, Stop, REC Orange, Pause)
+    draw.text((k1 + 18, c_top + 190), "Video / Voice Memo Controls", font=get_font(9.5, 'medium'), fill=TEXT_SUB)
+    draw.rounded_rectangle([k1 + 18, c_top + 214, k1 + col_w - 18, c_bot - 16], radius=12, fill=(30, 35, 48))
+    mc_y = c_top + 256
+    mx1 = k1 + 66
+    draw.ellipse([mx1 - 22, mc_y - 22, mx1 + 22, mc_y + 22], outline=(255, 255, 255), width=2)
+    draw.polygon([(mx1 - 6, mc_y - 9), (mx1 - 6, mc_y + 9), (mx1 + 10, mc_y)], fill=(255, 255, 255))
+    mx2 = k1 + 154
+    draw.ellipse([mx2 - 22, mc_y - 22, mx2 + 22, mc_y + 22], outline=(255, 255, 255), width=2)
+    draw.rounded_rectangle([mx2 - 8, mc_y - 8, mx2 + 8, mc_y + 8], radius=2, fill=(255, 255, 255))
+    mx3 = k1 + 242
+    draw.ellipse([mx3 - 22, mc_y - 22, mx3 + 22, mc_y + 22], outline=(242, 97, 32), width=2)
+    draw.ellipse([mx3 - 9, mc_y - 9, mx3 + 9, mc_y + 9], fill=(242, 97, 32))
+    mx4 = k1 + 330
+    draw.ellipse([mx4 - 22, mc_y - 22, mx4 + 22, mc_y + 22], outline=(255, 255, 255), width=2)
+    draw.rounded_rectangle([mx4 - 8, mc_y - 9, mx4 - 2, mc_y + 9], radius=1, fill=(255, 255, 255))
+    draw.rounded_rectangle([mx4 + 2, mc_y - 9, mx4 + 8, mc_y + 9], radius=1, fill=(255, 255, 255))
+
+    # --- COMP COL 2: DOMAIN TOGGLES, DIMMING & MODE PILLS ---
+    k2 = k1 + col_w + col_gap
+    draw.rounded_rectangle([k2, c_top, k2 + col_w, c_bot], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((k2 + 18, c_top + 16), "B. Domain Toggles · Dimming · Modes", font=get_font(11, 'bold'), fill=TEXT_MAIN)
+
+    toggles = [("OFF", (197, 197, 197), False), ("소통", (105, 119, 250), True), ("제어", (242, 97, 32), True), ("정보", (35, 166, 150), True)]
+    for ti, (tl, tc, is_on) in enumerate(toggles):
+        tx = k2 + 24 + ti * 94
+        draw.rounded_rectangle([tx, c_top + 46, tx + 56, c_top + 72], radius=13, fill=tc)
+        kx = tx + 43 if is_on else tx + 13
+        draw.ellipse([kx - 14, c_top + 45, kx + 14, c_top + 73], fill=(255, 255, 255), outline=(197, 197, 197), width=1)
+        draw.text((tx + 28, c_top + 86), tl, font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+
+    draw.text((k2 + 18, c_top + 106), "Lighting Dimming Tile (OFF / ON 8-Step)", font=get_font(9.5, 'medium'), fill=TEXT_SUB)
+    draw.rounded_rectangle([k2 + 18, c_top + 128, k2 + 154, c_top + 184], radius=14, fill=(255, 255, 255), outline=(242, 97, 32), width=2)
+    draw.text((k2 + 86, c_top + 156), "거실 OFF", font=get_font(11.5, 'bold'), fill=(242, 97, 32), anchor='mm')
+    draw.rounded_rectangle([k2 + 168, c_top + 128, k2 + 322, c_top + 184], radius=14, fill=(242, 97, 32))
+    draw.text((k2 + 245, c_top + 156), "큰방 ON · 3", font=get_font(11.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+    for bi in range(8):
+        by_d = c_top + 178 - bi * 7
+        b_col = (242, 97, 32) if bi < 3 else (216, 222, 232)
+        draw.rounded_rectangle([k2 + 334, by_d, k2 + 382, by_d + 4], radius=2, fill=b_col)
+
+    draw.text((k2 + 18, c_top + 204), "HVAC · Ventilation Mode Selector", font=get_font(9.5, 'medium'), fill=TEXT_SUB)
+    modes = [("자동", True), ("냉방", False), ("제습", False), ("송풍", False), ("취침", False)]
+    for mi, (ml, act) in enumerate(modes):
+        mx = k2 + 18 + mi * 75
+        fill_m = (242, 97, 32) if act else (255, 255, 255)
+        out_m = (242, 97, 32) if act else BORDER_LIGHT
+        tc_m = (255, 255, 255) if act else TEXT_MAIN
+        draw.rounded_rectangle([mx, c_top + 228, mx + 66, c_top + 266], radius=19, fill=fill_m, outline=out_m, width=1)
+        draw.text((mx + 33, c_top + 247), ml, font=get_font(11, 'bold'), fill=tc_m, anchor='mm')
+
+    # --- COMP COL 3: GNB TABS, PROGRESS BARS & SLIDERS ---
+    k3 = k2 + col_w + col_gap
+    draw.rounded_rectangle([k3, c_top, k3 + col_w, c_bot], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((k3 + 18, c_top + 16), "C. Domain GNB · Progress · Sliders", font=get_font(11, 'bold'), fill=TEXT_MAIN)
+
+    draw.rounded_rectangle([k3 + 18, c_top + 44, k3 + col_w - 18, c_top + 84], radius=8, fill=(105, 119, 250))
+    draw.rectangle([k3 + 96, c_top + 44, k3 + 194, c_top + 84], fill=(79, 91, 213))
+    gnb_items = [(k3 + 56, "통화", True), (k3 + 145, "세대현관", True), (k3 + 244, "공동현관", False), (k3 + 336, "경비실", False)]
+    for gx_i, gt, gact in gnb_items:
+        draw.text((gx_i, c_top + 64), gt, font=get_font(11, 'bold' if gact else 'medium'), fill=(255, 255, 255) if gact else (210, 218, 255), anchor='mm')
+
+    draw.text((k3 + 18, c_top + 102), "4-Stage Level & Air Quality Progress", font=get_font(9.5, 'medium'), fill=TEXT_SUB)
+    progs = [("좋음", (54, 195, 255), 0.28), ("보통", (172, 217, 51), 0.54), ("나쁨", (252, 199, 75), 0.78), ("위험", (242, 97, 32), 1.0)]
+    for pi, (pl, pcol, pct) in enumerate(progs):
+        py_p = c_top + 124 + pi * 24
+        draw.text((k3 + 18, py_p + 6), pl, font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        bar_x = k3 + 60
+        bar_w = col_w - 78
+        draw.rounded_rectangle([bar_x, py_p, bar_x + bar_w, py_p + 12], radius=6, fill=(226, 232, 240))
+        draw.rounded_rectangle([bar_x, py_p, bar_x + int(bar_w * pct), py_p + 12], radius=6, fill=pcol)
+
+    draw.text((k3 + 18, c_top + 230), "Volume & HEMS Target Slider", font=get_font(9.5, 'medium'), fill=TEXT_SUB)
+    sl_y = c_top + 264
+    draw.rounded_rectangle([k3 + 18, sl_y - 4, k3 + col_w - 18, sl_y + 4], radius=4, fill=(226, 232, 240))
+    draw.rounded_rectangle([k3 + 18, sl_y - 4, k3 + 230, sl_y + 4], radius=4, fill=(105, 119, 250))
+    draw.ellipse([k3 + 216, sl_y - 14, k3 + 244, sl_y + 14], fill=(105, 119, 250))
+    draw.ellipse([k3 + 223, sl_y - 7, k3 + 237, sl_y + 7], fill=(255, 255, 255))
+    draw.rectangle([k3 + 318, sl_y - 10, k3 + 321, sl_y + 10], fill=(242, 97, 32))
+    draw.text((k3 + 320, sl_y - 18), "목표", font=get_font(8.5, 'bold'), fill=(242, 97, 32), anchor='mm')
+
+    # --- COMP COL 4: COMMON SYSTEM BARS & FEEDBACK TOASTS (DARK CARD) ---
+    k4 = k3 + col_w + col_gap
+    draw.rounded_rectangle([k4, c_top, k4 + col_w, c_bot], radius=12, fill=(20, 25, 36))
+    draw.text((k4 + 18, c_top + 16), "D. System Bars · Toasts · Badges", font=get_font(11, 'bold'), fill=(255, 255, 255))
+
+    draw.text((k4 + 18, c_top + 44), "Common Android System Bar (Normal)", font=get_font(9, 'medium'), fill=(148, 163, 184))
+    draw.rounded_rectangle([k4 + 18, c_top + 64, k4 + col_w - 18, c_top + 100], radius=8, fill=(35, 34, 34), outline=(71, 85, 105), width=1)
+    draw.text((k4 + 34, c_top + 82), "← 뒤로  ·  홈  ·  최근앱", font=get_font(10.5, 'bold'), fill=(241, 245, 249), anchor='lm')
+    draw.text((k4 + col_w - 32, c_top + 82), "CAM · NET · 오후 12:34", font=get_font(9.5, 'medium'), fill=(203, 213, 225), anchor='rm')
+
+    draw.text((k4 + 18, c_top + 114), "Emergency Alert System Bar (#FF2300)", font=get_font(9, 'medium'), fill=(252, 165, 165))
+    draw.rounded_rectangle([k4 + 18, c_top + 134, k4 + col_w - 18, c_top + 170], radius=8, fill=(255, 35, 0))
+    draw.text((k4 + 34, c_top + 152), "← 뒤로  ·  홈  ·  최근앱", font=get_font(10.5, 'bold'), fill=(255, 255, 255), anchor='lm')
+    draw.text((k4 + col_w - 32, c_top + 152), "긴급 경보 · 오후 12:34", font=get_font(9.5, 'bold'), fill=(255, 255, 255), anchor='rm')
+
+    draw.text((k4 + 18, c_top + 186), "System Feedback Toast & Status Badges", font=get_font(9, 'medium'), fill=(148, 163, 184))
+    draw.rounded_rectangle([k4 + 18, c_top + 206, k4 + col_w - 18, c_top + 240], radius=17, fill=(65, 68, 76))
+    draw.text((k4 + col_w // 2, c_top + 223), "적용이 완료되었습니다", font=get_font(11, 'bold'), fill=(255, 255, 255), anchor='mm')
+
+    badges = [("알림 1", (255, 54, 69)), ("CAM ON", (35, 166, 150)), ("NET OK", (105, 119, 250)), ("외출 방범", (242, 97, 32))]
+    bx_s = k4 + 18
+    for bl, bcol in badges:
+        bw_s = 86
+        draw.rounded_rectangle([bx_s, c_top + 254, bx_s + bw_s, c_top + 282], radius=14, fill=bcol)
+        draw.text((bx_s + bw_s // 2, c_top + 268), bl, font=get_font(9.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+        bx_s += bw_s + 8
 
     draw_footer(draw, 7)
     img.save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
