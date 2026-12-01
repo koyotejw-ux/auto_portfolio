@@ -295,7 +295,7 @@ def make_slide_01():
          "데스크톱 관제실뿐 아니라 10인치 현장 태블릿(16:10)과 모바일(9:16)까지 실시간 설비 가동 상태와 병목을 즉시 관제합니다."),
         ("03", "역할 기반 인터페이스", "경영진/작업자 역할별 고유 인터페이스", "Role-Based Ergonomic Interface",
          "CEO/공장장 핵심 KPI 대시보드와 현장 작업자 공정 스케줄러를 분리하여 과도한 정보 장벽 없이 1초 내 직관 조작을 지원합니다."),
-        ("04", "아토믹 토큰 체계", "150개 표준 에셋 엔터프라이즈 디자인 시스템", "Atomic Design System & Multi-Tenant",
+        ("04", "아토믹 토큰 체계", "표준 토큰 기반 엔터프라이즈 디자인 시스템", "Atomic Design System & Multi-Tenant",
          "Atoms부터 Templates까지 4계층 아토믹 규격과 테넌트 테마 주입 체계를 완성하여 13개 비즈니스 모듈의 일관성을 실현했습니다.")
     ]
     
@@ -373,7 +373,7 @@ def make_slide_01():
     specs = [
         ("PROJECT ROLE", "서비스 기획 100% · UI/UX 아키텍처 100%", "스마트 제조 현장 문제 정의 · IA 정보 설계 · 와이어프레임 · UI 디자인 총괄"),
         ("PERIOD & TIMELINE", "2026.03 - 현재 (클라우드 SaaS 라이브)", "수주-생산-품질-재고 13대 모듈 실시간 연동 및 59개 인터랙티브 화면 상용 검증"),
-        ("DESIGN SYSTEM", "아토믹 토큰 아키텍처 (150+ 에셋)", "4/8pt 베이스라인 · 일렉트릭 블루(#0051FF) & 옵시디언 다크 · 다중 테넌트 테마 주입"),
+        ("DESIGN SYSTEM", "아토믹 토큰 & 멀티 테넌트 디자인 시스템", "4/8pt 베이스라인 · 일렉트릭 블루(#0051FF) & 옵시디언 다크 · 다중 테넌트 테마 주입"),
         ("DELIVERY & RELEASE", "멀티 디바이스 반응형 웹 & 라이브 프로토타입", "데스크톱 16:9 · 현장 태블릿 16:10 · 모바일 9:16 최적화 뷰포트 인터랙션 완비")
     ]
     
@@ -1257,7 +1257,7 @@ def make_slide_06():
 
 
 def make_slide_07():
-    base = Image.new('RGB', (W, H), (255, 255, 255))
+    base = Image.new('RGB', (W, H), (248, 250, 252))
     draw = ImageDraw.Draw(base)
     
     # 1. Slide Header
@@ -1265,9 +1265,9 @@ def make_slide_07():
         draw, 
         slide_num=7, 
         category_kr="디자인 시스템 | 브랜드 아이덴티티 & 아토믹 컴포넌트 아키텍처", 
-        title_black="150개 이상의 표준 UI 에셋과 토큰으로 구축한 ", 
+        title_black="표준 토큰과 아토믹 컴포넌트로 구축한 ", 
         title_blue="엔터프라이즈 디자인 시스템", 
-        subtitle_kr="원자(Atoms), 분자(Molecules), 유기체(Organisms), 템플릿(Templates) 계층 및 기하학 키라인 조형 체계"
+        subtitle_kr="원자(Atoms), 분자(Molecules), 유기체(Organisms), 템플릿(Templates) 계층 및 멀티 디바이스 일관성 체계"
     )
     
     # Coordinates matching Behance Standard
@@ -1607,7 +1607,7 @@ def make_slide_07():
     # -------------------------------------------------------------
     draw.rounded_rectangle([colB_x, r2_y, colB_x + colB_w, r2_y + r2_h], radius=16, fill=(255, 255, 255), outline=(226, 232, 240), width=1)
     b5_box = draw_pill_badge(draw, left_x=colB_x + 28, cy=r2_y + 32, text="FOUNDATION 05", font=get_font(9.5, 'bold'), theme='blue', has_dot=False, pad_x=8, height=22)
-    draw.text((b5_box[2] + 14, r2_y + 32), "프로덕션 아토믹 UI 컴포넌트 킷 (150+ 에셋)", font=get_font(13.5, 'bold'), fill=(15, 23, 42), anchor='lm')
+    draw.text((b5_box[2] + 14, r2_y + 32), "프로덕션 아토믹 UI 컴포넌트 킷", font=get_font(13.5, 'bold'), fill=(15, 23, 42), anchor='lm')
     draw.line([(colB_x + 28, r2_y + 54), (colB_x + colB_w - 28, r2_y + 54)], fill=(241, 245, 249), width=1)
     
     k1_y = r2_y + 68
@@ -1686,8 +1686,40 @@ def make_slide_07():
     for b_txt, b_thm, b_dt in badges:
         _, _, b_end, _ = draw_pill_badge(draw, left_x=cur_bx, cy=bdg_y + 14, text=b_txt, font=get_font(9.5, 'bold'), theme=b_thm, has_dot=b_dt, dark_mode=False, pad_x=8, height=24)
         cur_bx = b_end + 8
+
+    # Bottom Balanced Component Row: Live Toast Feedback + Control Toggles & Progress Bar
+    fb_y = bdg_y + 42
+    fb_h = 56
+    fb_w1 = int((colB_w - 56 - 16) * 0.54)
+    fb_x1 = colB_x + 28
+    # Left: Dark System Toast Bar
+    draw.rounded_rectangle([fb_x1, fb_y, fb_x1 + fb_w1, fb_y + fb_h], radius=10, fill=(15, 23, 42), outline=(30, 41, 59), width=1)
+    draw.ellipse([fb_x1 + 16, fb_y + fb_h // 2 - 5, fb_x1 + 26, fb_y + fb_h // 2 + 5], fill=(16, 185, 129))
+    draw.text((fb_x1 + 36, fb_y + 19), "작업지시 #WO-042 현장 배포 완료", font=get_font(10, 'bold'), fill=(255, 255, 255), anchor='lm')
+    draw.text((fb_x1 + 36, fb_y + 38), "대표이사 모바일 알림 · ERP 재고 실시간 동기화", font=get_font(8.8, 'regular'), fill=(148, 163, 184), anchor='lm')
+    draw.rounded_rectangle([fb_x1 + fb_w1 - 58, fb_y + 16, fb_x1 + fb_w1 - 14, fb_y + 40], radius=6, fill=(37, 99, 235))
+    draw.text((fb_x1 + fb_w1 - 36, fb_y + 28), "확인", font=get_font(9, 'bold'), fill=(255, 255, 255), anchor='mm')
+
+    # Right: Toggle Switches & Progress Indicator
+    fb_x2 = fb_x1 + fb_w1 + 16
+    fb_x2_end = colB_x + colB_w - 28
+    draw.rounded_rectangle([fb_x2, fb_y, fb_x2_end, fb_y + fb_h], radius=10, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
+    # Toggle ON
+    draw.text((fb_x2 + 14, fb_y + 19), "자동 알림", font=get_font(9.2, 'bold'), fill=(51, 65, 85), anchor='lm')
+    draw.rounded_rectangle([fb_x2 + 78, fb_y + 11, fb_x2 + 112, fb_y + 27], radius=8, fill=(37, 99, 235))
+    draw.ellipse([fb_x2 + 97, fb_y + 13, fb_x2 + 109, fb_y + 25], fill=(255, 255, 255))
+    # Toggle OFF
+    draw.text((fb_x2 + 128, fb_y + 19), "라인 잠금", font=get_font(9.2, 'bold'), fill=(100, 116, 139), anchor='lm')
+    draw.rounded_rectangle([fb_x2 + 192, fb_y + 11, fb_x2 + 226, fb_y + 27], radius=8, fill=(203, 213, 225))
+    draw.ellipse([fb_x2 + 195, fb_y + 13, fb_x2 + 207, fb_y + 25], fill=(255, 255, 255))
+    # Mini OEE Progress Bar
+    draw.text((fb_x2 + 14, fb_y + 40), "공정 달성률", font=get_font(8.8, 'medium'), fill=(100, 116, 139), anchor='lm')
+    pb_x1, pb_x2 = fb_x2 + 86, fb_x2_end - 54
+    draw.rounded_rectangle([pb_x1, fb_y + 36, pb_x2, fb_y + 44], radius=4, fill=(226, 232, 240))
+    draw.rounded_rectangle([pb_x1, fb_y + 36, pb_x1 + int((pb_x2 - pb_x1) * 0.88), fb_y + 44], radius=4, fill=(37, 99, 235))
+    draw.text((fb_x2_end - 14, fb_y + 40), "88%", font=get_font(9.5, 'bold'), fill=(37, 99, 235), anchor='rm')
         
-    draw.text((colB_x + 28, r2_y + r2_h - 18), "파운데이션 토큰 100% 바인딩: 코너 라운딩(sm/base/lg/xl), 24dp 벡터 아이콘, 컴포넌트 킷 실기기 동기화", font=get_font(9, 'regular'), fill=(100, 116, 139))
+    draw.text((colB_x + 28, r2_y + r2_h - 18), "파운데이션 토큰 100% 바인딩: 코너 라운딩(sm/base/lg/xl), 24dp 벡터 아이콘, 멀티 디바이스 실기기 동기화", font=get_font(9, 'regular'), fill=(100, 116, 139))
     
     draw_slide_footer(draw, 7)
     base.save(f'{OUT_DIR}/slide_07.png')
