@@ -280,36 +280,23 @@ def make_page_01_cover():
 
 
 # =============================================================
-# PAGE 02: ULTRA-MINIMAL CJW INDEX (PRETENDARD + POINT ACCENTS)
+# PAGE 02: PURE ULTRA-MINIMAL KOREAN INDEX (ZERO BULLETS/BARS)
 # =============================================================
 def make_page_02_index():
-    im = make_cjw_dark_backdrop(mesh_intensity=0.22, right_shift=60)
+    im = make_cjw_dark_backdrop(mesh_intensity=0.20, right_shift=60)
     draw = ImageDraw.Draw(im)
 
-    # Minimal Top Bar
+    # Minimal Top Hairline
     draw.line([(110, 56), (1810, 56)], fill=LINE_DARK, width=1)
     paste_cjw_logo(im, 110, 74, target_h=22)
-    draw.text((1810, 85), "2026  ·  정재웅 (JAEWOONG JUNG)", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
+    draw.text((1810, 85), "2026  ·  정재웅", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
 
-    # Left Minimal Anchor (generous negative space)
-    draw.ellipse([110, 214, 117, 221], fill=LIME_DOT)
-    draw.text((128, 217), "CONTENTS", font=get_font(11, 'semibold'), fill=CYAN_BRT, anchor='lm')
+    # Left Pure Typographic Anchor (Zero bullets, zero underline bars, zero fluff)
+    draw.text((110, 210), "목차", font=get_font(40, 'bold'), fill=TXT_WHT)
+    draw.text((110, 282), f"7 Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
 
-    draw.text((110, 250), "Selected", font=get_font(46, 'bold'), fill=TXT_WHT)
-    f_w = get_font(46, 'bold')
-    draw.text((110, 318), "Works", font=f_w, fill=TXT_WHT)
-    ww = draw.textlength("Works", font=f_w)
-    draw.text((110 + ww + 2, 318), ".", font=f_w, fill=LIME_DOT)
-
-    # Crisp 2-tone CJW point bar
-    draw.rectangle([110, 412, 164, 416], fill=CYAN_PRI)
-    draw.rectangle([164, 412, 180, 416], fill=LIME_DOT)
-
-    draw.text((110, 444), "핵심 7대 프로젝트 엄선", font=get_font(14, 'medium'), fill=TXT_SLV)
-    draw.text((110, 474), "Product Planner & UX/UI Designer", font=get_font(11.5, 'light'), fill=TXT_MUT)
-
-    # Right Ultra-Clean Single-Line 7-Project List (no boxes, no visual noise)
-    rx = 600
+    # Right Ultra-Clean Single-Line 7-Project List
+    rx = 560
     short_tags = [
         "0→1 서비스 기획 · 출결/수납 자동화",
         "다크 디자인 시스템 · 오행 레이더 UI",
@@ -327,26 +314,21 @@ def make_page_02_index():
         cy_r = ry + row_h // 2
         end_p = cur_p + len(proj["slides"]) - 1
 
-        if idx == 0:
-            draw.line([(rx, ry), (rx + 96, ry)], fill=CYAN_PRI, width=2)
-            draw.line([(rx + 96, ry), (1810, ry)], fill=LINE_DARK, width=1)
-        else:
-            draw.line([(rx, ry), (1810, ry)], fill=LINE_DARK, width=1)
+        draw.line([(rx, ry), (1810, ry)], fill=LINE_DARK, width=1)
 
-        # Number (CJW cyan point)
-        draw.text((rx, cy_r), proj["num"], font=get_font(14, 'bold'), fill=CYAN_BRT, anchor='lm')
+        # Clean Cyan Index Number (single restrained accent)
+        draw.text((rx, cy_r), proj["num"], font=get_font(13.5, 'semibold'), fill=CYAN_BRT, anchor='lm')
 
-        # Project Name (crisp Pretendard SemiBold white)
-        draw.text((rx + 66, cy_r), proj["name"], font=get_font(19.5, 'semibold'), fill=TXT_WHT, anchor='lm')
+        # Project Name
+        draw.text((rx + 64, cy_r), proj["name"], font=get_font(19, 'semibold'), fill=TXT_WHT, anchor='lm')
 
-        # Concise 1-phrase tag
-        draw.text((1160, cy_r), short_tags[idx], font=get_font(13, 'light'), fill=TXT_SLV, anchor='lm')
+        # Concise 1-line summary
+        draw.text((1140, cy_r), short_tags[idx], font=get_font(12.8, 'light'), fill=TXT_SLV, anchor='lm')
 
         # Clean Page Range
-        draw.text((1810, cy_r), f"{cur_p:02d} — {end_p:02d}", font=get_font(13.5, 'medium'), fill=TXT_MUT, anchor='rm')
+        draw.text((1810, cy_r), f"{cur_p:02d} — {end_p:02d}", font=get_font(13, 'regular'), fill=TXT_MUT, anchor='rm')
         cur_p = end_p + 1
 
-    # Bottom closing hairline under last row
     draw.line([(rx, start_y + len(PROJECTS) * row_h), (1810, start_y + len(PROJECTS) * row_h)], fill=LINE_DARK, width=1)
 
     draw_master_footer(draw, 2, "정재웅 포트폴리오", f"7대 핵심 프로젝트 엄선본 ({TOTAL_PAGES}페이지)", CYAN_BRT, dark_mode=True)
@@ -596,7 +578,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v17" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261202_v18" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
