@@ -1558,151 +1558,136 @@ def make_slide_13():
     # =========================================================
     r1_y, r1_h = 212, 328
 
-    # --- CARD A: TYPOGRAPHY (x=100, w=550) ---
+    # --- CARD A: TYPOGRAPHY (x=100, w=550) — Clean Monochrome Hierarchy ---
     ax, aw = 100, 550
     draw.rounded_rectangle([ax, r1_y, ax + aw, r1_y + r1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_a = draw_pill(draw, left_x=ax + 24, cy=r1_y + 28, text="01 · TYPOGRAPHY", font=get_font(9.5, 'bold'), theme='red', pad_x=10, height=22)
-    draw.text((ax + 24 + bw_a + 10, r1_y + 28), "Noto Sans CJK KR · LH 130%", font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    bw_a = draw_pill(draw, left_x=ax + 26, cy=r1_y + 30, text="01 · TYPOGRAPHY", font=get_font(9.5, 'bold'), theme='dark', pad_x=10, height=22)
+    draw.text((ax + 26 + bw_a + 12, r1_y + 30), "Noto Sans CJK KR · LH 130%", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
-    th_y = r1_y + 52
-    draw.rectangle([ax + 24, th_y, ax + aw - 24, th_y + 24], fill=(248, 250, 252))
-    draw.line([(ax + 24, th_y + 24), (ax + aw - 24, th_y + 24)], fill=BORDER_LIGHT, width=1)
-    draw.text((ax + 34, th_y + 12), "Token", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
-    draw.text((ax + 186, th_y + 12), "Size", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
-    draw.text((ax + 266, th_y + 12), "Weight", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
-    draw.text((ax + 336, th_y + 12), "Usage", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    th_y = r1_y + 56
+    draw.line([(ax + 26, th_y + 22), (ax + aw - 26, th_y + 22)], fill=BORDER_LIGHT, width=1)
+    draw.text((ax + 30, th_y + 10), "Token", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    draw.text((ax + 190, th_y + 10), "Size", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((ax + 272, th_y + 10), "Weight", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((ax + 340, th_y + 10), "Usage", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
 
+    # Consistent monochrome charcoal tokens differentiated cleanly by proportional size & weight
     typos = [
-        ("display/lg", "36px", "Medium", "온도 · HEMS 계측 수치", (35, 166, 150), 'medium'),
-        ("heading/lg", "26px", "Bold",   "상단 GNB · 도메인 헤더", (105, 119, 250), 'bold'),
-        ("heading/md", "26px", "Medium", "주요 본문 · 서브 수치", TEXT_MAIN, 'medium'),
-        ("title/lg",   "22px", "Medium", "서브 탭 · 설정 메뉴", (105, 119, 250), 'medium'),
-        ("title/md",   "20px", "Bold",   "카드 타이틀 · 섹션 헤더", (242, 97, 32), 'bold'),
-        ("body/lg",    "22px", "Medium", "상태 안내 · 기본 본문", TEXT_SUB, 'medium'),
-        ("label/md",   "18px", "Medium", "런처 아이콘 · 보조 라벨", TEXT_MAIN, 'medium'),
+        ("display/lg", "36px", "Medium", "온도 · HEMS 계측 수치", 14.5, 'medium'),
+        ("heading/lg", "26px", "Bold",   "상단 GNB · 도메인 헤더", 13.5, 'bold'),
+        ("heading/md", "26px", "Medium", "주요 본문 · 서브 수치", 13.0, 'medium'),
+        ("title/lg",   "22px", "Medium", "서브 탭 · 설정 메뉴", 12.2, 'medium'),
+        ("title/md",   "20px", "Bold",   "카드 타이틀 · 섹션 헤더", 12.0, 'bold'),
+        ("body/lg",    "22px", "Medium", "상태 안내 · 기본 본문", 11.5, 'regular'),
+        ("label/md",   "18px", "Medium", "런처 아이콘 · 보조 라벨", 11.0, 'regular'),
     ]
     ty = th_y + 24
-    row_h_t = 34
-    for i, (tn, sz, wt, usg, col, fw) in enumerate(typos):
+    row_h_t = 33
+    for i, (tn, sz, wt, usg, disp_sz, fw) in enumerate(typos):
         cy_r = ty + row_h_t // 2
-        draw.text((ax + 34, cy_r), tn, font=get_font(12, fw), fill=col, anchor='lm')
-        draw.text((ax + 186, cy_r), sz, font=get_font(11, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        draw_pill(draw, cx=ax + 266, cy=cy_r, text=wt, font=get_font(9, 'bold'), theme='red' if wt == 'Bold' else 'gray', pad_x=8, height=18)
-        draw.text((ax + 336, cy_r), usg, font=get_font(10.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+        draw.text((ax + 30, cy_r), tn, font=get_font(disp_sz, fw), fill=TEXT_MAIN, anchor='lm')
+        draw.text((ax + 190, cy_r), sz, font=get_font(11, 'semibold'), fill=TEXT_MAIN, anchor='mm')
+        draw.text((ax + 272, cy_r), wt, font=get_font(10.5, 'bold' if wt == 'Bold' else 'regular'), fill=TEXT_MAIN if wt == 'Bold' else TEXT_SUB, anchor='mm')
+        draw.text((ax + 340, cy_r), usg, font=get_font(10.5, 'regular'), fill=TEXT_SUB, anchor='lm')
         if i < len(typos) - 1:
-            draw.line([(ax + 24, ty + row_h_t), (ax + aw - 24, ty + row_h_t)], fill=(241, 245, 249), width=1)
+            draw.line([(ax + 26, ty + row_h_t), (ax + aw - 26, ty + row_h_t)], fill=(241, 245, 249), width=1)
         ty += row_h_t
 
-    # --- CARD B: SEMANTIC COLOR & 48px ICON KEYLINE (x=670, w=570) ---
+    # --- CARD B: UNIFIED COLOR SWATCHES & TRUE 1:1 ICON KEYLINE (x=670, w=570) ---
     bx, bw = 670, 570
     draw.rounded_rectangle([bx, r1_y, bx + bw, r1_y + r1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_b = draw_pill(draw, left_x=bx + 24, cy=r1_y + 28, text="02 · COLOR & ICON GRID", font=get_font(9.5, 'bold'), theme='blue', pad_x=10, height=22)
-    draw.text((bx + 24 + bw_b + 10, r1_y + 28), "시맨틱 컬러 10종 · 48×48px 키라인", font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    bw_b = draw_pill(draw, left_x=bx + 26, cy=r1_y + 30, text="02 · COLOR & ICON GRID", font=get_font(9.5, 'bold'), theme='dark', pad_x=10, height=22)
+    draw.text((bx + 26 + bw_b + 12, r1_y + 30), "시맨틱 컬러 10종 · 48×48px 키라인", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
-    # Row 1: 3 Hero Domain Primary Swatches (wide, calm, unmistakable)
-    dom_cols = [
-        ("comm/primary", "#6977FA · 소통", (105, 119, 250)),
-        ("control/primary", "#F26120 · 제어", (242, 97, 32)),
-        ("info/primary", "#23A696 · 정보", (35, 166, 150)),
+    # Uniform 2x5 horizontal rectangular swatches (100% consistent shape across all 10 tokens)
+    colors = [
+        ("comm/primary", "#6977FA", (105, 119, 250)),
+        ("control/primary", "#F26120", (242, 97, 32)),
+        ("info/primary", "#23A696", (35, 166, 150)),
+        ("status/danger", "#FF3645", (255, 54, 69)),
+        ("status/warning", "#FCC74B", (252, 199, 75)),
+        ("surface/system", "#232222", (35, 34, 34)),
+        ("status/info", "#36C3FF", (54, 195, 255)),
+        ("status/success", "#ACD933", (172, 217, 51)),
+        ("neutral/700", "#474747", (71, 71, 71)),
+        ("neutral/300", "#C5C5C5", (197, 197, 197)),
     ]
-    dw_c = 166
-    for di, (dn, dhx, drgb) in enumerate(dom_cols):
-        dx_c = bx + 24 + di * (dw_c + 12)
-        dy_c = r1_y + 52
-        draw.rounded_rectangle([dx_c, dy_c, dx_c + dw_c, dy_c + 52], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw.rounded_rectangle([dx_c + 8, dy_c + 8, dx_c + 44, dy_c + 44], radius=7, fill=drgb)
-        draw.text((dx_c + 52, dy_c + 18), dn, font=get_font(9, 'bold'), fill=TEXT_MAIN, anchor='lm')
-        draw.text((dx_c + 52, dy_c + 34), dhx, font=get_font(9, 'medium'), fill=TEXT_SUB, anchor='lm')
+    sw_w, sw_h = 94, 58
+    for idx, (cn, chx, rgb) in enumerate(colors):
+        r, c = idx // 5, idx % 5
+        sx = bx + 26 + c * (sw_w + 12)
+        sy = r1_y + 56 + r * (sw_h + 8)
+        draw.rounded_rectangle([sx, sy, sx + sw_w, sy + 24], radius=6, fill=rgb, outline=(226, 232, 240), width=1)
+        draw.text((sx + 1, sy + 30), cn, font=get_font(8.2, 'bold'), fill=TEXT_MAIN)
+        draw.text((sx + 1, sy + 43), chx, font=get_font(8, 'medium'), fill=TEXT_SUB)
 
-    # Row 2: 7 Status & Neutral Swatches (clean hairline border)
-    sub_cols = [
-        ("danger", "#FF3645", (255, 54, 69)),
-        ("warning", "#FCC74B", (252, 199, 75)),
-        ("info", "#36C3FF", (54, 195, 255)),
-        ("success", "#ACD933", (172, 217, 51)),
-        ("system", "#232222", (35, 34, 34)),
-        ("gray/700", "#474747", (71, 71, 71)),
-        ("gray/300", "#C5C5C5", (197, 197, 197)),
-    ]
-    sw_s = 68
-    for si, (sn, shx, srgb) in enumerate(sub_cols):
-        sx_s = bx + 24 + si * (sw_s + 7.5)
-        sy_s = r1_y + 114
-        draw.rounded_rectangle([sx_s, sy_s, sx_s + sw_s, sy_s + 22], radius=5, fill=srgb, outline=(226, 232, 240), width=1)
-        draw.text((sx_s + 2, sy_s + 28), sn, font=get_font(8.5, 'bold'), fill=TEXT_MAIN)
-        draw.text((sx_s + 2, sy_s + 41), shx, font=get_font(8, 'medium'), fill=TEXT_SUB)
-
-    # Row 3: 48x48 Icon Keyline Grid cleanly framed
-    ic_y = r1_y + 182
-    draw.line([(bx + 24, ic_y), (bx + bw - 24, ic_y)], fill=BORDER_LIGHT, width=1)
+    # True 1:1 Aspect-Ratio Preserved 48x48 Icon Keyline Grid (ZERO distortion!)
+    ic_y = r1_y + 190
+    draw.line([(bx + 26, ic_y), (bx + bw - 26, ic_y)], fill=BORDER_LIGHT, width=1)
     grid_p = os.path.join(ASSETS_DIR, "ds_icon_grid.png")
     if os.path.exists(grid_p):
         gim = Image.open(grid_p).convert('RGB')
         g_crop = gim.crop((0, 96, gim.width, gim.height - 6))
-        gh_t = 114
-        gw_t = min(334, int(round(gh_t * (g_crop.width / g_crop.height))))
+        max_gw, max_gh = 330, 108
+        sc_g = min(max_gw / g_crop.width, max_gh / g_crop.height)
+        gw_t = int(round(g_crop.width * sc_g))
+        gh_t = int(round(g_crop.height * sc_g))
         g_res = g_crop.resize((gw_t, gh_t), Image.Resampling.LANCZOS)
         g_mask = Image.new('L', (gw_t, gh_t), 0)
         ImageDraw.Draw(g_mask).rounded_rectangle([0, 0, gw_t - 1, gh_t - 1], radius=10, fill=255)
-        img.paste(g_res, (bx + 24, ic_y + 14), g_mask)
-        draw.rounded_rectangle([bx + 24, ic_y + 14, bx + 24 + gw_t, ic_y + 14 + gh_t], radius=10, outline=BORDER_LIGHT, width=1)
+        gy_ic = ic_y + 14 + (max_gh - gh_t) // 2
+        img.paste(g_res, (bx + 26, gy_ic), g_mask)
+        draw.rounded_rectangle([bx + 26, gy_ic, bx + 26 + gw_t, gy_ic + gh_t], radius=10, outline=BORDER_LIGHT, width=1)
 
-        rx_ic = bx + 24 + gw_t + 16
-        draw.text((rx_ic, ic_y + 20), "48×48px ICON GRID", font=get_font(10, 'bold'), fill=HT_RED)
+        rx_ic = bx + 26 + gw_t + 20
+        draw.text((rx_ic, ic_y + 20), "48×48px ICON GRID", font=get_font(10, 'bold'), fill=TEXT_MAIN)
         for ii, pt in enumerate(["40×40px 라이브 영역", "상하좌우 4px 안전 여백", "24·44·64px 비율 스케일", "런처 스퀘어클 표준화"]):
-            draw.text((rx_ic, ic_y + 44 + ii * 20), f"· {pt}", font=get_font(10, 'medium'), fill=TEXT_MAIN)
+            draw.text((rx_ic, ic_y + 44 + ii * 20), f"· {pt}", font=get_font(10, 'regular'), fill=TEXT_SUB)
 
-    # --- CARD C: SPACING / RADIUS / BORDER / SHADOW (x=1260, w=560) — Calm, minimalist tokens ---
+    # --- CARD C: MINIMALIST LAYOUT TOKENS (x=1260, w=560) — Airy & Simple ---
     cx, cw = 1260, 560
     draw.rounded_rectangle([cx, r1_y, cx + cw, r1_y + r1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_c = draw_pill(draw, left_x=cx + 24, cy=r1_y + 28, text="03 · LAYOUT TOKENS", font=get_font(9.5, 'bold'), theme='teal', pad_x=10, height=22)
-    draw.text((cx + 24 + bw_c + 10, r1_y + 28), "4px 그리드 · 래디어스 · 보더 · 섀도우", font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    bw_c = draw_pill(draw, left_x=cx + 26, cy=r1_y + 30, text="03 · LAYOUT TOKENS", font=get_font(9.5, 'bold'), theme='dark', pad_x=10, height=22)
+    draw.text((cx + 26 + bw_c + 12, r1_y + 30), "4px 그리드 · 래디어스 · 보더 · 섀도우", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
-    # Row 1: Calm 7-stop Spacing Scale (4, 8, 12, 16, 24, 32, 48px)
-    sp_y = r1_y + 56
-    draw.text((cx + 24, sp_y), "SPACING · 4px Base Grid (space/4 ~ space/56)", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
-    sp_stops = [("4", 4), ("8", 8), ("12", 12), ("16", 16), ("24", 24), ("32", 32), ("48", 48)]
-    sx_p = cx + 24
-    for slbl, sval in sp_stops:
-        bw_sp = 66
-        draw.rounded_rectangle([sx_p, sp_y + 20, sx_p + bw_sp, sp_y + 62], radius=8, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        bar_w = max(6, int((sval / 48) * 44))
-        draw.rounded_rectangle([sx_p + (bw_sp - bar_w) // 2, sp_y + 30, sx_p + (bw_sp + bar_w) // 2, sp_y + 38], radius=3, fill=(105, 119, 250))
-        draw.text((sx_p + bw_sp // 2, sp_y + 51), f"{slbl}px", font=get_font(9, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        sx_p += bw_sp + 8
+    # Row 1: Simple Borderless 6-Stop Spacing Scale (airy, zero box clutter)
+    sp_y = r1_y + 60
+    draw.text((cx + 26, sp_y), "SPACING · 4px Base Grid", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
+    sp_stops = [("4px", 8), ("8px", 14), ("16px", 24), ("24px", 36), ("32px", 48), ("48px", 64)]
+    sx_p = cx + 26
+    for slbl, bar_w in sp_stops:
+        col_w_sp = 82
+        draw.rounded_rectangle([sx_p, sp_y + 24, sx_p + bar_w, sp_y + 34], radius=3, fill=(100, 116, 139))
+        draw.text((sx_p, sp_y + 44), slbl, font=get_font(9.5, 'semibold'), fill=TEXT_MAIN)
+        sx_p += col_w_sp + 4
 
-    # Row 2: Border Radius (Calm Slate Outlines — no harsh neon pink)
-    cr_y = sp_y + 78
-    draw.line([(cx + 24, cr_y - 6), (cx + cw - 24, cr_y - 6)], fill=(241, 245, 249), width=1)
-    draw.text((cx + 24, cr_y + 4), "BORDER RADIUS (5-Step)", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
-    radii = [("radius/xs", "2px", 2), ("radius/sm", "4px", 4), ("radius/md", "8px", 8), ("radius/xl", "22px", 14), ("radius/full", "999px", 22)]
-    rx_p = cx + 24
-    for rlbl, rval, rpx in radii:
-        rw_r = 95
-        draw.rounded_rectangle([rx_p, cr_y + 24, rx_p + rw_r, cr_y + 70], radius=rpx, fill=(248, 250, 252), outline=(148, 163, 184), width=1)
-        draw.text((rx_p + rw_r // 2, cr_y + 40), rlbl, font=get_font(9.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        draw.text((rx_p + rw_r // 2, cr_y + 56), rval, font=get_font(9, 'medium'), fill=TEXT_SUB, anchor='mm')
-        rx_p += rw_r + 9
+    # Row 2: Simple 4-Step Border Radius (generous spacing)
+    cr_y = sp_y + 74
+    draw.line([(cx + 26, cr_y - 8), (cx + cw - 26, cr_y - 8)], fill=(241, 245, 249), width=1)
+    draw.text((cx + 26, cr_y + 4), "BORDER RADIUS", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
+    radii = [("xs · 2px", 2), ("sm · 4px", 4), ("md · 8px", 8), ("xl · 22px", 14), ("full · 999", 21)]
+    rx_p = cx + 26
+    for rlbl, rpx in radii:
+        rw_r = 92
+        draw.rounded_rectangle([rx_p, cr_y + 26, rx_p + rw_r, cr_y + 68], radius=rpx, fill=(248, 250, 252), outline=(203, 213, 225), width=1)
+        draw.text((rx_p + rw_r // 2, cr_y + 47), rlbl, font=get_font(9.5, 'semibold'), fill=TEXT_MAIN, anchor='mm')
+        rx_p += rw_r + 12
 
-    # Row 3: Border Width & Visual Elevation Shadow Tiles
-    bs_y = cr_y + 84
-    draw.line([(cx + 24, bs_y - 4), (cx + cw - 24, bs_y - 4)], fill=(241, 245, 249), width=1)
-    draw.text((cx + 24, bs_y + 6), "BORDER WIDTH", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
-    for si, (sl, sw_px) in enumerate([("border/thin · 1px", 1), ("border/base · 2px", 2), ("border/thick · 3px", 3)]):
-        ly_s = bs_y + 30 + si * 20
-        draw.line([(cx + 24, ly_s), (cx + 106, ly_s)], fill=(51, 65, 85), width=sw_px)
-        draw.text((cx + 116, ly_s), sl, font=get_font(9.5, 'medium'), fill=TEXT_MAIN, anchor='lm')
+    # Row 3: Clean Border Width & Elevation Shadow (minimalist hairline list)
+    bs_y = cr_y + 88
+    draw.line([(cx + 26, bs_y - 8), (cx + cw - 26, bs_y - 8)], fill=(241, 245, 249), width=1)
+    draw.text((cx + 26, bs_y + 4), "BORDER WIDTH", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
+    for si, (sl, sw_px) in enumerate([("thin · 1px", 1), ("base · 2px", 2), ("thick · 3px", 3)]):
+        ly_s = bs_y + 30 + si * 21
+        draw.line([(cx + 26, ly_s), (cx + 116, ly_s)], fill=(51, 65, 85), width=sw_px)
+        draw.text((cx + 128, ly_s), sl, font=get_font(10, 'medium'), fill=TEXT_MAIN, anchor='lm')
 
-    draw.line([(cx + 256, bs_y + 6), (cx + 256, r1_y + r1_h - 18)], fill=BORDER_LIGHT, width=1)
-    draw.text((cx + 274, bs_y + 6), "ELEVATION SHADOW", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
-    for ei, (el, ev, alp) in enumerate([("sm", "10%", 30), ("md", "16%", 50), ("lg", "30%", 80)]):
-        ex = cx + 274 + ei * 90
-        ey = bs_y + 28
-        # Subtle visual drop shadow preview
-        draw.rounded_rectangle([ex + 2, ey + 3, ex + 80, ey + 57], radius=8, fill=(203, 213, 225) if ei == 0 else ((148, 163, 184) if ei == 1 else (100, 116, 139)))
-        draw.rounded_rectangle([ex, ey, ex + 78, ey + 54], radius=8, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw.text((ex + 39, ey + 20), f"shadow/{el}", font=get_font(9, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        draw.text((ex + 39, ey + 37), f"Opacity {ev}", font=get_font(8.5, 'medium'), fill=TEXT_SUB, anchor='mm')
+    draw.line([(cx + 264, bs_y + 4), (cx + 264, r1_y + r1_h - 20)], fill=(241, 245, 249), width=1)
+    draw.text((cx + 286, bs_y + 4), "ELEVATION SHADOW", font=get_font(9.5, 'bold'), fill=TEXT_SUB)
+    for ei, (el, ev) in enumerate([("shadow/sm", "Y1 Blur2 · 10%"), ("shadow/md", "Y1 Blur2 · 16%"), ("shadow/lg", "Y1 Blur4 · 30%")]):
+        ly_e = bs_y + 30 + ei * 21
+        draw.text((cx + 286, ly_e), el, font=get_font(10, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        draw.text((cx + 382, ly_e), ev, font=get_font(9.5, 'regular'), fill=TEXT_SUB, anchor='lm')
 
     # =========================================================
     # ROW 2 (y=560..960, h=400): FULL-WIDTH 4-COLUMN COMPONENT LIBRARY
