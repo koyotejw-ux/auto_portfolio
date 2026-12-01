@@ -73,10 +73,15 @@ def draw_pill(draw, left_x, cy, text, font, bg, border, fg, pad_x=13, height=26)
     draw.text((left_x + bw / 2, cy), text, font=font, fill=fg, anchor='mm')
     return bw
 
-# Strategic 33-page Enterprise Curation:
-# - Full Planning + UI depth on 3 Flagship Pillars (Check&Pay, AIA+, HT Wallpad)
-# - Ultra-lean 2-page Visual Showcases on remaining 4 projects
-# - Zero unnecessary Closing Page
+# Optimal 36-page Role-Differentiated Enterprise Curation:
+# Every project highlights a distinct, non-overlapping senior superpower
+# - 01 Check&Pay (6p): 0->1 Mobile App Planning & Full-stack UX/UI
+# - 02 Fortune Match (3p): Data Visualization & Emotional Interaction
+# - 03 Smart DCA (3p): AI Voice Input UX & Financial Quant App
+# - 04 CodeBridgeX MES (3p): B2B Multi-Device Design System
+# - 05 AIA+ Phase 2 (7p): Financial Regulation Planning & Official Wireframe Spec
+# - 06 Land Platform (3p): High-Density GIS & Valuation Simulation UX
+# - 07 HT Wallpad (9p): Embedded OS Planning, W3C Semantic DS & Commercial App PL
 PROJECTS = [
     {
         "num": "01",
@@ -109,6 +114,7 @@ PROJECTS = [
         "pill_bg": (245, 243, 255),
         "slides": [
             (1, "프로젝트 개요"),
+            (8, "데이터 시각화 · 오행 레이더"),
             (10, "모바일 상용 화면"),
         ],
     },
@@ -116,7 +122,7 @@ PROJECTS = [
         "num": "03",
         "dir": "smart_dca",
         "name": "스마트 물타기 계산기",
-        "domain": "금융 · 퀀트 앱",
+        "domain": "금융 · AI 퀀트 앱",
         "role": "기획 · UX/UI 100%",
         "impact": "0.2초 AI 음성 입력 및 목표 평단가 역산 엔진 상용 출시",
         "accent": (0, 102, 255),
@@ -124,6 +130,7 @@ PROJECTS = [
         "pill_bg": (239, 246, 255),
         "slides": [
             (1, "프로젝트 개요"),
+            (8, "AI UX · 0.2초 음성 입력"),
             (10, "모바일 상용 화면"),
         ],
     },
@@ -139,7 +146,8 @@ PROJECTS = [
         "pill_bg": (239, 246, 255),
         "slides": [
             (1, "프로젝트 개요"),
-            (10, "멀티 디바이스 상용 화면"),
+            (7, "B2B 멀티디바이스 디자인 시스템"),
+            (10, "PC·태블릿·모바일 상용 화면"),
         ],
     },
     {
@@ -155,10 +163,9 @@ PROJECTS = [
         "slides": [
             (1, "프로젝트 개요"),
             (2, "문제 정의 및 규제 리서치"),
-            (3, "경쟁사 벤치마킹"),
             (4, "핵심 인사이트 도출"),
             (5, "모드 전환 분기 플로우차트"),
-            (6, "고령자 화면설계서 (와이어프레임)"),
+            (6, "고령자 공식 화면설계서"),
             (8, "메인화면 일반 vs 고령자 비교"),
             (10, "4대 핵심 비대면 업무 UI"),
         ],
@@ -175,6 +182,7 @@ PROJECTS = [
         "pill_bg": (236, 253, 245),
         "slides": [
             (1, "프로젝트 개요"),
+            (8, "핵심 기능 · GIS 토지 분석"),
             (11, "모바일 6대 핵심 화면"),
         ],
     },
@@ -194,7 +202,7 @@ PROJECTS = [
             (3, "사용자 리서치 · 페르소나/여정"),
             (5, "정보 구조 (IA) 및 방문자 플로우"),
             (6, "멀티 스크린 와이어프레임"),
-            (7, "디자인 시스템 및 시맨틱 토큰"),
+            (7, "시맨틱 토큰 디자인 시스템"),
             (10, "핵심 상용 UI · 소통/제어"),
             (11, "핵심 상용 UI · 냉난방/정보"),
             (12, "모바일 앱 연동"),
@@ -303,13 +311,13 @@ def make_page_02_index():
     # Right Ultra-Clean Single-Line 7-Project List (no boxes, no visual noise)
     rx = 600
     short_tags = [
-        "출결 키오스크 · 수납 자동화 앱",
-        "오행 레이더 · 정밀 궁합 앱",
-        "AI 음성 입력 · 목표 평단가 역산 앱",
-        "스마트 팩토리 통합 생산관리 SaaS",
-        "금융위 고령자 가이드라인 · 보험 UX",
-        "GIS 토지 분석 · 수익성 시뮬레이션",
-        "1군 건설사 스마트홈 커스텀 OS · IoT",
+        "0→1 서비스 기획 · 출결/수납 자동화",
+        "데이터 시각화 · 오행 레이더 인터랙션",
+        "AI 음성 입력 UX · 퀀트 계산 앱",
+        "B2B 디자인 시스템 · 스마트 팩토리",
+        "금융 규제 기획 · 공식 화면설계 총괄",
+        "고밀도 GIS 분석 · 수익성 시뮬레이션",
+        "임베디드 OS 기획 · 시맨틱 DS · 앱 연동",
     ]
     cur_p = 3
     row_h = 98
@@ -404,7 +412,7 @@ def build_all():
 
     sections_html = "\n".join([
         f'    <section class="behance-slide-container" id="slide-{num}" data-title="{title}">\n'
-        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v5" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
+        f'      <img class="behance-slide-img" src="behance_slides/slide_{num:02d}.png?v=20261201_v6" alt="{title}" loading="{"eager" if num <= 2 else "lazy"}">\n'
         f'    </section>'
         for num, title in slide_meta
     ])
