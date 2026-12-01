@@ -1299,139 +1299,215 @@ def make_slide_13():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 13, "DESIGN SYSTEM · UNIVERSAL UX",
-        "Design System | ", "3세대 가족의 원거리 가독성을 보장하는 월패드 디자인 시스템",
-        "어두운 거실·밝은 낮 환경 모두에서 전 세대 가족이 오작동 없이 제어하는 고대비 다크 서피스 및 아토믹 UI 토큰",
-        right_badge=("HT CUSTOM UI KIT", "red")
+        draw, 13, "DESIGN SYSTEM · OFFICIAL TOKENS & KIT",
+        "Design System | ", "Noto Sans CJK KR · 4px 스페이싱 · 48px 아이콘 규격 시스템",
+        "실제 Figma 양산 디자인 시스템 기반 타이포그래피·도메인 컬러·48×48 아이콘 키라인·스페이싱/래디어스 및 컴포넌트 킷",
+        right_badge=("OFFICIAL FIGMA DS", "red")
     )
 
     cy, ch = 215, 745
-    # COL 1: TYPOGRAPHY & READABILITY (x=100, w=520)
+
+    # ---------------------------------------------------------
+    # COL 1: OFFICIAL TYPOGRAPHY SCALE (Noto Sans CJK KR) (x=100, w=520)
+    # ---------------------------------------------------------
     c1_x, c1_w = 100, 520
     draw.rounded_rectangle([c1_x, cy, c1_x + c1_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
     draw_pill(draw, left_x=c1_x + 24, cy=cy + 34, text="FOUNDATION 01 · TYPOGRAPHY", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
-    draw.text((c1_x + 24, cy + 66), "원거리 시인성 타이포그래피 스케일", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c1_x + 24, cy + 92), "벽면 부착 1.5m 시거리 기준 거실 원거리 가독성 최적화", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    draw.text((c1_x + 24, cy + 64), "타이포그래피 스케일", font=get_font(18, 'bold'), fill=TEXT_MAIN)
+    draw.text((c1_x + 24, cy + 90), "Font-family: Noto Sans CJK KR  ·  Line-height: 130% 통일", font=get_font(11.5, 'medium'), fill=TEXT_SUB)
+
+    # Table Header
+    th_y = cy + 122
+    draw.rounded_rectangle([c1_x + 20, th_y, c1_x + c1_w - 20, th_y + 34], radius=8, fill=(241, 245, 249))
+    draw.text((c1_x + 38, th_y + 17), "Token Name", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    draw.text((c1_x + 225, th_y + 17), "Size", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((c1_x + 335, th_y + 17), "Weight", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw.text((c1_x + 448, th_y + 17), "Line-H", font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='mm')
 
     typos = [
-        ("Clock 64", "64sp / Light", "대기화면 시계(09:01) & 온도(25°)", 20, HT_RED),
-        ("Widget 36", "36sp / Bold", "HEMS 에너지 사용량(20,654) 핵심 수치", 17, HT_BLUE),
-        ("Title 24", "24sp / Bold", "서브 앱 헤더 및 통화 대상지 명칭", 15, TEXT_MAIN),
-        ("Action 18", "18sp / Bold", "문열기·통화 등 핵심 CTA 버튼 라벨", 13.5, HT_RED),
-        ("Body 16", "16sp / Medium", "앱 서랍 아이콘 명칭 및 제어 상태 텍스트", 12.5, TEXT_SUB),
-        ("Caption 13", "13sp / Regular", "날짜·미세먼지·시스템바 보조 메타 정보", 11, (148, 163, 184))
+        ("Launcher-01", "20", "Medium", "130%", TEXT_MAIN, 'medium'),
+        ("Launcher-02", "18", "Medium", "130%", TEXT_MAIN, 'medium'),
+        ("Launcher-03", "16", "Medium", "130%", TEXT_MAIN, 'medium'),
+        ("Nav-01", "26", "Bold", "130%", (105, 119, 250), 'bold'),
+        ("Nav-02", "22", "Medium", "130%", (105, 119, 250), 'medium'),
+        ("title-01", "20", "Bold", "130%", (242, 97, 32), 'bold'),
+        ("body-01", "36", "Medium", "130%", (35, 166, 150), 'medium'),
+        ("body-02", "26", "Medium", "130%", TEXT_SUB, 'medium'),
+        ("body-03", "22", "Medium", "130%", TEXT_SUB, 'medium'),
     ]
-    ty = cy + 126
-    for i, (tn, ts, tu, fsz, col) in enumerate(typos):
-        bg = (255, 255, 255) if i % 2 == 0 else (248, 250, 252)
-        draw.rounded_rectangle([c1_x + 20, ty, c1_x + c1_w - 20, ty + 88], radius=10, fill=bg, outline=BORDER_LIGHT, width=1)
-        draw.rounded_rectangle([c1_x + 28, ty + 14, c1_x + 32, ty + 74], radius=2, fill=col)
-        draw.text((c1_x + 42, ty + 16), tn, font=get_font(fsz, 'bold'), fill=TEXT_MAIN)
-        draw_pill(draw, left_x=c1_x + c1_w - 134, cy=ty + 26, text=ts, font=get_font(9.5, 'bold'), theme='gray', pad_x=8, height=18)
-        draw.text((c1_x + 42, ty + 54), tu, font=get_font(11, 'regular'), fill=TEXT_SUB)
-        ty += 98
+    ty = th_y + 42
+    for i, (tn, sz, wt, lh, col, fw) in enumerate(typos):
+        row_bg = (255, 255, 255) if i % 2 == 0 else (248, 250, 252)
+        draw.rounded_rectangle([c1_x + 20, ty, c1_x + c1_w - 20, ty + 54], radius=8, fill=row_bg, outline=BORDER_LIGHT, width=1)
+        draw.text((c1_x + 38, ty + 27), tn, font=get_font(13.5, fw), fill=col, anchor='lm')
+        draw.text((c1_x + 225, ty + 27), f"{sz}px", font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        draw_pill(draw, cx=c1_x + 335, cy=ty + 27, text=wt, font=get_font(10, 'bold'), theme='red' if wt == 'Bold' else 'gray', pad_x=10, height=20)
+        draw.text((c1_x + 448, ty + 27), lh, font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='mm')
+        ty += 60
 
-    # COL 2: COLOR SYSTEM & 8 SMART HOME ICONS (x=640, w=600)
+    # ---------------------------------------------------------
+    # COL 2: OFFICIAL COLOR TOKENS & 48x48 ICON KEYLINE GRID (x=640, w=600)
+    # ---------------------------------------------------------
     c2_x, c2_w = 640, 600
     draw.rounded_rectangle([c2_x, cy, c2_x + c2_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=c2_x + 24, cy=cy + 34, text="FOUNDATION 02 · COLOR & ICONS", font=get_font(10, 'bold'), theme='blue', pad_x=10, height=24)
-    draw.text((c2_x + 24, cy + 66), "고대비 다크 서피스 & 스마트홈 아이콘", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c2_x + 24, cy + 92), "HT 시그니처 크림슨 및 8대 핵심 IoT 기능별 컬러 코딩", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    draw_pill(draw, left_x=c2_x + 24, cy=cy + 34, text="FOUNDATION 02 · COLOR & ICON GRID", font=get_font(10, 'bold'), theme='blue', pad_x=10, height=24)
+    draw.text((c2_x + 24, cy + 64), "도메인 컬러 & 48×48 아이콘 키라인", font=get_font(18, 'bold'), fill=TEXT_MAIN)
+    draw.text((c2_x + 24, cy + 90), "소통(#6977FA) · 제어(#F26120) · 정보(#23A696) · 경고(#FF3645)", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
 
     colors = [
-        ("HT Crimson", "#F40044", (244, 0, 68)),
-        ("Wallpad Dark", "#0F172A", (15, 23, 42)),
-        ("Card Glass", "#1E293B", (30, 41, 59)),
-        ("Comm Indigo", "#6378FF", (99, 120, 255)),
-        ("Control Org", "#F05A1A", (240, 90, 26)),
-        ("Info Teal", "#14B8A6", (20, 184, 166)),
-        ("Success Grn", "#10B981", (16, 185, 129)),
-        ("Alert Amber", "#F59E0B", (245, 158, 11)),
-        ("Text Light", "#F8FAFC", (248, 250, 252)),
-        ("Divider", "#CBD5E1", (203, 213, 225)),
+        ("Comm Indigo", "#6977FA", (105, 119, 250)),
+        ("Control Org", "#F26120", (242, 97, 32)),
+        ("Info Teal", "#23A696", (35, 166, 150)),
+        ("Alert Red", "#FF3645", (255, 54, 69)),
+        ("LED Amber", "#FCC74B", (252, 199, 75)),
+        ("System Bar", "#232222", (35, 34, 34)),
+        ("Prog Blue", "#36C3FF", (54, 195, 255)),
+        ("Energy Lime", "#ACD933", (172, 217, 51)),
+        ("Toggle Off", "#C5C5C5", (197, 197, 197)),
+        ("Neutral Dark", "#474747", (71, 71, 71)),
     ]
-    sw_w, sw_h = 104, 86
+    sw_w, sw_h = 104, 82
     for idx, (cn, chx, rgb) in enumerate(colors):
         r, c = idx // 5, idx % 5
         bx = c2_x + 20 + c * (sw_w + 10)
-        by = cy + 124 + r * (sw_h + 10)
+        by = cy + 122 + r * (sw_h + 10)
         draw.rounded_rectangle([bx, by, bx + sw_w, by + sw_h], radius=10, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw.rounded_rectangle([bx + 8, by + 8, bx + sw_w - 8, by + 38], radius=6, fill=rgb, outline=(203, 213, 225) if cn == "Text Light" else None, width=1)
-        draw.text((bx + 8, by + 46), cn, font=get_font(9.5, 'bold'), fill=TEXT_MAIN)
-        draw.text((bx + 8, by + 63), chx, font=get_font(9, 'medium'), fill=TEXT_SUB)
+        draw.rounded_rectangle([bx + 8, by + 8, bx + sw_w - 8, by + 36], radius=6, fill=rgb)
+        draw.text((bx + 8, by + 44), cn, font=get_font(9.5, 'bold'), fill=TEXT_MAIN)
+        draw.text((bx + 8, by + 60), chx, font=get_font(9, 'medium'), fill=TEXT_SUB)
 
-    div_y = cy + 322
+    # Embedded Official 48x48 Icon Keyline Grid Image
+    div_y = cy + 314
     draw.line([(c2_x + 20, div_y), (c2_x + c2_w - 20, div_y)], fill=BORDER_LIGHT, width=1)
-    bw_ic = draw_pill(draw, left_x=c2_x + 20, cy=div_y + 24, text="SMART HOME 24dp ICONS", font=get_font(9.5, 'bold'), theme='red', pad_x=10, height=20)
-    draw.text((c2_x + 20 + bw_ic + 12, div_y + 24), "카테고리별 컬러 코딩 8대 핵심 아이콘", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    bw_ic = draw_pill(draw, left_x=c2_x + 20, cy=div_y + 26, text="ICON KEYLINE · 48×48px", font=get_font(9.5, 'bold'), theme='red', pad_x=10, height=22)
+    draw.text((c2_x + 20 + bw_ic + 12, div_y + 26), "40px 라이브 영역 + 상하좌우 4px 안전 여백", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
-    icons = [
-        ("현관보기", "ic_front_door", "door", (99, 102, 241)),
-        ("경비실", "ic_security_call", "guard", (59, 130, 246)),
-        ("방범·보안", "ic_home_lock", "lock", (249, 115, 22)),
-        ("엘리베이터", "ic_elevator", "elev", (234, 88, 12)),
-        ("조명 제어", "ic_light_ctrl", "bulb", (245, 158, 11)),
-        ("HEMS 에너지", "ic_hems_power", "energy", HT_RED),
-        ("택배 알림", "ic_parcel_box", "box", HT_TEAL),
-        ("세대 CCTV", "ic_cctv_live", "cctv", (16, 185, 129))
+    grid_p = os.path.join(ASSETS_DIR, "ds_icon_grid.png")
+    if os.path.exists(grid_p):
+        gim = Image.open(grid_p).convert('RGB')
+        # Crop cleanly to the light-gray 3-stage keyline grid box (skip top caption text)
+        g_crop = gim.crop((0, 92, gim.width, gim.height))
+        gw_t = c2_w - 40
+        gh_t = int(round(gw_t * (g_crop.height / g_crop.width)))
+        if gh_t > 240:
+            gh_t = 240
+            gw_t = int(round(gh_t * (g_crop.width / g_crop.height)))
+        g_res = g_crop.resize((gw_t, gh_t), Image.Resampling.LANCZOS)
+        g_mask = Image.new('L', (gw_t, gh_t), 0)
+        ImageDraw.Draw(g_mask).rounded_rectangle([0, 0, gw_t - 1, gh_t - 1], radius=12, fill=255)
+        gx_p = c2_x + (c2_w - gw_t) // 2
+        gy_p = div_y + 52
+        img.paste(g_res, (gx_p, gy_p), g_mask)
+        draw.rounded_rectangle([gx_p, gy_p, gx_p + gw_t, gy_p + gh_t], radius=12, outline=BORDER_LIGHT, width=1)
+
+    # Bottom Icon System Spec Strip
+    spec_y = cy + ch - 134
+    icon_rules = [
+        ("표준 그리드", "48 × 48px 캔버스 내 40 × 40px 라이브 영역 + 상하좌우 4px 여백 고정"),
+        ("비율 리사이징", "레이아웃 규격(24/44/64px)에 맞춰 벡터 비율 그대로 스케일링 적용"),
+        ("런처 앱 아이콘", "4px 안전 여백을 포함한 스퀘어클(#6977FA·#F26120·#23A696) 표준화")
     ]
-    ic_w, ic_h = 132, 134
-    for idx, (lbl, tok, knd, col) in enumerate(icons):
-        r, c = idx // 4, idx % 4
-        ix = c2_x + 20 + c * (ic_w + 10)
-        iy = div_y + 48 + r * (ic_h + 12)
-        draw.rounded_rectangle([ix, iy, ix + ic_w, iy + ic_h], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw.rounded_rectangle([ix + ic_w // 2 - 22, iy + 18, ix + ic_w // 2 + 22, iy + 62], radius=12, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        _draw_smarthome_icon(draw, ix + ic_w // 2, iy + 40, knd, col)
-        draw.text((ix + ic_w // 2, iy + 82), lbl, font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
-        draw.text((ix + ic_w // 2, iy + 102), tok, font=get_font(8.5, 'medium'), fill=col, anchor='mm')
-        draw.text((ix + ic_w // 2, iy + 118), "48dp Touch · 24dp", font=get_font(8, 'regular'), fill=(148, 163, 184), anchor='mm')
+    draw.rounded_rectangle([c2_x + 20, spec_y, c2_x + c2_w - 20, cy + ch - 20], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    ry_i = spec_y + 18
+    for rk, rv in icon_rules:
+        draw.text((c2_x + 36, ry_i), f"• {rk}", font=get_font(11, 'bold'), fill=HT_RED)
+        draw.text((c2_x + 132, ry_i), rv, font=get_font(11, 'regular'), fill=TEXT_MAIN)
+        ry_i += 30
 
-    # COL 3: TOUCH ERGONOMICS & COMPONENT KIT (x=1260, w=560)
+    # ---------------------------------------------------------
+    # COL 3: SPACING / RADIUS / STROKE / EFFECT & COMPONENT KIT (x=1260, w=560)
+    # ---------------------------------------------------------
     c3_x, c3_w = 1260, 560
     draw.rounded_rectangle([c3_x, cy, c3_x + c3_w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=c3_x + 24, cy=cy + 34, text="FOUNDATION 03 · ERGONOMICS", font=get_font(10, 'bold'), theme='teal', pad_x=10, height=24)
-    draw.text((c3_x + 24, cy + 66), "월패드 터치 인체공학 & 컴포넌트 규격", font=get_font(18, 'bold'), fill=TEXT_MAIN)
-    draw.text((c3_x + 24, cy + 92), "오터치 방지 56dp+ 대형 타깃 및 공통 시스템바 규격", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    draw_pill(draw, left_x=c3_x + 24, cy=cy + 34, text="FOUNDATION 03 · TOKENS & KIT", font=get_font(10, 'bold'), theme='teal', pad_x=10, height=24)
+    draw.text((c3_x + 24, cy + 64), "스페이싱 · 래디어스 · 컴포넌트 킷", font=get_font(18, 'bold'), fill=TEXT_MAIN)
+    draw.text((c3_x + 24, cy + 90), "4px 배수 스페이싱 · 5단 라운드 · 도메인 토글 & 공통 시스템바", font=get_font(11.5, 'regular'), fill=TEXT_SUB)
 
-    # Dark Wallpad Preview Card inside Col 3
-    dk_y = cy + 126
-    draw.rounded_rectangle([c3_x + 24, dk_y, c3_x + c3_w - 24, dk_y + 276], radius=14, fill=(15, 23, 42))
-    draw_pill(draw, left_x=c3_x + 42, cy=dk_y + 28, text="DARK SURFACE COMPONENT KIT", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=10, height=22)
+    # 1) Spacing 4px Scale Card
+    sp_y = cy + 122
+    draw.rounded_rectangle([c3_x + 24, sp_y, c3_x + c3_w - 24, sp_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((c3_x + 40, sp_y + 14), "SPACING SCALE (4px Base Grid)", font=get_font(10, 'bold'), fill=HT_RED)
+    sp_vals = [4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56]
+    sx_p = c3_x + 40
+    for sv in sp_vals:
+        bw_sp = 32
+        draw.rounded_rectangle([sx_p, sp_y + 40, sx_p + bw_sp, sp_y + 74], radius=6, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
+        bar_h = max(4, int((sv / 56) * 14))
+        draw.rectangle([sx_p + 6, sp_y + 56 - bar_h, sx_p + bw_sp - 6, sp_y + 56], fill=(242, 97, 32))
+        draw.text((sx_p + bw_sp // 2, sp_y + 65), str(sv), font=get_font(8.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        sx_p += bw_sp + 3
 
-    # Primary CTA Row
-    draw.rounded_rectangle([c3_x + 42, dk_y + 58, c3_x + 266, dk_y + 110], radius=12, fill=HT_RED)
-    draw.text((c3_x + 154, dk_y + 84), "공동현관 문열기 (Primary)", font=get_font(12, 'bold'), fill=(255, 255, 255), anchor='mm')
-    draw.rounded_rectangle([c3_x + 282, dk_y + 58, c3_x + c3_w - 42, dk_y + 110], radius=12, fill=(30, 41, 59), outline=(71, 85, 105), width=2)
-    draw.text((c3_x + 400, dk_y + 84), "통화 연결 / 종료", font=get_font(12, 'bold'), fill=(248, 250, 252), anchor='mm')
+    # 2) Corner Radius (5-Step) + Stroke & Effect (2 stacked compact cards)
+    cr_y = sp_y + 104
+    draw.rounded_rectangle([c3_x + 24, cr_y, c3_x + c3_w - 24, cr_y + 106], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((c3_x + 40, cr_y + 14), "CORNER RADIUS (5-Step)", font=get_font(10, 'bold'), fill=HT_BLUE)
+    radii = [("Small", "2px", 2), ("Medium", "4px", 4), ("Large", "8px", 8), ("XL", "22px", 14), ("Round", "999", 22)]
+    rx_p = c3_x + 40
+    for rlbl, rval, rpx in radii:
+        rw_r = 90
+        draw.rounded_rectangle([rx_p, cr_y + 38, rx_p + rw_r, cr_y + 88], radius=rpx, fill=(255, 255, 255), outline=(244, 0, 68), width=2)
+        draw.text((rx_p + rw_r // 2, cr_y + 56), rlbl, font=get_font(10, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        draw.text((rx_p + rw_r // 2, cr_y + 73), rval, font=get_font(9.5, 'medium'), fill=TEXT_SUB, anchor='mm')
+        rx_p += rw_r + 8
 
-    # Notification Badge Row
-    draw.rounded_rectangle([c3_x + 42, dk_y + 128, c3_x + c3_w - 42, dk_y + 186], radius=12, fill=(30, 41, 59))
-    draw.ellipse([c3_x + 60, dk_y + 145, c3_x + 84, dk_y + 169], fill=HT_RED)
-    draw.text((c3_x + 72, dk_y + 157), "N", font=get_font(11, 'black'), fill=(255, 255, 255), anchor='mm')
-    draw.text((c3_x + 98, dk_y + 147), "실시간 통합 알림 배지 (택배·방문자)", font=get_font(12, 'bold'), fill=(248, 250, 252))
-    draw.text((c3_x + 98, dk_y + 167), "미확인 이벤트 발생 시 런처 아이콘 우상단 즉시 표시", font=get_font(10, 'regular'), fill=(148, 163, 184))
+    # 3) Stroke & Elevation Shadow Row
+    st_y = cr_y + 118
+    draw.rounded_rectangle([c3_x + 24, st_y, c3_x + 272, st_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((c3_x + 38, st_y + 14), "STROKE (1 / 2 / 3px)", font=get_font(10, 'bold'), fill=TEXT_MAIN)
+    for si, (sl, sw_px) in enumerate([("Thin 1px", 1), ("Regular 2px", 2), ("Thick 3px", 3)]):
+        ly_s = st_y + 40 + si * 18
+        draw.line([(c3_x + 38, ly_s), (c3_x + 150, ly_s)], fill=(244, 0, 68), width=sw_px)
+        draw.text((c3_x + 162, ly_s), sl, font=get_font(9.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
-    # Common System Navigation Bar Demo
-    draw.rounded_rectangle([c3_x + 42, dk_y + 206, c3_x + c3_w - 42, dk_y + 256], radius=10, fill=(8, 12, 22), outline=(51, 65, 85), width=1)
-    nav_labels = ["← 뒤로가기", "● 홈 (런처)", "≡ 앱 서랍", "알림 센터"]
-    nw = (c3_w - 84) // 4
-    for ni, nl in enumerate(nav_labels):
-        draw.text((c3_x + 42 + ni * nw + nw // 2, dk_y + 231), nl, font=get_font(11, 'bold'), fill=HT_RED if ni == 1 else (203, 213, 225), anchor='mm')
+    draw.rounded_rectangle([c3_x + 286, st_y, c3_x + c3_w - 24, st_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((c3_x + 300, st_y + 14), "EFFECT SHADOWS", font=get_font(10, 'bold'), fill=TEXT_MAIN)
+    for ei, (el, ev) in enumerate([("Small", "Y1 Blur2 · 10%"), ("Medium", "Y1 Blur2 · 16%"), ("Large", "Y1 Blur4 · 30%")]):
+        ly_e = st_y + 38 + ei * 18
+        draw.text((c3_x + 300, ly_e), el, font=get_font(9.5, 'bold'), fill=HT_RED, anchor='lm')
+        draw.text((c3_x + 358, ly_e), ev, font=get_font(9.5, 'regular'), fill=TEXT_SUB, anchor='lm')
 
-    # Bottom Ergonomic Spec Cards
-    erg_y = dk_y + 298
-    erg_specs = [
-        ("MINIMUM TOUCH TARGET", "56 × 56 dp 이상 대형 터치 영역", "벽면 조작 환경에서 남녀노소 오터치를 방지하는 물리 버튼급 타깃 규격"),
-        ("CONTRAST RATIO", "WCAG 2.1 AAA (8.5:1) 초고대비", "거실 직사광선 및 야간 소등 환경 모두에서 즉각 판독되는 다크 글래스 대비"),
-        ("OS CONSISTENCY", "전 화면 공통 하단 시스템바 고정", "어떤 앱에 진입해도 1-Tap으로 홈·이전·앱서랍으로 복귀하는 제로 미아 구조")
+    # 4) Official Dark Surface Component Kit (Toggles + 4-Stage Progress + Common System Bar)
+    dk_y = st_y + 106
+    dk_h = cy + ch - dk_y - 20
+    draw.rounded_rectangle([c3_x + 24, dk_y, c3_x + c3_w - 24, dk_y + dk_h], radius=14, fill=(24, 28, 38))
+    draw_pill(draw, left_x=c3_x + 42, cy=dk_y + 26, text="OFFICIAL COMPONENT KIT (FIGMA)", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=10, height=22)
+
+    # Domain Toggle Switches (Off, Comm #6977FA, Control #F26120, Info #23A696)
+    draw.text((c3_x + 42, dk_y + 52), "Domain Toggle Switches", font=get_font(10.5, 'bold'), fill=(148, 163, 184))
+    toggles = [
+        ("OFF", (197, 197, 197), False),
+        ("소통 ON", (105, 119, 250), True),
+        ("제어 ON", (242, 97, 32), True),
+        ("정보 ON", (35, 166, 150), True),
     ]
-    for et, ev, ed in erg_specs:
-        draw.rounded_rectangle([c3_x + 24, erg_y, c3_x + c3_w - 24, erg_y + 92], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw.text((c3_x + 40, erg_y + 16), et, font=get_font(9.5, 'bold'), fill=HT_RED)
-        draw.text((c3_x + 40, erg_y + 36), ev, font=get_font(13, 'bold'), fill=TEXT_MAIN)
-        draw.text((c3_x + 40, erg_y + 62), ed, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
-        erg_y += 104
+    tx_p = c3_x + 42
+    for tlbl, tcol, is_on in toggles:
+        draw.rounded_rectangle([tx_p, dk_y + 72, tx_p + 56, dk_y + 98], radius=13, fill=tcol)
+        kx = tx_p + 43 if is_on else tx_p + 13
+        draw.ellipse([kx - 14, dk_y + 71, kx + 14, dk_y + 99], fill=(255, 255, 255), outline=(197, 197, 197), width=1)
+        draw.text((tx_p + 28, dk_y + 112), tlbl, font=get_font(9.5, 'medium'), fill=(203, 213, 225), anchor='mm')
+        tx_p += 122
+
+    # 4-Stage Status Progress Bars (#36C3FF -> #ACD933 -> #FCC74B -> #F26120)
+    draw.text((c3_x + 42, dk_y + 134), "4-Stage Level Progress Bars", font=get_font(10.5, 'bold'), fill=(148, 163, 184))
+    progs = [((54, 195, 255), 0.28), ((172, 217, 51), 0.50), ((252, 199, 75), 0.74), ((242, 97, 32), 1.0)]
+    px_p = c3_x + 42
+    for pcol, pct in progs:
+        pw_p = 108
+        draw.rounded_rectangle([px_p, dk_y + 156, px_p + pw_p, dk_y + 170], radius=7, fill=(45, 55, 72), outline=(255, 255, 255), width=1)
+        fill_w = max(14, int(pw_p * pct))
+        draw.rounded_rectangle([px_p, dk_y + 156, px_p + fill_w, dk_y + 170], radius=7, fill=pcol)
+        px_p += pw_p + 15
+
+    # Common Android System Bar (Normal #232222 + Emergency Alert #FF2300)
+    draw.text((c3_x + 42, dk_y + 184), "Common Android System Bar (Normal / Emergency)", font=get_font(10.5, 'bold'), fill=(148, 163, 184))
+    draw.rounded_rectangle([c3_x + 42, dk_y + 204, c3_x + c3_w - 42, dk_y + 236], radius=8, fill=(35, 34, 34), outline=(71, 85, 105), width=1)
+    draw.text((c3_x + 60, dk_y + 220), "← 뒤로   ·   홈   ·   최근앱", font=get_font(10.5, 'bold'), fill=(226, 232, 240), anchor='lm')
+    draw.text((c3_x + c3_w - 60, dk_y + 220), "CAM · NET · 오후 12:34", font=get_font(10, 'medium'), fill=(203, 213, 225), anchor='rm')
+
+    draw.rounded_rectangle([c3_x + 42, dk_y + 244, c3_x + c3_w - 42, dk_y + 276], radius=8, fill=(255, 35, 0))
+    draw.text((c3_x + 60, dk_y + 260), "← 뒤로   ·   홈   ·   최근앱", font=get_font(10.5, 'bold'), fill=(255, 255, 255), anchor='lm')
+    draw.text((c3_x + c3_w - 60, dk_y + 260), "긴급 경보 · 오후 12:34", font=get_font(10, 'bold'), fill=(255, 255, 255), anchor='rm')
 
     draw_footer(draw, 13)
     img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
