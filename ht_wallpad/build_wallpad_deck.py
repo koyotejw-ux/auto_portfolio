@@ -19,7 +19,7 @@ BORDER_LIGHT = (226, 232, 240)
 TEXT_MAIN = (15, 23, 42)
 TEXT_SUB = (100, 116, 139)
 
-TOTAL_SLIDES = 14
+TOTAL_SLIDES = 13
 
 def get_font(size, weight='bold'):
     candidates = {
@@ -363,186 +363,136 @@ def make_slide_03():
     print("Generated slide_02.png")
 
 # -------------------------------------------------------------
-# SLIDE 04: USER PERSONAS (3 GENERATIONS)
+# SLIDE 03: USER RESEARCH (3-GEN PERSONAS + 5-STEP JOURNEY MAP)
 # -------------------------------------------------------------
-def make_slide_04():
+def make_slide_03_research():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 3, "USER PERSONAS",
-        "User Personas | ", "전 세대(20대~70대) 실사용자 인터뷰 기반 3대 페르소나",
-        "실무진·비즈니스 그룹 요구사항과 실제 가정 내 다양한 연령대 사용자 인터뷰를 통해 핵심 Pain Points를 도출했습니다.",
-        right_badge=("3-GENERATION UX", "red")
+        draw, 3, "USER RESEARCH · PERSONAS & JOURNEY MAP",
+        "User Research | ", "전 세대 3대 페르소나 요약 & 방문자 응대 5단계 여정 분석",
+        "20대~70대 실사용자 핵심 Pain Point를 압축 도출하고, 방문자 호출~세대 방문 5단계 병목 구간에서 UX 전환 기회를 정의했습니다.",
+        right_badge=("PERSONAS + JOURNEY", "red")
     )
 
+    # TOP SECTION (y=212..392, h=180): 3-Generation Compact Persona Cards
     personas = [
-        ("PERSONA 01 · 40대 가장", "김선도", "43세 · IT Planner", '"분석하는게 좋아"', "persona_01.png", "blue",
-         "잦은 야근으로 피곤한 몸을 이끌고 집에 돌아와 월패드에서 조명을 제어하려 했으나 메뉴가 보이지 않아 이것저것 눌러보며 불편함을 겪음.",
-         ["메뉴 찾기가 어렵고 직관적이지 않음", "메인에서 전체 앱/기능 위치를 한눈에 파악 불가"],
+        ("40대 가장", "김선도 · 43세 IT Planner", '"분석하는게 좋아"', "persona_01.png", "blue",
+         "메뉴 탐색 불가 · 메인에서 전체 앱/기능 위치 파악 어려움",
          "홈 위젯 대시보드 + 3대 카테고리 앱 서랍(App Drawer)"),
-        ("PERSONA 02 · 20대 대학생", "정지은", "23세 · Student", '"불편한건 못참아"', "persona_02.png", "red",
-         "택배기사 공동현관 호출 시 빠르게 버튼을 눌렀으나 터치 인식이 불량해 여러 번 시도. 다른 택배가 도착했음에도 알림이 전혀 뜨지 않음.",
-         ["버튼 터치 반응성 및 인식률 저하", "택배 도착 여부 확인 불가 · 통합 알림 부재"],
-         "고반응 대형 터치 타깃 + 실시간 배지(N) 통합 알림 시스템"),
-        ("PERSONA 03 · 70대 시니어", "조한석", "72세 · Senior", '"새로운건 어려워"', "persona_03.png", "teal",
-         "아들 내외가 공동현관에서 호출했을 때 색상이 흐릿하고 글자가 작아 메뉴와 문열기 버튼을 인지하지 못해 결국 직접 문을 열러 나감.",
-         ["흐릿한 색상과 작은 텍스트로 가독성 저하", "복잡한 메뉴 구조로 버튼 기능 직관 인지 불가"],
+        ("20대 대학생", "정지은 · 23세 Student", '"불편한건 못참아"', "persona_02.png", "red",
+         "버튼 터치 인식률 저하 · 택배 도착 통합 알림 부재",
+         "고반응 대형 터치 타깃 + 실시간 배지(N) 통합 알림"),
+        ("70대 시니어", "조한석 · 72세 Senior", '"새로운건 어려워"', "persona_03.png", "teal",
+         "흐릿한 색상과 작은 글씨 · 문열기 버튼 직관 인지 불가",
          "WCAG 고대비 컬러 · 원거리 대형 폰트 · 직관 문열기 CTA")
     ]
-
-    cw = 556
-    ch = 740
-    cy = 215
-    for idx, (badge, name, job, quote, av_fn, th, story, pains, sol) in enumerate(personas):
+    cw, ch_p = 556, 178
+    py_top = 212
+    for idx, (badge, name_job, quote, av_fn, th, pain, sol) in enumerate(personas):
         cx = 100 + idx * (cw + 26)
-        draw.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=cx + 28, cy=cy + 34, text=badge, font=get_font(10, 'bold'), theme=th, pad_x=10, height=24)
+        draw.rounded_rectangle([cx, py_top, cx + cw, py_top + ch_p], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
 
-        # Circular Avatar
+        # Compact circular avatar (62x62)
         av_p = os.path.join(ASSETS_DIR, av_fn)
         if os.path.exists(av_p):
-            av = Image.open(av_p).convert('RGBA').resize((88, 88), Image.Resampling.LANCZOS)
-            mask = Image.new('L', (88, 88), 0)
-            ImageDraw.Draw(mask).ellipse([0, 0, 88, 88], fill=255)
-            img.paste(av, (cx + 28, cy + 68), mask)
-            draw.ellipse([cx + 28, cy + 68, cx + 116, cy + 156], outline=BORDER_LIGHT, width=2)
+            av = Image.open(av_p).convert('RGBA').resize((62, 62), Image.Resampling.LANCZOS)
+            mask = Image.new('L', (62, 62), 0)
+            ImageDraw.Draw(mask).ellipse([0, 0, 62, 62], fill=255)
+            img.paste(av, (cx + 20, py_top + 18), mask)
+            draw.ellipse([cx + 20, py_top + 18, cx + 82, py_top + 80], outline=BORDER_LIGHT, width=2)
 
-        draw.text((cx + 136, cy + 72), name, font=get_font(24, 'bold'), fill=TEXT_MAIN)
-        draw.text((cx + 136, cy + 108), job, font=get_font(13, 'medium'), fill=TEXT_SUB)
+        bw_p = draw_pill(draw, left_x=cx + 98, cy=py_top + 32, text=badge, font=get_font(9.5, 'bold'), theme=th, pad_x=9, height=22)
         accent_c = HT_RED if th == 'red' else (HT_BLUE if th == 'blue' else HT_TEAL)
-        draw.text((cx + 136, cy + 134), quote, font=get_font(13, 'bold'), fill=accent_c)
+        draw.text((cx + 98 + bw_p + 10, py_top + 32), quote, font=get_font(11.5, 'bold'), fill=accent_c, anchor='lm')
+        draw.text((cx + 98, py_top + 54), name_job, font=get_font(13.5, 'bold'), fill=TEXT_MAIN)
 
-        draw.line([(cx + 28, cy + 178), (cx + cw - 28, cy + 178)], fill=BORDER_LIGHT, width=1)
+        draw.line([(cx + 20, py_top + 92), (cx + cw - 20, py_top + 92)], fill=BORDER_LIGHT, width=1)
 
-        # Scenario
-        draw.text((cx + 28, cy + 196), "USER SCENARIO", font=get_font(10, 'bold'), fill=TEXT_SUB)
-        slines = wrap_text(story, get_font(12, 'regular'), cw - 56, draw)
-        sy = cy + 220
-        for l in slines[:4]:
-            draw.text((cx + 28, sy), l, font=get_font(12, 'regular'), fill=(51, 65, 85))
-            sy += 21
+        # Pain & Solution compact 2-row summary
+        draw.rounded_rectangle([cx + 20, py_top + 102, cx + 82, py_top + 124], radius=6, fill=(255, 241, 244))
+        draw.text((cx + 51, py_top + 113), "PAIN", font=get_font(9, 'bold'), fill=HT_RED, anchor='mm')
+        draw.text((cx + 92, py_top + 113), pain, font=get_font(11, 'medium'), fill=(71, 85, 105), anchor='lm')
 
-        # Pain Points Box
-        py = cy + 332
-        draw.rounded_rectangle([cx + 28, py, cx + cw - 28, py + 174], radius=12, fill=(255, 241, 244), outline=(254, 205, 211), width=1)
-        draw.text((cx + 46, py + 20), "CORE PAIN POINTS", font=get_font(10.5, 'bold'), fill=HT_RED)
-        ppy = py + 52
-        for p in pains:
-            draw.ellipse([cx + 46, ppy + 5, cx + 53, ppy + 12], fill=HT_RED)
-            plines = wrap_text(p, get_font(12, 'medium'), cw - 110, draw)
-            for pl in plines[:2]:
-                draw.text((cx + 62, ppy), pl, font=get_font(12, 'medium'), fill=TEXT_MAIN)
-                ppy += 20
-            ppy += 14
+        draw.rounded_rectangle([cx + 20, py_top + 134, cx + 82, py_top + 156], radius=6, fill=(240, 253, 244))
+        draw.text((cx + 51, py_top + 145), "SOLVE", font=get_font(9, 'bold'), fill=(4, 120, 87), anchor='mm')
+        draw.text((cx + 92, py_top + 145), sol, font=get_font(11, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
-        # Solution Direction Box
-        sol_y = cy + 530
-        draw.rounded_rectangle([cx + 28, sol_y, cx + cw - 28, cy + ch - 28], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=cx + 44, cy=sol_y + 28, text="UX SOLUTION", font=get_font(9.5, 'bold'), theme=th, solid=True, pad_x=10, height=22)
-        sol_lines = wrap_text(sol, get_font(13, 'bold'), cw - 88, draw)
-        sly = sol_y + 58
-        for l in sol_lines[:3]:
-            draw.text((cx + 44, sly), l, font=get_font(13, 'bold'), fill=TEXT_MAIN)
-            sly += 22
-
-    draw_footer(draw, 3)
-    img.save(os.path.join(OUT_DIR, "slide_03.png"), quality=95)
-    print("Generated slide_03.png")
-
-# -------------------------------------------------------------
-# SLIDE 05: USER JOURNEY MAP (5 STEPS - VISITOR CALL TO ENTRY)
-# -------------------------------------------------------------
-def make_slide_05():
-    img = Image.new('RGB', (W, H), BG_LIGHT)
-    draw = ImageDraw.Draw(img)
-    draw_header(
-        draw, 4, "USER JOURNEY MAP",
-        "User Journey Map | ", "방문자 공동현관 호출부터 세대 방문까지 5단계 여정 분석",
-        "사용자가 직면하는 약점과 병목 구간을 5단계로 분해하여 감정 곡선과 핵심 UX 전환 기회(Opportunity)를 도출했습니다.",
-        right_badge=("5-STEP JOURNEY", "red")
-    )
-
-    ly, lh = 215, 745
+    # BOTTOM SECTION (y=406..960, h=554): 5-Step Visitor Call-to-Entry Journey Map
+    ly, lh = 406, 554
     draw.rounded_rectangle([100, ly, 1820, ly + lh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
 
     col_ws = [166, 290, 290, 290, 290, 290]
     gap = 10
     gx = 128
-    gy = ly + 28
+    gy = ly + 22
 
-    steps = ["Step", "01. 방문자 호출", "02. 세대주 호출 인지", "03. 세대주 방문자 확인", "04. 세대주 기능 실행", "05. 방문자 세대 방문"]
+    steps = ["5-Step Journey", "01. 방문자 호출", "02. 세대주 호출 인지", "03. 세대주 방문자 확인", "04. 세대주 기능 실행", "05. 방문자 세대 방문"]
     cur_x = gx
-    for idx, (st, cw) in enumerate(zip(steps, col_ws)):
+    for idx, (st, cw_j) in enumerate(zip(steps, col_ws)):
         bg = HT_RED if idx > 0 else (30, 41, 59)
-        draw.rounded_rectangle([cur_x, gy, cur_x + cw, gy + 46], radius=10, fill=bg)
-        draw.text((cur_x + cw // 2, gy + 23), st, font=get_font(13, 'bold'), fill=(255, 255, 255), anchor='mm')
-        cur_x += cw + gap
+        draw.rounded_rectangle([cur_x, gy, cur_x + cw_j, gy + 42], radius=10, fill=bg)
+        draw.text((cur_x + cw_j // 2, gy + 21), st, font=get_font(12.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+        cur_x += cw_j + gap
 
     rows = [
-        ("Actions\n(행동)", (255, 255, 255), TEXT_MAIN, [
+        ("Actions\n(사용자 행동)", (255, 255, 255), TEXT_MAIN, [
             "방문자가 공동현관에 도착하여 세대 동·호를 호출",
             "세대 월패드에서 초인종이 울려 확인을 위해 이동",
             "화면 식별이 어려워 통화 연결 후 우체국 직원임을 인지",
             "월패드에서 문열기 기능을 실행해 공동현관 개방",
-            "공동현관 개방 후 우체국 직원이 세대 현관에 방문"
+            "공동현관 개방 후 방문자가 세대 현관에 도착"
         ]),
-        ("Emotion\n(감정 상태)", (248, 250, 252), TEXT_MAIN, [
+        ("Emotion\n(감정 곡선)", (248, 250, 252), TEXT_MAIN, [
             ("보통 · 기대", "teal"),
             ("불편 · 당황", "blue"),
             ("답답 · 혼란", "red"),
             ("불만 · 스트레스", "red"),
             ("안도 · 완료", "teal")
         ]),
-        ("Pain Point\n(불편 사항)", (255, 241, 244), HT_DARK, [
+        ("Pain Point\n(핵심 병목)", (255, 241, 244), HT_DARK, [
             "동·호 오입력 시 전체 취소 후 다시 입력해야 하는 번거로움",
             "화면이 작아 월패드 가까이 다가가야 방문자 식별 가능",
-            "스피커 및 마이크 볼륨 조절이 어려워 통화 음질 저하",
+            "스피커·마이크 볼륨 조절이 어려워 통화 음질 저하",
             "문열기 버튼이 작고 눈에 띄지 않아 터치 실행에 애로",
             "방문자가 세대현관에 오는 과정을 실시간 확인 불가"
         ]),
-        ("Needs\n(사용자 요구)", (239, 246, 255), HT_BLUE, [
-            "동·호 오입력 시 이전 숫자만 간편하게 수정할 수 있기를 원함",
-            "멀리서도 방문자를 즉시 식별할 수 있는 대화면 표시",
-            "통화 중 스피커·마이크 음량을 직관적으로 조절 가능",
-            "살짝만 눌러도 잘 열리고 한눈에 보이는 문열기 버튼",
-            "초인종을 누르기 전에도 세대현관 사전 모니터링 지원"
-        ]),
-        ("Opportunity\n(전환 기회)", (240, 253, 244), (4, 120, 87), [
+        ("Opportunity\n(UX 전환 기회)", (240, 253, 244), (4, 120, 87), [
             "백스페이스 개별 수정 키패드 및 오입력 방지 피드백",
-            "현관보기 전체 화면(Full-Screen) 자동 확대 모드 제공",
+            "현관보기 대화면(Full-Screen) 자동 확대 모드 제공",
             "스피커·마이크 분리형 직관 볼륨 슬라이더 컨트롤 제공",
             "대형 터치 영역 확장 및 고대비 문열기 CTA 컬러 적용",
             "세대 현관 실시간 CCTV 모니터링 위젯 및 자동 연동"
         ])
     ]
 
-    row_hs = [122, 74, 140, 140, 140]
-    ry = gy + 56
+    row_hs = [104, 58, 134, 134]
+    ry = gy + 52
     for r_idx, ((rlbl, rbg, rcol, rvals), rh) in enumerate(zip(rows, row_hs)):
         draw.rounded_rectangle([gx, ry, gx + col_ws[0], ry + rh], radius=10, fill=(241, 245, 249), outline=BORDER_LIGHT, width=1)
         l_parts = rlbl.split('\n')
-        draw.text((gx + col_ws[0] // 2, ry + rh // 2 - 11), l_parts[0], font=get_font(12.5, 'bold'), fill=rcol, anchor='mm')
-        draw.text((gx + col_ws[0] // 2, ry + rh // 2 + 12), l_parts[1], font=get_font(10.5, 'medium'), fill=TEXT_SUB, anchor='mm')
+        draw.text((gx + col_ws[0] // 2, ry + rh // 2 - 10), l_parts[0], font=get_font(12, 'bold'), fill=rcol, anchor='mm')
+        draw.text((gx + col_ws[0] // 2, ry + rh // 2 + 12), l_parts[1], font=get_font(10, 'medium'), fill=TEXT_SUB, anchor='mm')
 
         cur_x = gx + col_ws[0] + gap
         for v_idx, val in enumerate(rvals):
-            cw = col_ws[v_idx + 1]
-            draw.rounded_rectangle([cur_x, ry, cur_x + cw, ry + rh], radius=10, fill=rbg, outline=BORDER_LIGHT, width=1)
+            cw_j = col_ws[v_idx + 1]
+            draw.rounded_rectangle([cur_x, ry, cur_x + cw_j, ry + rh], radius=10, fill=rbg, outline=BORDER_LIGHT, width=1)
             if r_idx == 1:
                 em_txt, em_th = val
-                draw_pill(draw, cx=cur_x + cw // 2, cy=ry + rh // 2, text=em_txt, font=get_font(11.5, 'bold'), theme=em_th, solid=(em_th == 'red'), pad_x=16, height=32)
+                draw_pill(draw, cx=cur_x + cw_j // 2, cy=ry + rh // 2, text=em_txt, font=get_font(11, 'bold'), theme=em_th, solid=(em_th == 'red'), pad_x=14, height=28)
             else:
-                lines = wrap_text(val, get_font(11.5, 'medium' if r_idx == 4 else 'regular'), cw - 28, draw)
+                lines = wrap_text(val, get_font(11.5, 'medium' if r_idx == 3 else 'regular'), cw_j - 28, draw)
                 vy = ry + (rh - len(lines) * 20) // 2 + 10
                 for l in lines:
-                    draw.text((cur_x + cw // 2, vy), l, font=get_font(11.5, 'medium' if r_idx == 4 else 'regular'), fill=TEXT_MAIN, anchor='mm')
+                    draw.text((cur_x + cw_j // 2, vy), l, font=get_font(11.5, 'medium' if r_idx == 3 else 'regular'), fill=TEXT_MAIN, anchor='mm')
                     vy += 20
-            cur_x += cw + gap
+            cur_x += cw_j + gap
         ry += rh + 10
 
-    draw_footer(draw, 4)
-    img.save(os.path.join(OUT_DIR, "slide_04.png"), quality=95)
-    print("Generated slide_04.png")
+    draw_footer(draw, 3)
+    img.save(os.path.join(OUT_DIR, "slide_03.png"), quality=95)
+    print("Generated slide_03.png")
 
 # -------------------------------------------------------------
 # SLIDE 06: MULTI-DEVICE USE CASE MATRIX
@@ -551,7 +501,7 @@ def make_slide_06():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 5, "MULTI-DEVICE USE CASE",
+        draw, 4, "MULTI-DEVICE USE CASE",
         "System Use Case | ", "도어폰 · 로비폰 · 이마주 2.0 앱 · 월패드 4대 기기 연동 시나리오",
         "사용자 행위에 맞춰 스마트홈 생태계 내 4대 디바이스가 실시간으로 상호작용하는 시스템 역할 매트릭스를 정립했습니다.",
         right_badge=("CROSS-DEVICE SYNC", "red")
@@ -626,9 +576,9 @@ def make_slide_06():
             cur_x += cw + gap
         ry += rh + 10
 
-    draw_footer(draw, 5)
-    img.save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
-    print("Generated slide_05.png")
+    draw_footer(draw, 4)
+    img.save(os.path.join(OUT_DIR, "slide_04.png"), quality=95)
+    print("Generated slide_04.png")
 
 # -------------------------------------------------------------
 # SLIDE 07: INFORMATION ARCHITECTURE & USER FLOW
@@ -637,7 +587,7 @@ def make_slide_07():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 6, "IA & USER FLOW",
+        draw, 5, "IA & USER FLOW",
         "Information Architecture & User Flow | ", "3대 생활 도메인 15개 모듈 IA 및 방문자 응대 플로우",
         "최소한의 인지 부하로 원하는 기능에 접근하는 '홈(런처)-앱스(서랍)' 계층 구조와 공동현관~세대현관 엔드투엔드 플로우",
         right_badge=("ARCHITECTURE & FLOW", "red")
@@ -771,9 +721,9 @@ def make_slide_07():
     draw_arr((rx + 693, fy4 + 44), (rx + 693, fy5), col=(148, 163, 184))
     draw.text((rx + 716, fy4 + 58), "NO", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
 
-    draw_footer(draw, 6)
-    img.save(os.path.join(OUT_DIR, "slide_06.png"), quality=95)
-    print("Generated slide_06.png")
+    draw_footer(draw, 5)
+    img.save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
+    print("Generated slide_05.png")
 
 # -------------------------------------------------------------
 # SLIDE 08: WIREFRAMES & MULTI-SCREEN ARCHITECTURE
@@ -782,7 +732,7 @@ def make_slide_08():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 7, "WIREFRAMES & MULTI-SCREEN",
+        draw, 6, "WIREFRAMES & MULTI-SCREEN",
         "Wireframe Architecture | ", "홈 런처 · 앱 서랍 · 통화 · 메모 · 제어 멀티스크린 와이어프레임",
         "사업담당자·PM·개발자·디자이너 간 원활한 소통과 개발 완성도를 높이기 위해 6대 핵심 화면의 상세 와이어프레임을 구축했습니다.",
         right_badge=("6-SCREEN WIREFRAMES", "red")
@@ -834,9 +784,9 @@ def make_slide_08():
             dy += 22
         sy += 204
 
-    draw_footer(draw, 7)
-    img.save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
-    print("Generated slide_07.png")
+    draw_footer(draw, 6)
+    img.save(os.path.join(OUT_DIR, "slide_06.png"), quality=95)
+    print("Generated slide_06.png")
 
 # -------------------------------------------------------------
 # SLIDE 09: LAUNCHER BOOT-TO-APP FLOW (7 Authentic Wallpad Screens)
@@ -1343,7 +1293,7 @@ def make_slide_13():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 13, "DESIGN SYSTEM · SEMANTIC TOKENS & KIT",
+        draw, 7, "DESIGN SYSTEM · SEMANTIC TOKENS & KIT",
         "Design System | ", "시맨틱 토큰 네이밍 · Noto Sans CJK KR · 48px 아이콘 규격",
         "W3C·Figma Variables 표준({category}/{scale}) 기반 타이포·시맨틱 컬러·48×48 아이콘 키라인·스페이싱/래디어스 및 컴포넌트 킷",
         right_badge=("SEMANTIC DESIGN TOKENS", "red")
@@ -1553,9 +1503,9 @@ def make_slide_13():
     draw.text((c3_x + 60, dk_y + 260), "← 뒤로   ·   홈   ·   최근앱", font=get_font(10.5, 'bold'), fill=(255, 255, 255), anchor='lm')
     draw.text((c3_x + c3_w - 60, dk_y + 260), "긴급 경보 · 오후 12:34", font=get_font(10, 'bold'), fill=(255, 255, 255), anchor='rm')
 
-    draw_footer(draw, 13)
-    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
-    print("Generated slide_13.png")
+    draw_footer(draw, 7)
+    img.save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
+    print("Generated slide_07.png")
 
 # -------------------------------------------------------------
 # SLIDE 14: BUSINESS IMPACT & STAR RETROSPECTIVE
@@ -1564,7 +1514,7 @@ def make_slide_14():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 14, "OUTCOMES & RETROSPECTIVE",
+        draw, 13, "OUTCOMES & RETROSPECTIVE",
         "Outcomes & STAR | ", "차세대 Android 월패드 라인업 안착 및 OS UX 회고",
         "기존 리눅스 월패드 대비 UX 혁신 성과(Before/After), 1군 건설사 적용 성과 지표 및 STAR 기법 기술 회고",
         right_badge=("PROJECT OUTCOMES", "red")
@@ -1640,16 +1590,17 @@ def make_slide_14():
             draw.text((sx + 18, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 21
 
-    draw_footer(draw, 14)
-    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
-    print("Generated slide_14.png")
+    draw_footer(draw, 13)
+    img.save(os.path.join(OUT_DIR, "slide_13.png"), quality=95)
+    print("Generated slide_13.png")
 
 if __name__ == '__main__':
     for fn in [
-        make_slide_01, make_slide_03, make_slide_04, make_slide_05,
-        make_slide_06, make_slide_07, make_slide_08, make_slide_09_launcher_flow,
-        make_slide_10_systembar_bg, make_slide_11_app_functions, make_slide_12_hvac_info,
-        make_slide_12_upgrade_launcher, make_slide_13, make_slide_14
+        make_slide_01, make_slide_03, make_slide_03_research,
+        make_slide_06, make_slide_07, make_slide_08, make_slide_13,
+        make_slide_09_launcher_flow, make_slide_10_systembar_bg,
+        make_slide_11_app_functions, make_slide_12_hvac_info,
+        make_slide_12_upgrade_launcher, make_slide_14
     ]:
         fn()
     pdf_path = os.path.join(BASE_DIR, "HT_Android_Custom_Wallpad_Portfolio.pdf")
