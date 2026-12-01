@@ -198,20 +198,32 @@ def make_slide_01():
         glow = glow.filter(ImageFilter.GaussianBlur(72))
         base = Image.alpha_composite(base, glow)
 
-        # 1) Back Layer: Dark Wave Edition (cleanly framed 4-sided metallic bezel, aligned right-flush at x=1820)
+        # 1) Back Layer: Dark Wave Edition reconstructed to EXACT 16:10 Wallpad ratio (1253x781 -> 720x449)
         if os.path.exists(dark_path):
             dark_raw = Image.open(dark_path).convert('RGBA')
-            # Crop cleanly at the dark navy gap before EMS (x=256) and mirror right metallic bezel (58px) onto left edge
-            left_bz = dark_raw.crop((966, 0, 1024, dark_raw.height)).transpose(Image.FLIP_LEFT_RIGHT)
-            body_dk = dark_raw.crop((256, 0, 1024, dark_raw.height))
-            dark_im = Image.new('RGBA', (left_bz.width + body_dk.width, dark_raw.height), (0, 0, 0, 0))
-            dark_im.paste(left_bz, (0, 0))
-            dark_im.paste(body_dk, (left_bz.width, 0))
+            full_w = int(round(dark_raw.height * (1024 / 638)))  # 1253px (exact 16:10 ratio)
+            pad_l = full_w - dark_raw.width  # 229px missing on left
+            dark_im = Image.new('RGBA', (full_w, dark_raw.height), (0, 0, 0, 0))
+            dark_im.paste(dark_raw, (pad_l, 0))
 
-            dh = 436
-            dw = int(round(dh * (dark_im.width / dark_im.height)))
+            # Extend top/bottom horizontal bezel & dark navy screen background across x=58..pad_l
+            top_strip = dark_raw.crop((100, 0, 100 + (pad_l - 58), 56))
+            bot_strip = dark_raw.crop((100, 668, 100 + (pad_l - 58), dark_raw.height))
+            dark_im.paste(top_strip, (58, 0))
+            dark_im.paste(bot_strip, (58, 668))
+            d_dk = ImageDraw.Draw(dark_im)
+            d_dk.rectangle([58, 56, pad_l, 668], fill=(19, 22, 30, 255))
+            # Complete the left edge of the Weather card seamlessly (matches card fill 32,31,33)
+            d_dk.rounded_rectangle([166, 139, pad_l + 150, 624], radius=24, fill=(32, 31, 33, 255))
+            d_dk.text((196, 159), "날씨 날짜 정보", font=get_font(20, 'medium'), fill=(228, 228, 231, 255))
+            # Mirror exact 58px right silver+dark metallic bezel onto left edge (x=0..58)
+            left_bz = dark_raw.crop((966, 0, 1024, dark_raw.height)).transpose(Image.FLIP_LEFT_RIGHT)
+            dark_im.paste(left_bz, (0, 0))
+
+            dw = 720
+            dh = int(round(dw * (638 / 1024)))  # 449px (exact 16:10 Wallpad ratio)
             dark_res = dark_im.resize((dw, dh), Image.Resampling.LANCZOS)
-            dx, dy = 1820 - dw, 154
+            dx, dy = 1820 - dw, 152
 
             # Soft recessed shadow for back wallpad
             sh_b = Image.new('RGBA', (dw + 80, dh + 80), (0, 0, 0, 0))
@@ -222,14 +234,14 @@ def make_slide_01():
 
             # Floating top-right theme badge aligned cleanly above back wallpad
             draw = ImageDraw.Draw(base)
-            draw_pill(draw, left_x=1662, cy=130, text="DARK WAVE EDITION", font=get_font(9.5, 'bold'), theme='dark', solid=True, pad_x=12, height=24)
+            draw_pill(draw, left_x=1662, cy=128, text="DARK WAVE EDITION", font=get_font(9.5, 'bold'), theme='dark', solid=True, pad_x=12, height=24)
 
-        # 2) Front Layer: Vivid Aurora Flagship Wallpad (focal hero hardware)
+        # 2) Front Layer: Vivid Aurora Flagship Wallpad (focal hero hardware, same 16:10 ratio)
         vivid_im = Image.open(vivid_path).convert('RGBA')
-        tw = 770
-        th = int(round(tw * (vivid_im.height / vivid_im.width)))
+        tw = 740
+        th = int(round(tw * (vivid_im.height / vivid_im.width)))  # 461px
         vivid_res = vivid_im.resize((tw, th), Image.Resampling.LANCZOS)
-        px, py = 932, 262
+        px, py = 932, 278
 
         # Multi-layer studio elevation shadow (ambient + contact shadow for crisp separation from back device)
         sh_amb = Image.new('RGBA', (tw + 120, th + 120), (0, 0, 0, 0))
