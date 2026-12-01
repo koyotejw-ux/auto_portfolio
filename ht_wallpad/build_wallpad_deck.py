@@ -149,20 +149,20 @@ def make_slide_01():
     draw.text((100, 162), "온 가족의 일상을 잇다,", font=get_font(30, 'bold'), fill=TEXT_MAIN)
     draw.text((100, 214), "HT Android Custom WALLPAD", font=get_font(38, 'black'), fill=HT_RED)
 
-    sub1 = "기존 리눅스(Linux) 월패드 라인업을 고객사 니즈와 확장성에 맞춰 안드로이드 OS로 전면 전환하고,"
-    sub2 = "부팅부터 홈 런처·앱 서랍·IoT 제어까지 3세대 가족 모두가 편안한 스마트홈 UX를 완성했습니다."
+    sub1 = "기존 리눅스 월패드를 Android Custom OS로 전면 전환하고,"
+    sub2 = "부팅·런처·앱 서랍·모바일 앱 연동까지 전 세대 스마트홈 UX 표준을 완성했습니다."
     draw.text((100, 294), sub1, font=get_font(13, 'regular'), fill=(71, 85, 105))
     draw.text((100, 320), sub2, font=get_font(13, 'semibold'), fill=(30, 41, 59))
 
     strengths = [
-        ("01", "OS 전면 전환", "Linux → Android Custom OS 아키텍처", "Full-Stack Boot to Launcher",
-         "부팅 애니메이션, 초기 데이터 동기화, 홈 런처, 시스템 네비게이션바까지 커스텀 OS 전 단계를 일관 설계했습니다."),
-        ("02", "경쟁 우위 UX", "업계 최초 앱 서랍 & 통합 알림 센터", "App Drawer & Notification Hub",
-         "K·C·S·L사 등 주요 경쟁사에 부재한 앱 서랍, 공통 네비게이션바, 실시간 통합 알림 시스템을 선도적으로 도입했습니다."),
-        ("03", "유니버설 디자인", "20대부터 70대까지 전 세대 가족 공용 UX", "3-Generation Barrier-Free",
-         "원거리에서도 한눈에 인지되는 고대비 타이포그래피와 대형 터치 타깃으로 온 가족 누구나 오작동 없이 제어하도록 설계했습니다."),
-        ("04", "멀티 디바이스", "도어폰·로비폰·이마주2.0 앱 실시간 연동", "Cross-Device Ecosystem",
-         "공동현관 호출부터 화상 통화, 문열기, 세대현관 모니터링까지 4대 스마트홈 기기 간 끊김 없는 시나리오를 구현했습니다.")
+        ("01", "OS 전면 전환", "Linux → Android Custom OS 아키텍처", "Boot to Launcher",
+         "부팅·초기동기화·홈 런처·공통 시스템바까지 커스텀 OS 전 단계를 일관 설계"),
+        ("02", "경쟁 우위 UX", "업계 최초 앱 서랍 & 통합 알림 센터", "App Drawer & Alert",
+         "경쟁 4사에 없던 3대 카테고리 앱 서랍·공통 네비게이션바·실시간 알림 도입"),
+        ("03", "유니버설 디자인", "전 세대 가족 공용 고대비 UX", "Barrier-Free UI",
+         "원거리 고대비 타이포·대형 터치 타깃으로 온 가족 오작동 제로 제어 환경 구현"),
+        ("04", "멀티 디바이스", "월패드 · imazu 2.0 · IoT 앱 실시간 연동", "Cross-Device Sync",
+         "도어폰·로비폰·월패드·모바일 앱(imazu 2.0/IoT) UI 및 양방향 연동 전담 설계")
     ]
     max_bw = max(draw.textlength(t, font=get_font(10, 'bold')) + 16 for _, t, _, _, _ in strengths)
     title_x = int(round(144 + max_bw + 18))
@@ -352,11 +352,11 @@ def make_slide_03():
     sw = (1720 - 48) // 3
     diffs = [
         ("DIFFERENTIATION 01", "직관적 앱 서랍(App Drawer) 최초 도입",
-         "경쟁 4사 모두 복잡한 뎁스 메뉴에 흩어져 있던 전체 기능을 '소통·제어·정보' 3대 카테고리 앱 서랍으로 집약해 1초 만에 탐색 가능하도록 혁신했습니다.", "red"),
+         "복잡한 뎁스에 흩어진 전체 기능을 '소통·제어·정보' 3대 카테고리 앱 서랍으로 집약해 1초 탐색 실현", "red"),
         ("DIFFERENTIATION 02", "전 화면 공통 네비게이션바 표준화",
-         "앱 전환·홈 복귀·뒤로가기 조작이 제각각이던 기존 월패드 한계를 깨고, 안드로이드 표준 공통 시스템바를 적용해 학습 비용을 제로화했습니다.", "blue"),
+         "화면마다 제각각이던 조작 방식을 안드로이드 표준 공통 시스템바로 통일해 학습 비용 제로화", "blue"),
         ("DIFFERENTIATION 03", "실시간 통합 알림 센터(Notification)",
-         "택배 도착, 부재중 방문자, 에너지 이상 등 생활 핵심 이벤트를 누락 없이 배지(N)와 알림 드로어로 즉각 피드백하도록 고도화했습니다.", "teal")
+         "택배·방문자·에너지 이상 이벤트를 배지(N)와 알림 드로어로 누락 없이 즉각 피드백", "teal")
     ]
     for idx, (bg_t, title, desc, th) in enumerate(diffs):
         sx = 100 + idx * (sw + 24)
@@ -539,27 +539,27 @@ def make_slide_06():
 
     use_cases = [
         ("01", "월패드 시작\nBooting", "입주민",
-         "월패드 전원을 켜면 화면에서 HT 브랜드 로고 애니메이션이 표시됨",
-         "대기 상태 (연동 없음)", "대기 상태 (연동 없음)",
-         "안드로이드 커스텀 OS 커널 및 시스템 서비스 부팅 로딩"),
+         "전원 인가 시 HT 브랜드 로고 부팅 애니메이션 출력",
+         "대기 (연동 없음)", "대기 (연동 없음)",
+         "Android Custom OS 커널 및 시스템 서비스 부팅"),
         ("02", "월패드 시작\nInitialData", "입주민",
-         "UI 로딩 인디케이터가 표시되며 초기 환경 데이터를 수신",
-         "대기 상태 (연동 없음)", "대기 상태 (연동 없음)",
-         "홈 런처 시작에 필요한 UI 위젯 및 초기 데이터 서버 동기화"),
+         "로딩 인디케이터 출력 및 초기 환경 데이터 수신",
+         "대기 (연동 없음)", "대기 (연동 없음)",
+         "런처 위젯(날씨·EMS) 및 초기 서버 데이터 동기화"),
         ("03", "월패드 시작\nHome Launcher", "입주민",
-         "모든 정보가 로드된 홈 런처를 확인하고 원하는 스마트홈 기능 실행",
+         "홈 런처 진입 후 원하는 스마트홈 기능 즉시 실행",
          "네트워크 연동 대기", "세대 기기 상태 동기화",
-         "모든 위젯·제어 모듈 로드 완료 · 전체 스마트홈 기능 활성"),
+         "전체 위젯·제어 모듈 로드 완료 및 홈 대시보드 활성"),
         ("04", "세대 방문\n공동현관 호출", "방문자",
-         "방문자가 아파트 공동현관 로비폰에서 방문할 세대 동·호를 호출",
-         "로비폰: 동/호 입력 후 해당 세대로 실시간 화상 호출 발신",
+         "공동현관 로비폰에서 세대 동·호 입력 후 호출",
+         "로비폰: 해당 세대로 실시간 화상 호출 발신",
          "푸시 알림 및 모바일 화상 호출 수신 대기",
          "초인종 사운드 출력 및 공동현관 호출 팝업 자동 전환"),
         ("05", "세대 방문\n방문자 확인", "입주민",
-         "월패드 또는 이마주 2.0 앱에서 방문자 영상을 확인하고 문열기 실행",
-         "로비폰: 입주민 통화 수락 시 양방향 스피커 통화 및 문열림",
-         "로비폰 카메라 영상 수신 · 통화 수락 · 원격 문열기 실행 후 복귀",
-         "고화질 방문자 영상 수신 · 대형 문열기 CTA 실행 · 초기화면 자동 복귀")
+         "월패드 또는 imazu 2.0 앱에서 방문자 확인 및 문열기",
+         "로비폰: 통화 수락 시 양방향 음성 및 문열림",
+         "로비폰 영상 수신 · 통화 수락 · 원격 문열기 실행",
+         "고화질 영상 수신 · 대형 문열기 CTA · 홈 자동 복귀")
     ]
 
     ry = gy + 54
@@ -1006,7 +1006,7 @@ def make_slide_10_systembar_bg():
     # Bottom explanation bar inside Right Zone
     draw.rounded_rectangle([rx + 26, cy + ch - 112, rx + rw - 26, cy + ch - 24], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
     draw_pill(draw, left_x=rx + 42, cy=cy + ch - 84, text="PERSONALIZATION UX", font=get_font(9.5, 'bold'), theme='dark', pad_x=10, height=22)
-    bg_desc = "동일한 위젯·아이콘 레이아웃을 유지하면서도 다크 미니멀, 소프트 파스텔, 비비드 그라데이션 등 인테리어 분위기에 맞춰 배경화면을 자유롭게 변경할 수 있도록 설계했습니다."
+    bg_desc = "동일한 위젯·아이콘 레이아웃을 유지하며 다크·파스텔·비비드 등 인테리어 분위기에 맞춰 배경화면을 자유롭게 전환합니다."
     lines = wrap_text(bg_desc, get_font(11.5, 'regular'), rw - 84, draw)
     dy = cy + ch - 62
     for l in lines[:2]:
@@ -1242,8 +1242,8 @@ def make_slide_12_app_connection():
     draw = ImageDraw.Draw(img)
     draw_header(
         draw, 12, "CROSS-DEVICE ECOSYSTEM · APP CONNECTION",
-        "App Connection | ", "HT 통합 계정 기반 월패드 · imazu 2.0 · IoT 앱 실시간 연동",
-        "단일 HT 계정 회원가입만으로 세대 월패드(마이홈)와 모바일 앱(imazu 2.0 · 글로벌 IoT 앱)의 방범·에너지·기기 제어를 실시간 동기화합니다.",
+        "App Connection | ", "월패드 · imazu 2.0 · IoT 모바일 앱 UI 및 연동 플로우 전담 설계",
+        "HT 통합 계정(SSO) 1회 가입만으로 세대 월패드와 모바일 앱(imazu 2.0 · IoT 앱)의 방범·에너지·가전을 실시간 양방향 동기화합니다.",
         right_badge=("WALLPAD × MOBILE APP", "red")
     )
 
@@ -1302,9 +1302,9 @@ def make_slide_12_app_connection():
     # RIGHT FULL-HEIGHT DARK ECOSYSTEM CARD: STEP 03 (x=1172, w=648, y=215..958)
     s3_x, s3_w, s3_h = 1172, 648, 743
     draw.rounded_rectangle([s3_x, top_y, s3_x + s3_w, top_y + s3_h], radius=18, fill=(17, 24, 39))
-    draw_pill(draw, left_x=s3_x + 28, cy=top_y + 34, text="STEP 03 · MOBILE APP REAL-TIME SYNC", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=12, height=24)
-    draw.text((s3_x + 28, top_y + 64), "imazu 2.0 · 스마트홈 IoT 앱 양방향 제어", font=get_font(18, 'bold'), fill=(255, 255, 255))
-    draw.text((s3_x + 28, top_y + 92), "외출 중에도 세대 방범·택배·방문자·HEMS 에너지·가전을 스마트폰으로 실시간 제어", font=get_font(11.5, 'regular'), fill=(148, 163, 184))
+    draw_pill(draw, left_x=s3_x + 28, cy=top_y + 34, text="STEP 03 · MOBILE APP UI & REAL-TIME SYNC", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=12, height=24)
+    draw.text((s3_x + 28, top_y + 64), "imazu 2.0 · IoT 앱 UI 및 양방향 제어 전담 설계", font=get_font(17.5, 'bold'), fill=(255, 255, 255))
+    draw.text((s3_x + 28, top_y + 92), "외출 중에도 방범·택배·방문자·HEMS 에너지·가전을 스마트폰으로 실시간 제어", font=get_font(11.5, 'regular'), fill=(148, 163, 184))
 
     # Two razor-sharp Smartphones side-by-side inside Dark Ecosystem Card
     ph_h = 468
@@ -1338,9 +1338,9 @@ def make_slide_12_app_connection():
     draw.text((126 + bw_b + 12, bot_y + 30), "월패드 단독 기기를 넘어 모바일 앱까지 이어지는 끊김 없는 스마트홈 경험", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
     vals = [
-        ("01 · 단일 계정 SSO 연동", "월패드와 모바일 앱 간 별도 페어링 코드 입력 없이 HT 통합 계정 로그인만으로 즉시 세대 기기 연결", HT_RED),
-        ("02 · 외출·귀가 원격 방범/제어", "외출 시 IoT 앱에서 Armed(Away) 보안 설정 및 조명·에어컨 원격 OFF, 귀가 전 미리 냉난방 예열", HT_BLUE),
-        ("03 · 생활 알림·에너지 실시간 동기화", "월패드에 수신된 택배(6)·방문자(2)·동평형 대비 에너지 사용량을 imazu 2.0 앱 대시보드에 실시간 반영", HT_TEAL)
+        ("01 · 단일 계정 SSO 연동", "복잡한 페어링 없이 HT 통합 계정 1회 로그인으로 월패드·모바일 앱 일괄 연동", HT_RED),
+        ("02 · 외출·귀가 원격 방범/제어", "외출 시 Armed(Away) 보안·가전 OFF, 귀가 전 스마트폰 냉난방 원격 예열", HT_BLUE),
+        ("03 · 생활 알림·에너지 동기화", "택배(6)·방문자(2)·동평형 대비 에너지 사용량을 imazu 2.0 대시보드에 실시간 반영", HT_TEAL)
     ]
     vc_w = (1022 - 52 - 32) // 3
     for vi, (vt, vd, vcol) in enumerate(vals):
@@ -1831,10 +1831,10 @@ def make_slide_14():
     draw.text((126 + bw_s + 16, sy + 32), "임베디드 리눅스에서 차세대 Android 커스텀 OS 스마트홈 표준을 구축한 6년의 여정", font=get_font(15, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
     stars = [
-        ("S · Situation (상황)", "기존 주력 리눅스 월패드는 건설사별 커스텀 요구와 신규 IoT 서비스 확장에 한계가 있었으며, 복잡한 메뉴와 낮은 시인성으로 전 세대 사용자의 불편이 누적되고 있었습니다."),
-        ("T · Task (과제)", "부팅·초기동기화·런처·앱서랍까지 완전히 새로운 Android Custom OS 아키텍처를 설계하고, 온 가족 전 세대가 별도 학습 없이 직관적으로 쓰는 스마트홈 OS UX를 구축해야 했습니다."),
-        ("A · Action (실행)", "사내 임원·사업담당 및 1군 건설사 PM 인터뷰·현장 VOC 기반 프로토 페르소나와 경쟁 4사 벤치마킹을 토대로 3도메인 컬러·시맨틱 디자인 시스템, 11종 핵심 상용 UI, 그리고 imazu 2.0·IoT 모바일 앱 연동까지 일관 표준화했습니다."),
-        ("R · Result (성과)", "현대건설·현대엔지니어링·대우건설 등 국내 1군 건설사 단지에 차세대 안드로이드 월패드 라인업을 성공적으로 안착시키며 HT의 핵심 플래그십 OS 표준을 확립했습니다.")
+        ("S · Situation (상황)", "기존 리눅스 월패드는 건설사별 커스텀과 신규 IoT 확장에 한계가 있었고, 복잡한 메뉴와 낮은 시인성으로 입주 CS가 누적되었습니다."),
+        ("T · Task (과제)", "부팅·런처·앱서랍까지 Android Custom OS 아키텍처를 전면 재설계하고, 온 가족이 직관적으로 쓰는 스마트홈 UX 표준을 세워야 했습니다."),
+        ("A · Action (실행)", "건설사 PM·사내 사업팀장·임원 인터뷰와 경쟁 4사 분석을 토대로 시맨틱 디자인 시스템, 11종 핵심 상용 UI, 그리고 월패드–모바일(imazu 2.0·IoT 앱) UI 및 연동 플로우까지 전담 설계했습니다."),
+        ("R · Result (성과)", "현대건설·현대엔지니어링·대우건설 등 국내 1군 건설사 프리미엄 단지에 차세대 안드로이드 월패드 플래그십 OS 표준을 안착시켰습니다.")
     ]
     sc_w = (sw - 52 - 60) // 4
     for idx, (st, sdesc) in enumerate(stars):
