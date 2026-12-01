@@ -273,30 +273,30 @@ def make_slide_01():
     w_meta = draw.textlength(meta_txt, font=get_font(13.5, 'medium'))
     draw.text((1820 - w_meta, 68), meta_txt, font=get_font(13.5, 'medium'), fill=(100, 116, 139))
     
-    # 3. Category & Large Title (Left Column)
-    draw.text((100, 146), "CODEBRIDGEX MES SOLUTION · 제조 실행 플랫폼", font=get_font(14, 'bold'), fill=(0, 81, 255))
+    # 3. Category & Large Title (Left Column) — Plain, Executive-Ready Korean
+    draw.text((100, 146), "CODEBRIDGEX · MES & ERP 통합 스마트 팩토리 플랫폼", font=get_font(14, 'bold'), fill=(0, 81, 255))
     
-    title_p1 = "분절된 제조 현장을, "
-    title_p2 = "하나의 화면으로 지휘하다."
-    w_p1 = draw.textlength(title_p1, font=get_font(56, 'black'))
-    draw.text((100, 178), title_p1, font=get_font(56, 'black'), fill=(15, 23, 42))
-    draw.text((100 + w_p1, 178), title_p2, font=get_font(56, 'black'), fill=(0, 81, 255))
+    title_p1 = "생산부터 경영까지, "
+    title_p2 = "역할에 맞춰 하나로 연결하다."
+    w_p1 = draw.textlength(title_p1, font=get_font(54, 'black'))
+    draw.text((100, 178), title_p1, font=get_font(54, 'black'), fill=(15, 23, 42))
+    draw.text((100 + w_p1, 178), title_p2, font=get_font(54, 'black'), fill=(0, 81, 255))
     
-    sub1 = "관제실 대화면부터 현장 10인치 터치 태블릿, 모바일 스마트폰까지 단일 소스로 완벽하게 대응하고,"
-    sub2 = "수주·생산 MRP 파이프라인, 실시간 OEE 텔레메트리, 무결점 LOT 추적으로 수기 취합 공수를 99.9% 절감한 엔터프라이즈 SaaS"
-    draw.text((100, 260), sub1, font=get_font(16.5, 'regular'), fill=(71, 85, 105))
-    draw.text((100, 288), sub2, font=get_font(16.5, 'semibold'), fill=(30, 41, 59))
+    sub1 = "제조 현장 관리(MES)와 전사 경영 관리(ERP)를 하나로 품어 별도 개별 프로그램이 필요 없으며,"
+    sub2 = "대표이사의 모바일 즉시 의사결정부터 현장 작업자 실무까지 역할별 맞춤 화면과 업종별 프리셋을 제공합니다."
+    draw.text((100, 260), sub1, font=get_font(16, 'regular'), fill=(71, 85, 105))
+    draw.text((100, 288), sub2, font=get_font(16, 'semibold'), fill=(30, 41, 59))
     
-    # 4. OPEN STORYLINE: Key Strengths (Open layout with zero enclosing box, matching Behance standard)
+    # 4. OPEN STORYLINE: 4 Core Planning Pillars (100% aligned with Slide 03/17 UX Architecture)
     strengths = [
-        ("01", "전사 파이프라인", "수주-생산-출하 원스톱 통합 파이프라인", "Order-to-Ship Realtime Pipeline",
-         "부서별로 파편화된 엑셀과 수기 장부를 단일 데이터 파이프라인으로 연결하여 수기 취합 공수를 99.9% 절감했습니다."),
-        ("02", "반응형 원격 관제", "현장 터치 최적화 멀티 디바이스 반응형", "Multi-Device Responsive Telemetry",
-         "데스크톱 관제실뿐 아니라 10인치 현장 태블릿(16:10)과 모바일(9:16)까지 실시간 설비 가동 상태와 병목을 즉시 관제합니다."),
-        ("03", "역할 기반 인터페이스", "경영진/작업자 역할별 고유 인터페이스", "Role-Based Ergonomic Interface",
-         "CEO/공장장 핵심 KPI 대시보드와 현장 작업자 공정 스케줄러를 분리하여 과도한 정보 장벽 없이 1초 내 직관 조작을 지원합니다."),
-        ("04", "아토믹 토큰 체계", "표준 토큰 기반 엔터프라이즈 디자인 시스템", "Atomic Design System & Multi-Tenant",
-         "Atoms부터 Templates까지 4계층 아토믹 규격과 테넌트 테마 주입 체계를 완성하여 13개 비즈니스 모듈의 일관성을 실현했습니다.")
+        ("01", "MES+ERP 통합", "별도 프로그램 없이 모든 업무를 하나로", "All-in-One Platform",
+         "영업·구매·재고·결재(ERP)와 생산·설비·품질(MES)을 하나로 통합해 전 부서가 단일 솔루션에서 업무를 완결합니다."),
+        ("02", "역할별 맞춤 UX", "내 직무에 꼭 필요한 메뉴와 화면만 제공", "Role-Based Adaptive UI",
+         "대표이사·공장장·현장 작업자 등 로그인 역할에 맞춰 꼭 필요한 메뉴와 콘텐츠만 자동으로 보여줍니다."),
+        ("03", "모바일 즉시 결정", "대표이사 실시간 알림 보고 & 원격 의사결정", "Mobile Executive Alert",
+         "모든 공정을 한눈에 파악하고, 설비 이상·납기 지연·긴급 결재 이슈를 모바일 알림으로 받아 즉시 판단합니다."),
+        ("04", "업종별 프리셋", "사업군 조사 기반 맞춤형 커스텀 프리셋", "Custom Industry Preset",
+         "코드브릿지엑스가 고객사 업종과 공정을 사전 조사해 최적화된 메뉴·권한 프리셋을 커스텀으로 제공합니다.")
     ]
     
     max_badge_w = max(draw.textlength(tag, font=get_font(10, 'bold')) + 16 for _, tag, _, _, _ in strengths)
@@ -371,10 +371,10 @@ def make_slide_01():
     
     col_w = 1720 // 4
     specs = [
-        ("PROJECT ROLE", "서비스 기획 100% · UI/UX 아키텍처 100%", "스마트 제조 현장 문제 정의 · IA 정보 설계 · 와이어프레임 · UI 디자인 총괄"),
-        ("PERIOD & TIMELINE", "2026.03 - 현재 (클라우드 SaaS 라이브)", "수주-생산-품질-재고 13대 모듈 실시간 연동 및 59개 인터랙티브 화면 상용 검증"),
-        ("DESIGN SYSTEM", "아토믹 토큰 & 멀티 테넌트 디자인 시스템", "4/8pt 베이스라인 · 일렉트릭 블루(#0051FF) & 옵시디언 다크 · 다중 테넌트 테마 주입"),
-        ("DELIVERY & RELEASE", "멀티 디바이스 반응형 웹 & 라이브 프로토타입", "데스크톱 16:9 · 현장 태블릿 16:10 · 모바일 9:16 최적화 뷰포트 인터랙션 완비")
+        ("담당 역할", "서비스 기획 100% · UX/UI 디자인 100%", "역할별 맞춤 UX 설계 · MES+ERP 통합 정보 구조 · 멀티 디바이스 UI 총괄"),
+        ("플랫폼 구성", "MES + ERP 단일 통합 SaaS", "PC 전사 관제 · 현장 10인치 태블릿(작업자) · 대표이사 모바일 알림 앱 연동"),
+        ("디자인 시스템", "표준 토큰 · 다크/라이트 멀티 테마", "관제실 다크모드와 밝은 공장 현장용 라이트모드를 일관된 토큰으로 설계"),
+        ("도입 방식", "사업군 조사 기반 커스텀 프리셋", "사출·금형·정밀가공·전자조립 등 업종별 맞춤 프리셋으로 빠른 현장 도입")
     ]
     
     for i, (cat, val_bold, val_desc) in enumerate(specs):
