@@ -1857,10 +1857,10 @@ def make_slide_10():
     draw_slide_header(
         draw, 
         slide_num=10, 
-        category_kr="프로덕션 화면 | 역할별 멀티 디바이스 MES+ERP 통합 UI 실물 구현", 
-        title_black="PC 전사 관제 · 현장 태블릿 · 대표이사 모바일, ", 
-        title_blue="역할별 MES+ERP 통합 UI 실물 구현", 
-        subtitle_kr="역할별 맞춤 UX 기획과 표준 다크모드 디자인 시스템이 별도 개별 프로그램 없이 단일 플랫폼으로 구현된 상용 화면",
+        category_kr="프로덕션 화면 | 역할별 맞춤 UI · 다크/라이트 멀티 테마 · 3대 디바이스 실물 구현", 
+        title_black="역할별 맞춤 UI · 다크/라이트 멀티 테마 · ", 
+        title_blue="PC·태블릿·모바일 통합 실물 구현", 
+        subtitle_kr="대표이사(다크 PC/모바일)부터 현장 작업자(라이트 태블릿)까지 로그인 역할에 따라 화면·메뉴·테마가 자동 최적화되는 상용 UI",
         dark_mode=True
     )
     
@@ -1935,12 +1935,12 @@ def make_slide_10():
     tab_w = 650
     draw.rounded_rectangle([tab_x, top_y, tab_x + tab_w, top_y + col_h], radius=14, fill=(24, 34, 52), outline=(51, 65, 85), width=1)
     
-    draw_pill_badge(draw, left_x=tab_x + 16, cy=top_y + 22, text="TABLET 4:3", font=get_font(9.5, 'bold'), theme='cyan', dark_mode=True, pad_x=8, height=20)
-    draw.text((tab_x + 115, top_y + 22), '03. 현장 10" 태블릿 · 공정 관제 뷰', font=get_font(13, 'bold'), fill=(255, 255, 255), anchor='lm')
-    draw.text((tab_x + tab_w - 16, top_y + 22), "역할 기반 축소 UI", font=get_font(10, 'medium'), fill=(148, 163, 184), anchor='rm')
+    draw_pill_badge(draw, left_x=tab_x + 16, cy=top_y + 22, text="WORKER · LIGHT", font=get_font(9.2, 'bold'), theme='green', dark_mode=True, pad_x=8, height=20)
+    draw.text((tab_x + 132, top_y + 22), '03. 현장 작업자 10" 태블릿 (Light)', font=get_font(12.8, 'bold'), fill=(255, 255, 255), anchor='lm')
+    draw.text((tab_x + tab_w - 16, top_y + 22), "박작업 · 생산작업자 뷰", font=get_font(10, 'medium'), fill=(148, 163, 184), anchor='rm')
     
     # Sub-caption
-    draw.text((tab_x + 16, top_y + 48), "현장 방진 태블릿 마운트 최적화 · 관리자/작업자 필수 위젯 중심 실시간 모니터링", font=get_font(10.5, 'medium'), fill=(148, 163, 184))
+    draw.text((tab_x + 16, top_y + 48), "작업자 로그인 시 경영/ERP 사이드바를 자동 숨기고 대형 카드형 작업 목록만 노출 (화이트 모드)", font=get_font(10.2, 'medium'), fill=(148, 163, 184))
     
     # Tablet Bezel Chassis (Compact fit within height budget)
     chassis_tab_y = top_y + 70
@@ -1954,9 +1954,12 @@ def make_slide_10():
     # Front camera dot
     draw.ellipse([chassis_tab_x + chassis_tab_w // 2 - 3, chassis_tab_y + 6, chassis_tab_x + chassis_tab_w // 2 + 3, chassis_tab_y + 12], fill=(71, 85, 105))
     
-    tab_fpath = os.path.join(MOCKUP_DIR, 'render_tablet_dashboard_dark.png')
+    tab_fpath = os.path.join(MOCKUP_DIR, 'render_tablet_worker_light.jpg')
     if os.path.exists(tab_fpath):
         tab_im = Image.open(tab_fpath).convert('RGB')
+        # Crop top 4:3 landscape viewport cleanly with zero aspect distortion
+        crop_h = min(tab_im.height, int(round(tab_im.width * 0.75)))
+        tab_im = tab_im.crop((0, 0, tab_im.width, crop_h))
         tw_in = chassis_tab_w - 24 # 536px
         th_in = int(tw_in / 1.3333) # 402px
         tab_res = tab_im.resize((tw_in, th_in), Image.Resampling.LANCZOS)
@@ -1968,9 +1971,9 @@ def make_slide_10():
     draw.line([(tab_x + 16, callout_y), (tab_x + tab_w - 16, callout_y)], fill=(40, 53, 72), width=1)
     
     tab_specs = [
-        ("대표 전사 원격 관제 (Executive Telemetry)", "외근/퇴근 중에도 공장 라인 OEE, 당일 출하, 미수금 현황을 4:3 최적화 대시보드로 실시간 확인 및 즉각 대처"),
-        ("역할 기반 인터페이스 축소 (Role Adaptive)", "태블릿 접속 시 사이드 네비게이션이 아이콘 모드로 자동 접히며, 현장 필수 위젯 중심으로 터치 영역 극대화"),
-        ("현장 조도 대응 고대비 다크 테마 (OLED 99%)", "어두운 조도의 생산 현장에서 눈부심을 차단하며 시각 피로도 70% 경감 및 산업용 단말 배터리 소모 절감")
+        ("작업자 전용 경량 UI (Role Adaptive)", "복잡한 경영/ERP 메뉴를 자동 숨김 처리하고 '작업완료·공정상세·자재투입·이슈보고' 필수 액션만 전면 배치"),
+        ("다크 · 라이트 멀티 테마 완벽 대응", "관제실 야간 다크모드(PC·모바일)와 밝은 공장 현장용 고명도 라이트모드(작업자 태블릿)를 1-Tap 전환"),
+        ("현장 실적 등록 → 대표이사 모바일 즉시 동기화", "방진 장갑 대응 대형 CTA 버튼으로 작업 완료·이슈 보고 시 전사 대시보드와 대표이사 모바일에 실시간 반영")
     ]
     
     pod_y = callout_y + 10
