@@ -1845,209 +1845,159 @@ def make_slide_09():
 # ==============================================================
 # SLIDE 10: Production Showcase (6 Real Dark Mode & Responsive Screens)
 def make_slide_10():
-    # Sophisticated obsidian dark canvas
-    base = Image.new('RGB', (W, H), (15, 23, 42))
+    # Crisp obsidian dark canvas (subtle architectural grid, zero clutter)
+    base = Image.new('RGB', (W, H), (11, 17, 30))
     draw = ImageDraw.Draw(base)
-    
-    for gx in range(0, W, 40):
-        draw.line([(gx, 0), (gx, H)], fill=(23, 33, 56), width=1)
-    for gy in range(0, H, 40):
-        draw.line([(0, gy), (W, gy)], fill=(23, 33, 56), width=1)
-        
-    draw_slide_header(
-        draw, 
-        slide_num=10, 
-        category_kr="프로덕션 화면 | 역할별 맞춤 UI · 다크/라이트 멀티 테마 · 3대 디바이스 실물 구현", 
-        title_black="역할별 맞춤 UI · 다크/라이트 멀티 테마 · ", 
-        title_blue="PC·태블릿·모바일 통합 실물 구현", 
-        subtitle_kr="대표이사(다크 PC/모바일)부터 현장 작업자(라이트 태블릿)까지 로그인 역할에 따라 화면·메뉴·테마가 자동 최적화되는 상용 UI",
-        dark_mode=True
-    )
-    
-    # -------------------------------------------------------------
-    # OPTIMIZED HIGH-DENSITY ZERO-WASTE LAYOUT:
-    # Canvas H=1080, top_y = 205, col_h = 810 (ends at y=1015)
-    # Total width: 1720px (left_margin=100, right_margin=100)
-    #
-    # 1. LEFT (x=100, w=640): 2 stacked 16:9 Desktop Cards
-    #    - Proportion-matched width eliminating awkward side margins
-    #    - d_card_h = 394px each (with 22px gap)
-    #    - Screen viewport 616x324 tightly fits 16:9 (576x324) with NO dead margins
-    #
-    # 2. MIDDLE (x=764, w=650): Tablet (4:3) Showcase Card
-    #    - Spacious, immersive 4:3 Tablet chassis (w=600, h=450) with bezel & camera
-    #    - 3 rich spec pods below
-    #
-    # 3. RIGHT (x=1438, w=382): Mobile (19.5:9) Smartphone Card
-    #    - High-presence smartphone chassis (w=252, h=530) with dynamic island
-    #    - 3 ergonomic badge pods below
-    # -------------------------------------------------------------
-    top_y = 205
-    col_h = 760  # Ends at y = 965, leaving 45px clear margin above footer line (y=1010)
-    gap = 24
-    
-    # -------------------------------------------------------------
-    # 1. LEFT ZONE: 2 Desktop 16:9 Screens (w=640, col_h=760)
-    # -------------------------------------------------------------
-    left_x = 100
-    left_w = 640
-    d_card_h = (col_h - 18) // 2  # 371px
-    
+
+    def paste_rounded_cover(target_img, src_path, x, y, w, h, radius, crop_top_ratio=None):
+        """Fits screenshot cleanly edge-to-edge (aspect-preserving cover) with 4x AA rounded mask."""
+        if not os.path.exists(src_path):
+            return
+        im = Image.open(src_path).convert('RGB')
+        if crop_top_ratio is not None:
+            ch = min(im.height, int(round(im.width * crop_top_ratio)))
+            im = im.crop((0, 0, im.width, ch))
+        # Aspect-preserving cover crop (anchored to top-center so headers never clip)
+        src_ar = im.width / im.height
+        dst_ar = w / h
+        if src_ar > dst_ar:
+            new_w = int(round(im.height * dst_ar))
+            left = (im.width - new_w) // 2
+            im = im.crop((left, 0, left + new_w, im.height))
+        else:
+            new_h = int(round(im.width / dst_ar))
+            im = im.crop((0, 0, im.width, min(im.height, new_h)))
+        im = im.resize((w, h), Image.Resampling.LANCZOS)
+        # 4x supersampled anti-aliased rounded mask
+        ss = 4
+        mask = Image.new('L', (w * ss, h * ss), 0)
+        md = ImageDraw.Draw(mask)
+        md.rounded_rectangle([0, 0, w * ss - 1, h * ss - 1], radius=radius * ss, fill=255)
+        mask = mask.resize((w, h), Image.Resampling.LANCZOS)
+        target_img.paste(im, (x, y), mask)
+
+    # Exact AIA+ Gold Standard Dark Header (33px exact Pretendard Bold + 2px hairline)
+    draw.line([(100, 48), (1820, 48)], fill=(30, 41, 59), width=1)
+    draw_pill_badge(draw, left_x=100, cy=78, text="10  프로덕션 화면", font=get_font(10.5, 'bold'), theme='blue', dark_mode=True, pad_x=12, height=26)
+    draw.text((1820, 78), "코드브릿지엑스 MES", font=get_font(10.5, 'medium'), fill=(148, 163, 184), anchor='rm')
+
+    f_t = get_font(33 / 1.333, 'bold')
+    t_left = "Role-Based Multi-Device UI"
+    w_l = draw.textlength(t_left, font=f_t)
+    draw.text((100, 118), t_left, font=f_t, fill=(248, 250, 252))
+    sep_x = int(round(100 + w_l + 16))
+    draw.line([(sep_x, 124), (sep_x, 150)], fill=(51, 65, 85), width=2)
+    draw.text((sep_x + 16, 118), "역할별 맞춤 화면 · 다크/라이트 멀티 테마 · 3대 디바이스 실물 구현", font=f_t, fill=(56, 189, 248))
+    draw.text((100, 164), "대표이사(다크 PC·모바일)부터 현장 작업자(라이트 태블릿)까지 로그인 역할에 따라 화면·메뉴·테마가 자동 최적화되는 상용 UI", font=get_font(15 / 1.333, 'regular'), fill=(148, 163, 184))
+
+    # Strict 3-Column Master Grid (y=200..968, total h=768, x=100..1820, total w=1720)
+    top_y = 200
+    bot_y = 968
+    col_h = bot_y - top_y  # 768px
+    gap = 20
+
+    # =============================================================
+    # COL 1 (LEFT, x=100..760, w=660): 2 Equal Stacked Desktop Cards
+    # =============================================================
+    c1_x, c1_w = 100, 660
+    d_gap = 20
+    d_h = (col_h - d_gap) // 2  # 374px each
     desktop_screens = [
-        ("01. 대표이사 PC · 전사 MES+ERP 종합 대시보드", "screen_02_dashboard_dark.png", "전사 매출·미수금·전 공정 현황 한눈에 관제"),
-        ("02. 관리자 PC · 생산 공정 및 작업지시 관리", "screen_03_production_dark.png", "역할별 맞춤 메뉴 · 라인 배정 & 실적 추적")
+        ("DESKTOP · DARK", "01. 대표이사 PC · 전사 MES+ERP 대시보드", "전사 매출·공정 통합 관제", "screen_02_dashboard_dark.png"),
+        ("DESKTOP · DARK", "02. 관리자 PC · 생산 공정 & 작업지시", "역할별 메뉴 · 라인 배정", "screen_03_production_dark.png"),
     ]
-    
-    for d_idx, (d_title, d_fname, d_sub) in enumerate(desktop_screens):
-        dy = top_y + d_idx * (d_card_h + 18)
-        draw.rounded_rectangle([left_x, dy, left_x + left_w, dy + d_card_h], radius=14, fill=(24, 34, 52), outline=(51, 65, 85), width=1)
-        
-        # Header bar inside card
-        draw_pill_badge(draw, left_x=left_x + 14, cy=dy + 22, text="DESKTOP 16:9", font=get_font(9.5, 'bold'), theme='blue', dark_mode=True, pad_x=8, height=20)
-        draw.text((left_x + 118, dy + 22), d_title, font=get_font(12, 'bold'), fill=(255, 255, 255), anchor='lm')
-        draw.text((left_x + left_w - 14, dy + 22), d_sub, font=get_font(9.5, 'medium'), fill=(148, 163, 184), anchor='rm')
-        
-        # Screen viewport (Tight fit, eliminating awkward horizontal blank margins)
-        v_x = left_x + 12
-        v_y = dy + 44
-        v_w = left_w - 24   # 616px
-        v_h = d_card_h - 56 # 315px
-        
-        draw.rounded_rectangle([v_x, v_y, v_x + v_w, v_y + v_h], radius=8, fill=(11, 16, 26), outline=(40, 53, 72), width=1)
-        
-        fpath = os.path.join(MOCKUP_DIR, d_fname)
-        if os.path.exists(fpath):
-            im = Image.open(fpath).convert('RGB')
-            # 16:9 Scale to fit neatly inside viewport with minimal borders
-            scale = min((v_w - 6) / im.width, (v_h - 6) / im.height)
-            tw = int(round(im.width * scale))
-            th = int(round(im.height * scale))
-            im_res = im.resize((tw, th), Image.Resampling.LANCZOS)
-            px = v_x + (v_w - tw) // 2
-            py = v_y + (v_h - th) // 2
-            base.paste(im_res, (px, py))
-            draw.rounded_rectangle([px, py, px + tw, py + th], radius=4, outline=(71, 85, 105), width=1)
-            
-    # -------------------------------------------------------------
-    # 2. MIDDLE ZONE: Tablet (4:3) Chassis (x=764, w=650, col_h=760)
-    # -------------------------------------------------------------
-    tab_x = left_x + left_w + gap # 764
-    tab_w = 650
-    draw.rounded_rectangle([tab_x, top_y, tab_x + tab_w, top_y + col_h], radius=14, fill=(24, 34, 52), outline=(51, 65, 85), width=1)
-    
-    draw_pill_badge(draw, left_x=tab_x + 16, cy=top_y + 22, text="WORKER · LIGHT", font=get_font(9.2, 'bold'), theme='green', dark_mode=True, pad_x=8, height=20)
-    draw.text((tab_x + 132, top_y + 22), '03. 현장 작업자 10" 태블릿 (Light)', font=get_font(12.8, 'bold'), fill=(255, 255, 255), anchor='lm')
-    draw.text((tab_x + tab_w - 16, top_y + 22), "박작업 · 생산작업자 뷰", font=get_font(10, 'medium'), fill=(148, 163, 184), anchor='rm')
-    
-    # Sub-caption
-    draw.text((tab_x + 16, top_y + 48), "작업자 로그인 시 경영/ERP 사이드바를 자동 숨기고 대형 카드형 작업 목록만 노출 (화이트 모드)", font=get_font(10.2, 'medium'), fill=(148, 163, 184))
-    
-    # Tablet Bezel Chassis (Compact fit within height budget)
-    chassis_tab_y = top_y + 70
-    chassis_tab_w = 560
-    chassis_tab_h = 420 # 4:3 display (536x402) + bezels
-    chassis_tab_x = tab_x + (tab_w - chassis_tab_w) // 2
-    
-    # Outer tablet body
-    draw.rounded_rectangle([chassis_tab_x, chassis_tab_y, chassis_tab_x + chassis_tab_w, chassis_tab_y + chassis_tab_h], radius=20, fill=(9, 13, 22), outline=(51, 65, 85), width=2)
-    
-    # Front camera dot
-    draw.ellipse([chassis_tab_x + chassis_tab_w // 2 - 3, chassis_tab_y + 6, chassis_tab_x + chassis_tab_w // 2 + 3, chassis_tab_y + 12], fill=(71, 85, 105))
-    
-    tab_fpath = os.path.join(MOCKUP_DIR, 'render_tablet_worker_light.jpg')
-    if os.path.exists(tab_fpath):
-        tab_im = Image.open(tab_fpath).convert('RGB')
-        # Crop top 4:3 landscape viewport cleanly with zero aspect distortion
-        crop_h = min(tab_im.height, int(round(tab_im.width * 0.75)))
-        tab_im = tab_im.crop((0, 0, tab_im.width, crop_h))
-        tw_in = chassis_tab_w - 24 # 536px
-        th_in = int(tw_in / 1.3333) # 402px
-        tab_res = tab_im.resize((tw_in, th_in), Image.Resampling.LANCZOS)
-        base.paste(tab_res, (chassis_tab_x + 12, chassis_tab_y + 14))
-        draw.rounded_rectangle([chassis_tab_x + 12, chassis_tab_y + 14, chassis_tab_x + 12 + tw_in, chassis_tab_y + 14 + th_in], radius=6, outline=(40, 53, 72), width=1)
-        
-    # Tablet Feature Pods below chassis
-    callout_y = chassis_tab_y + chassis_tab_h + 12
-    draw.line([(tab_x + 16, callout_y), (tab_x + tab_w - 16, callout_y)], fill=(40, 53, 72), width=1)
-    
+    for idx, (pill_t, d_title, d_sub, fname) in enumerate(desktop_screens):
+        dy = top_y + idx * (d_h + d_gap)
+        draw.rounded_rectangle([c1_x, dy, c1_x + c1_w, dy + d_h], radius=14, fill=(18, 26, 43), outline=(38, 52, 76), width=1)
+        pw = draw_pill_badge(draw, left_x=c1_x + 16, cy=dy + 26, text=pill_t, font=get_font(8.8, 'bold'), theme='blue', dark_mode=True, pad_x=8, height=20)
+        draw.text((pw[2] + 10, dy + 26), d_title, font=get_font(11.5, 'bold'), fill=(248, 250, 252), anchor='lm')
+        draw.text((c1_x + c1_w - 16, dy + 26), d_sub, font=get_font(9.2, 'medium'), fill=(148, 163, 184), anchor='rm')
+
+        # Edge-to-edge flush rounded 16:9 viewport (symmetric 16px side & bottom padding)
+        vx, vy = c1_x + 16, dy + 48
+        vw, vh = c1_w - 32, d_h - 64  # 628 x 310
+        paste_rounded_cover(base, os.path.join(MOCKUP_DIR, fname), vx, vy, vw, vh, radius=8)
+        draw.rounded_rectangle([vx, vy, vx + vw, vy + vh], radius=8, outline=(51, 65, 85), width=1)
+
+    # =============================================================
+    # COL 2 (MIDDLE, x=780..1436, w=656): Light Worker 10" Tablet
+    # =============================================================
+    c2_x, c2_w = c1_x + c1_w + gap, 656  # 780..1436
+    draw.rounded_rectangle([c2_x, top_y, c2_x + c2_w, bot_y], radius=14, fill=(18, 26, 43), outline=(38, 52, 76), width=1)
+    pw2 = draw_pill_badge(draw, left_x=c2_x + 18, cy=top_y + 26, text="WORKER · LIGHT", font=get_font(8.8, 'bold'), theme='green', dark_mode=True, pad_x=8, height=20)
+    draw.text((pw2[2] + 10, top_y + 26), '03. 현장 작업자 10" 태블릿 (Light)', font=get_font(12, 'bold'), fill=(248, 250, 252), anchor='lm')
+    draw.text((c2_x + c2_w - 18, top_y + 26), "박작업 · 생산작업자 뷰", font=get_font(9.5, 'medium'), fill=(148, 163, 184), anchor='rm')
+    draw.text((c2_x + 18, top_y + 52), "작업자 로그인 시 경영/ERP 사이드바를 자동 숨기고 대형 카드형 작업 목록만 노출 (화이트 모드)", font=get_font(9.8, 'regular'), fill=(148, 163, 184))
+
+    # Sleek 4:3 Tablet Chassis with exact concentric rounded corners (r_out=22, bezel=10, r_in=12)
+    tab_bezel = 10
+    tab_ch_w = 596
+    tab_ch_h = 446
+    tab_ch_x = c2_x + (c2_w - tab_ch_w) // 2
+    tab_ch_y = top_y + 78
+    draw.rounded_rectangle([tab_ch_x, tab_ch_y, tab_ch_x + tab_ch_w, tab_ch_y + tab_ch_h], radius=22, fill=(7, 11, 20), outline=(60, 76, 102), width=2)
+    draw.ellipse([tab_ch_x + tab_ch_w // 2 - 3, tab_ch_y + 3, tab_ch_x + tab_ch_w // 2 + 3, tab_ch_y + 9], fill=(51, 65, 85))
+
+    sc_x, sc_y = tab_ch_x + tab_bezel, tab_ch_y + tab_bezel
+    sc_w, sc_h = tab_ch_w - tab_bezel * 2, tab_ch_h - tab_bezel * 2  # 576 x 426
+    paste_rounded_cover(base, os.path.join(MOCKUP_DIR, 'render_tablet_worker_light.jpg'), sc_x, sc_y, sc_w, sc_h, radius=12, crop_top_ratio=sc_h / sc_w)
+
+    # 3 Perfectly Spaced Pods aligned flush to bot_y - 16
     tab_specs = [
-        ("작업자 전용 경량 UI (Role Adaptive)", "복잡한 경영/ERP 메뉴를 자동 숨김 처리하고 '작업완료·공정상세·자재투입·이슈보고' 필수 액션만 전면 배치"),
-        ("다크 · 라이트 멀티 테마 완벽 대응", "관제실 야간 다크모드(PC·모바일)와 밝은 공장 현장용 고명도 라이트모드(작업자 태블릿)를 1-Tap 전환"),
-        ("현장 실적 등록 → 대표이사 모바일 즉시 동기화", "방진 장갑 대응 대형 CTA 버튼으로 작업 완료·이슈 보고 시 전사 대시보드와 대표이사 모바일에 실시간 반영")
+        ("작업자 전용 경량 UI (Role Adaptive)", "복잡한 경영/ERP 메뉴를 자동 숨김 처리하고 작업완료·자재투입·이슈보고 필수 액션만 전면 배치"),
+        ("다크 · 라이트 멀티 테마 완벽 대응", "관제실 야간 다크모드(PC·모바일)와 밝은 공장 현장용 고명도 라이트모드(태블릿)를 1-Tap 전환"),
+        ("현장 실적 등록 → 대표이사 모바일 즉시 동기화", "방진 장갑 대응 대형 CTA 버튼으로 작업 완료·이슈 보고 시 전사 대시보드와 모바일에 실시간 반영"),
     ]
-    
-    pod_y = callout_y + 10
-    for t_idx, (t_title, t_desc) in enumerate(tab_specs):
-        pod_h = 62
-        draw.rounded_rectangle([tab_x + 16, pod_y, tab_x + tab_w - 16, pod_y + pod_h], radius=8, fill=(15, 23, 42), outline=(40, 53, 72), width=1)
-        draw.ellipse([tab_x + 28, pod_y + 14, tab_x + 36, pod_y + 22], fill=(56, 189, 248))
-        draw.text((tab_x + 44, pod_y + 10), t_title, font=get_font(11, 'bold'), fill=(56, 189, 248))
-        
-        lines = textwrap.wrap(t_desc, width=54)
-        ly = pod_y + 32
-        for l in lines[:2]:
-            draw.text((tab_x + 44, ly), l, font=get_font(9.5, 'regular'), fill=(203, 213, 225))
-            ly += 15
-            
-        pod_y += pod_h + 8
-        
-    # -------------------------------------------------------------
-    # 3. RIGHT ZONE: Mobile (19.5:9) Smartphone Chassis (x=1438, w=382, col_h=760)
-    # -------------------------------------------------------------
-    mob_x = tab_x + tab_w + gap # 1438
-    mob_w = 382
-    draw.rounded_rectangle([mob_x, top_y, mob_x + mob_w, top_y + col_h], radius=14, fill=(24, 34, 52), outline=(51, 65, 85), width=1)
-    
-    draw_pill_badge(draw, left_x=mob_x + 14, cy=top_y + 22, text="MOBILE APP", font=get_font(9.5, 'bold'), theme='purple', dark_mode=True, pad_x=8, height=20)
-    draw.text((mob_x + 112, top_y + 22), "04. 대표이사 모바일", font=get_font(12.5, 'bold'), fill=(255, 255, 255), anchor='lm')
-    draw.text((mob_x + 14, top_y + 48), "어디서든 주요 이슈 알림 보고 & 즉시 의사결정", font=get_font(10, 'medium'), fill=(148, 163, 184))
-    
-    # Phone Bezel Chassis (Scaled to fit within column height budget)
-    chassis_mob_y = top_y + 70
-    chassis_mob_w = 236
-    chassis_mob_h = 496  # 19.5:9 proportion
-    chassis_mob_x = mob_x + (mob_w - chassis_mob_w) // 2
-    
-    # Phone outer frame
-    draw.rounded_rectangle([chassis_mob_x, chassis_mob_y, chassis_mob_x + chassis_mob_w, chassis_mob_y + chassis_mob_h], radius=26, fill=(9, 13, 22), outline=(51, 65, 85), width=2)
-    
-    # Dynamic Island
-    draw.rounded_rectangle([chassis_mob_x + chassis_mob_w // 2 - 24, chassis_mob_y + 7, chassis_mob_x + chassis_mob_w // 2 + 24, chassis_mob_y + 19], radius=6, fill=(0, 0, 0))
-    
-    mob_fpath = os.path.join(MOCKUP_DIR, 'render_mobile_dashboard_dark.png')
-    if os.path.exists(mob_fpath):
-        mob_im = Image.open(mob_fpath).convert('RGB')
-        scale_m = min((chassis_mob_w - 12) / mob_im.width, (chassis_mob_h - 32) / mob_im.height)
-        mw_real = int(round(mob_im.width * scale_m))
-        mh_real = int(round(mob_im.height * scale_m))
-        mob_res = mob_im.resize((mw_real, mh_real), Image.Resampling.LANCZOS)
-        
-        m_paste_x = chassis_mob_x + (chassis_mob_w - mw_real) // 2
-        m_paste_y = chassis_mob_y + 22
-        base.paste(mob_res, (m_paste_x, m_paste_y))
-        draw.rounded_rectangle([m_paste_x, m_paste_y, m_paste_x + mw_real, m_paste_y + mh_real], radius=12, outline=(40, 53, 72), width=1)
-        
-    # Mobile Feature Bullets below chassis
-    m_callout_y = chassis_mob_y + chassis_mob_h + 12
-    draw.line([(mob_x + 14, m_callout_y), (mob_x + mob_w - 14, m_callout_y)], fill=(40, 53, 72), width=1)
-    
+    pod_top = tab_ch_y + tab_ch_h + 18  # 742
+    pod_bot = bot_y - 16                # 952 (available = 210px -> 3 * 64 + 2 * 9 = 210px EXACT!)
+    pod_h = 64
+    pod_gap = 9
+    for idx, (t_title, t_desc) in enumerate(tab_specs):
+        py = pod_top + idx * (pod_h + pod_gap)
+        draw.rounded_rectangle([c2_x + 18, py, c2_x + c2_w - 18, py + pod_h], radius=9, fill=(13, 20, 35), outline=(34, 47, 68), width=1)
+        draw.ellipse([c2_x + 32, py + 17, c2_x + 39, py + 24], fill=(56, 189, 248))
+        draw.text((c2_x + 48, py + 20), t_title, font=get_font(10.5, 'bold'), fill=(56, 189, 248), anchor='lm')
+        draw.text((c2_x + 48, py + 44), t_desc, font=get_font(9.2, 'regular'), fill=(203, 213, 225), anchor='lm')
+
+    # =============================================================
+    # COL 3 (RIGHT, x=1456..1820, w=364): CEO Mobile Dark Mode
+    # =============================================================
+    c3_x, c3_w = c2_x + c2_w + gap, 1820 - (c2_x + c2_w + gap)  # 1456..1820 (w=364)
+    draw.rounded_rectangle([c3_x, top_y, c3_x + c3_w, bot_y], radius=14, fill=(18, 26, 43), outline=(38, 52, 76), width=1)
+    pw3 = draw_pill_badge(draw, left_x=c3_x + 16, cy=top_y + 26, text="MOBILE · DARK", font=get_font(8.8, 'bold'), theme='purple', dark_mode=True, pad_x=8, height=20)
+    draw.text((pw3[2] + 10, top_y + 26), "04. 대표이사 모바일", font=get_font(12, 'bold'), fill=(248, 250, 252), anchor='lm')
+    draw.text((c3_x + 16, top_y + 52), "어디서든 주요 이슈 알림 보고 & 즉시 의사결정", font=get_font(9.8, 'regular'), fill=(148, 163, 184))
+
+    # Sleek Smartphone Chassis aligned cleanly to same top_y + 78 and pod_top (exact grid rhythm!)
+    ph_bezel = 8
+    ph_ch_w = 236
+    ph_ch_h = 446  # Matches Tablet chassis height EXACTLY so bottom pods align 100% horizontally!
+    ph_ch_x = c3_x + (c3_w - ph_ch_w) // 2
+    ph_ch_y = top_y + 78
+    draw.rounded_rectangle([ph_ch_x, ph_ch_y, ph_ch_x + ph_ch_w, ph_ch_y + ph_ch_h], radius=28, fill=(7, 11, 20), outline=(60, 76, 102), width=2)
+
+    ms_x, ms_y = ph_ch_x + ph_bezel, ph_ch_y + ph_bezel
+    ms_w, ms_h = ph_ch_w - ph_bezel * 2, ph_ch_h - ph_bezel * 2  # 220 x 430
+    paste_rounded_cover(base, os.path.join(MOCKUP_DIR, 'render_mobile_dashboard_dark.png'), ms_x, ms_y, ms_w, ms_h, radius=20)
+    # Subtle Dynamic Island on top of flush screen
+    draw.rounded_rectangle([ph_ch_x + ph_ch_w // 2 - 22, ms_y + 6, ph_ch_x + ph_ch_w // 2 + 22, ms_y + 16], radius=5, fill=(4, 7, 14))
+
+    # 3 Mobile Pods aligned PIXEL-FOR-PIXEL horizontally with Middle Column's 3 Pods!
     mob_pods = [
         ("실시간 주요 이슈 알림", "설비 이상·납기 지연·긴급 결재 즉시 푸시", (52, 211, 153)),
         ("모바일 즉시 의사결정", "외근 중에도 공정·매출 확인 후 원터치 승인", (56, 189, 248)),
-        ("개별 프로그램 불필요", "단일 앱에서 전사 관제 및 현장 실적 완결", (167, 139, 250))
+        ("개별 프로그램 불필요", "단일 앱에서 전사 관제 및 현장 실적 완결", (167, 139, 250)),
     ]
-    
-    m_pod_y = m_callout_y + 10
-    for mp_title, mp_desc, mp_color in mob_pods:
-        mpod_h = 44
-        draw.rounded_rectangle([mob_x + 12, m_pod_y, mob_x + mob_w - 12, m_pod_y + mpod_h], radius=6, fill=(15, 23, 42), outline=(40, 53, 72), width=1)
-        draw.text((mob_x + 20, m_pod_y + 6), mp_title, font=get_font(10.5, 'bold'), fill=mp_color)
-        draw.text((mob_x + 20, m_pod_y + 24), mp_desc, font=get_font(9.5, 'regular'), fill=(203, 213, 225))
-        m_pod_y += mpod_h + 8
+    for idx, (mp_title, mp_desc, mp_color) in enumerate(mob_pods):
+        py = pod_top + idx * (pod_h + pod_gap)
+        draw.rounded_rectangle([c3_x + 16, py, c3_x + c3_w - 16, py + pod_h], radius=9, fill=(13, 20, 35), outline=(34, 47, 68), width=1)
+        draw.ellipse([c3_x + 28, py + 17, c3_x + 35, py + 24], fill=mp_color)
+        draw.text((c3_x + 44, py + 20), mp_title, font=get_font(10.5, 'bold'), fill=mp_color, anchor='lm')
+        draw.text((c3_x + 44, py + 44), mp_desc, font=get_font(9.2, 'regular'), fill=(203, 213, 225), anchor='lm')
 
     draw_slide_footer(draw, 10, dark_mode=True)
     base.save(os.path.join(OUT_DIR, 'slide_10.png'))
-    print("SAVED slide_10.png (Device Proportions & 100% Real Dark Mode Showcase)")
+    print("SAVED slide_10.png (Flush Rounded Multi-Device Role-Based Showcase)")
 
 
 # ==============================================================
