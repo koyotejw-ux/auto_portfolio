@@ -611,64 +611,81 @@ def make_slide_07():
     )
 
     cy, ch = 215, 745
-    # LEFT: IA TREE (x=100, w=880)
+    # LEFT: IA TREE (x=100, w=880) — Generous symmetric margins & domain lane cards
     lx, lw = 100, 880
     draw.rounded_rectangle([lx, cy, lx + lw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_ia = draw_pill(draw, left_x=lx + 26, cy=cy + 34, text="INFORMATION ARCHITECTURE", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
-    draw.text((lx + 26 + bw_ia + 12, cy + 34), "홈(런처) ↔ 앱스(서랍) 기반 3대 도메인 15개 핵심 기능", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    bw_ia = draw_pill(draw, left_x=lx + 28, cy=cy + 36, text="INFORMATION ARCHITECTURE", font=get_font(10, 'bold'), theme='red', pad_x=10, height=24)
+    draw.text((lx + 28 + bw_ia + 12, cy + 36), "홈(런처) ↔ 앱스(서랍) 기반 3대 도메인 15개 핵심 기능", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
-    # Root Nodes on left of IA card
-    rx0 = lx + 34
-    draw.rounded_rectangle([rx0, cy + 160, rx0 + 130, cy + 216], radius=10, fill=(248, 250, 252), outline=TEXT_MAIN, width=2)
-    draw.text((rx0 + 65, cy + 188), "앱스 (서랍)", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='mm')
+    # Subtle inner workspace canvas for balanced breathing room
+    draw.rounded_rectangle([lx + 28, cy + 68, lx + lw - 28, cy + ch - 88], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
 
-    draw.rounded_rectangle([rx0, cy + 320, rx0 + 130, cy + 380], radius=30, fill=TEXT_MAIN)
-    draw.text((rx0 + 65, cy + 350), "홈 (런처)", font=get_font(13.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+    dom_ys = [cy + 168, cy + 356, cy + 544]  # Even 188px vertical rhythm
 
-    draw.line([(rx0 + 65, cy + 216), (rx0 + 65, cy + 320)], fill=(148, 163, 184), width=2)
-    spine_x = rx0 + 166
-    draw.line([(rx0 + 130, cy + 188), (spine_x, cy + 188)], fill=(148, 163, 184), width=2)
-    draw.line([(rx0 + 130, cy + 350), (spine_x, cy + 350)], fill=(148, 163, 184), width=2)
-    draw.line([(spine_x, cy + 150), (spine_x, cy + 560)], fill=(148, 163, 184), width=2)
+    # Root Nodes on left (aligned cleanly with top & middle domain lanes)
+    rx0 = lx + 48
+    root_w = 114
+    # Apps Drawer (aligned with Row 1 center)
+    draw.rounded_rectangle([rx0, dom_ys[0] - 26, rx0 + root_w, dom_ys[0] + 26], radius=10, fill=(255, 255, 255), outline=TEXT_MAIN, width=2)
+    draw.text((rx0 + root_w // 2, dom_ys[0]), "앱스 (서랍)", font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
+
+    # Home Launcher (aligned dead-center with Row 2 center)
+    draw.rounded_rectangle([rx0, dom_ys[1] - 28, rx0 + root_w, dom_ys[1] + 28], radius=28, fill=TEXT_MAIN)
+    draw.text((rx0 + root_w // 2, dom_ys[1]), "홈 (런처)", font=get_font(13, 'bold'), fill=(255, 255, 255), anchor='mm')
+
+    # Clean orthogonal connectors to vertical spine
+    draw.line([(rx0 + root_w // 2, dom_ys[0] + 26), (rx0 + root_w // 2, dom_ys[1] - 28)], fill=(148, 163, 184), width=2)
+    spine_x = rx0 + root_w + 30  # 292
+    draw.line([(rx0 + root_w, dom_ys[0]), (spine_x, dom_ys[0])], fill=(148, 163, 184), width=2)
+    draw.line([(rx0 + root_w, dom_ys[1]), (spine_x, dom_ys[1])], fill=(148, 163, 184), width=2)
+    draw.line([(spine_x, dom_ys[0]), (spine_x, dom_ys[2])], fill=(148, 163, 184), width=2)
 
     domains = [
-        ("소통", (224, 231, 255), HT_BLUE, ["현관보기", "세대통화", "일반전화", "경비실", "메모"]),
-        ("제어", (255, 237, 213), (234, 88, 12), ["가스", "조명", "난방", "방범", "엘리베이터"]),
-        ("정보", (204, 251, 241), HT_TEAL, ["택배", "방문", "차량", "에너지", "CCTV"])
+        ("소통", (238, 242, 255), (105, 119, 250), ["현관보기", "세대통화", "일반전화", "경비실", "메모"]),
+        ("제어", (255, 247, 237), (242, 97, 32), ["가스", "조명", "난방", "방범", "엘리베이터"]),
+        ("정보", (240, 253, 250), (35, 166, 150), ["택배", "방문", "차량", "에너지", "CCTV"])
     ]
-    dom_ys = [cy + 150, cy + 355, cy + 560]
+    lane_x1 = spine_x + 24      # 316
+    lane_x2 = lx + lw - 48      # 932 (exact 48px right margin from outer card!)
     for (d_name, d_bg, d_col, items), dy in zip(domains, dom_ys):
-        draw.line([(spine_x, dy), (spine_x + 32, dy)], fill=(148, 163, 184), width=2)
-        bx = spine_x + 32
-        draw.rounded_rectangle([bx, dy - 26, bx + 110, dy + 26], radius=26, fill=d_bg, outline=d_col, width=2)
-        draw.text((bx + 55, dy), d_name, font=get_font(14, 'bold'), fill=d_col, anchor='mm')
+        draw.line([(spine_x, dy), (lane_x1, dy)], fill=(148, 163, 184), width=2)
+        # Domain Lane Container
+        draw.rounded_rectangle([lane_x1, dy - 48, lane_x2, dy + 48], radius=14, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
+        # Domain Pill inside lane
+        bx = lane_x1 + 16
+        bw_dom = 84
+        draw.rounded_rectangle([bx, dy - 22, bx + bw_dom, dy + 22], radius=22, fill=d_bg, outline=d_col, width=2)
+        draw.text((bx + bw_dom // 2, dy), d_name, font=get_font(13, 'bold'), fill=d_col, anchor='mm')
 
-        # 5 sub-item chips in a clean horizontal row
-        sub_x0 = bx + 132
-        draw.line([(bx + 110, dy), (sub_x0, dy)], fill=(203, 213, 225), width=2)
-        iw = 96
-        igap = 8
+        # 5 sub-item chips evenly spaced with clean right padding
+        sub_x0 = bx + bw_dom + 22  # 438
+        draw.line([(bx + bw_dom, dy), (sub_x0, dy)], fill=(203, 213, 225), width=2)
+        iw = 88
+        igap = 9
         for s_idx, it in enumerate(items):
             ix = sub_x0 + s_idx * (iw + igap)
-            draw.rounded_rectangle([ix, dy - 30, ix + iw, dy + 30], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-            draw.text((ix + iw // 2, dy), it, font=get_font(12, 'bold'), fill=TEXT_MAIN, anchor='mm')
+            draw.rounded_rectangle([ix, dy - 26, ix + iw, dy + 26], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+            draw.text((ix + iw // 2, dy), it, font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='mm')
 
-    # Bottom IA Summary
-    draw.rounded_rectangle([lx + 26, cy + ch - 72, lx + lw - 26, cy + ch - 22], radius=10, fill=(255, 241, 244), outline=(254, 205, 211), width=1)
+    # Bottom IA Summary (aligned symmetrically with top header margins)
+    draw.rounded_rectangle([lx + 28, cy + ch - 72, lx + lw - 28, cy + ch - 22], radius=10, fill=(255, 241, 244), outline=(254, 205, 211), width=1)
     draw.text((lx + lw // 2, cy + ch - 47), "홈 런처(위젯+자주 쓰는 기능)와 3대 카테고리 앱 서랍을 분리해 메뉴 탐색 깊이(Depth)를 2단계 이내로 단축", font=get_font(11.5, 'bold'), fill=HT_DARK, anchor='mm')
 
-    # RIGHT: USER FLOW DIAGRAM (x=1000, w=820)
+    # RIGHT: USER FLOW DIAGRAM (x=1000, w=820) — Exact grid alignment & 4-way arrows
     rx, rw = 1000, 820
     draw.rounded_rectangle([rx, cy, rx + rw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_uf = draw_pill(draw, left_x=rx + 26, cy=cy + 34, text="USER FLOW · VISITOR ACCESS", font=get_font(10, 'bold'), theme='blue', pad_x=10, height=24)
-    draw.text((rx + 26 + bw_uf + 12, cy + 34), "공동현관 호출 → 세대현관 개방 의사결정 플로우", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    bw_uf = draw_pill(draw, left_x=rx + 28, cy=cy + 36, text="USER FLOW · VISITOR ACCESS", font=get_font(10, 'bold'), theme='blue', pad_x=10, height=24)
+    draw.text((rx + 28 + bw_uf + 12, cy + 36), "공동현관 호출 → 세대현관 개방 의사결정 플로우", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
-    def draw_node(x, y, w, h, txt, fill=(248, 250, 252), bd=TEXT_MAIN, tc=TEXT_MAIN, rad=10):
+    # Matching inner workspace canvas on right card
+    draw.rounded_rectangle([rx + 28, cy + 68, rx + rw - 28, cy + ch - 88], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+
+    def draw_node(x, y, w, h, txt, fill=(255, 255, 255), bd=TEXT_MAIN, tc=TEXT_MAIN, rad=10):
         draw.rounded_rectangle([x, y, x + w, y + h], radius=rad, fill=fill, outline=bd, width=2)
         lines = txt.split('\n')
         ny = y + (h - len(lines) * 18) // 2 + 9
         for l in lines:
-            draw.text((x + w // 2, ny), l, font=get_font(11.5, 'bold'), fill=tc, anchor='mm')
+            draw.text((x + w // 2, ny), l, font=get_font(11, 'bold'), fill=tc, anchor='mm')
             ny += 18
 
     def draw_diamond(cx_d, cy_d, hw, hh, txt):
@@ -692,51 +709,67 @@ def make_slide_07():
         else:
             if x2 > x1:
                 draw.polygon([(x2 - 8, y2 - 5), (x2 - 8, y2 + 5), (x2, y2)], fill=col)
+            else:
+                draw.polygon([(x2 + 8, y2 - 5), (x2 + 8, y2 + 5), (x2, y2)], fill=col)
+
+    # Exact column centerlines inside right card (x=1028..1792)
+    c_start = rx + 112    # Col 1 center
+    c_call  = rx + 276    # Col 2 center
+    c_chk   = rx + 468    # Col 3 center
+    c_main  = rx + 684    # Col 4 center (ALL right-side nodes share this exact axis!)
 
     # Row 1: Start -> Lobby Call -> Screen Check -> Lobby Open
-    fy1 = cy + 105
-    draw_node(rx + 36, fy1, 130, 56, "세대방문 시작", fill=TEXT_MAIN, bd=TEXT_MAIN, tc=(255, 255, 255), rad=28)
-    draw_arr((rx + 166, fy1 + 28), (rx + 206, fy1 + 28))
-    draw_node(rx + 206, fy1, 155, 56, "방문자 공동현관\n세대 호 호출")
-    draw_arr((rx + 361, fy1 + 28), (rx + 404, fy1 + 28))
-    draw_diamond(rx + 474, fy1 + 28, 70, 44, "월패드\n화면 확인?")
-    draw_arr((rx + 544, fy1 + 28), (rx + 602, fy1 + 28), col=HT_RED)
-    draw.text((rx + 572, fy1 + 14), "YES", font=get_font(9.5, 'bold'), fill=HT_RED, anchor='mm')
-    draw_node(rx + 602, fy1, 182, 56, "세대주 월패드\n공동현관 열림", fill=(239, 246, 255), bd=HT_BLUE, tc=HT_BLUE)
+    fy1 = cy + 128
+    draw_node(c_start - 62, fy1 - 26, 124, 52, "세대방문 시작", fill=TEXT_MAIN, bd=TEXT_MAIN, tc=(255, 255, 255), rad=26)
+    draw_arr((c_start + 62, fy1), (c_call - 72, fy1))
+    draw_node(c_call - 72, fy1 - 26, 144, 52, "방문자 공동현관\n세대 호 호출")
+    draw_arr((c_call + 72, fy1), (c_chk - 68, fy1))
+    draw_diamond(c_chk, fy1, 68, 40, "월패드\n화면 확인?")
+    draw_arr((c_chk + 68, fy1), (c_main - 84, fy1), col=HT_RED)
+    draw.text(((c_chk + 68 + c_main - 84) // 2, fy1 - 14), "YES", font=get_font(9.5, 'bold'), fill=HT_RED, anchor='mm')
+    draw_node(c_main - 84, fy1 - 26, 168, 52, "세대주 월패드\n공동현관 열림", fill=(239, 246, 255), bd=HT_BLUE, tc=HT_BLUE)
 
-    # Branch N -> Voice Check -> Lobby Open
-    fy2 = cy + 245
-    draw_arr((rx + 474, fy1 + 72), (rx + 474, fy2 - 44))
-    draw.text((rx + 492, fy1 + 88), "NO", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
-    draw_diamond(rx + 474, fy2, 70, 44, "월패드\n통화 확인?")
-    draw.line([(rx + 544, fy2), (rx + 693, fy2)], fill=HT_BLUE, width=2)
-    draw_arr((rx + 693, fy2), (rx + 693, fy1 + 56), col=HT_BLUE)
-    draw.text((rx + 615, fy2 - 14), "YES (통화 승인)", font=get_font(9.5, 'bold'), fill=HT_BLUE, anchor='mm')
+    # Row 2: NO -> Voice Check -> YES (routed cleanly to bottom-left of Lobby Open, zero line collision)
+    fy2 = cy + 252
+    draw_arr((c_chk, fy1 + 40), (c_chk, fy2 - 40))
+    draw.text((c_chk + 18, (fy1 + 40 + fy2 - 40) // 2), "NO", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    draw_diamond(c_chk, fy2, 68, 40, "월패드\n통화 확인?")
+    route_x = c_main - 42
+    draw.line([(c_chk + 68, fy2), (route_x, fy2)], fill=HT_BLUE, width=2)
+    draw_arr((route_x, fy2), (route_x, fy1 + 26), col=HT_BLUE)
+    draw.text(((c_chk + 68 + route_x) // 2, fy2 - 14), "YES (통화 승인)", font=get_font(9, 'bold'), fill=HT_BLUE, anchor='mm')
 
-    # Row 3: Door Call -> Door Screen Check -> Door Open
-    fy3 = cy + 375
-    draw_arr((rx + 693, fy1 + 56), (rx + 693, fy3 - 30))  # visual flow continuation
-    draw_node(rx + 602, fy3 - 28, 182, 56, "방문자 세대현관\n초인종 호출", fill=(248, 250, 252), bd=TEXT_MAIN)
+    # Row 3: Door Call (aligned dead-center on c_main)
+    fy3 = cy + 362
+    draw_arr((c_main, fy1 + 26), (c_main, fy3 - 26))
+    draw_node(c_main - 84, fy3 - 26, 168, 52, "방문자 세대현관\n초인종 호출", fill=(255, 255, 255), bd=TEXT_MAIN)
 
-    fy4 = cy + 495
-    draw_arr((rx + 693, fy3 + 28), (rx + 693, fy4 - 44))
-    draw_diamond(rx + 693, fy4, 72, 44, "세대현관\n화면/통화?")
+    # Row 4: Door Screen/Voice Check -> YES (left arrow fixed!) -> Safe Entry
+    fy4 = cy + 474
+    draw_arr((c_main, fy3 + 26), (c_main, fy4 - 40))
+    draw_diamond(c_main, fy4, 70, 40, "세대현관\n화면/통화?")
 
-    draw_arr((rx + 621, fy4), (rx + 556, fy4), col=HT_TEAL)
-    draw.text((rx + 588, fy4 - 14), "YES", font=get_font(9.5, 'bold'), fill=HT_TEAL, anchor='mm')
-    draw_node(rx + 360, fy4 - 28, 196, 56, "세대현관 열림 및\n방문자 안전 대면", fill=(240, 253, 250), bd=HT_TEAL, tc=HT_TEAL)
+    draw_arr((c_main - 70, fy4), (c_chk + 88, fy4), col=HT_TEAL)
+    draw.text(((c_main - 70 + c_chk + 88) // 2, fy4 - 14), "YES", font=get_font(9.5, 'bold'), fill=HT_TEAL, anchor='mm')
+    draw_node(c_chk - 88, fy4 - 26, 176, 52, "세대현관 열림 및\n방문자 안전 대면", fill=(240, 253, 250), bd=HT_TEAL, tc=HT_TEAL)
 
-    # Reject branch (routed cleanly to the left without crossing any box!)
-    fy5 = cy + 610
-    draw.line([(rx + 404, fy2), (rx + 235, fy2)], fill=(148, 163, 184), width=2)
-    draw.text((rx + 320, fy2 - 14), "NO (미응답)", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
-    draw_arr((rx + 235, fy2), (rx + 235, fy5), col=(148, 163, 184))
-    draw_node(rx + 150, fy5, 170, 52, "호출 거절 / 미응답", fill=(241, 245, 249), bd=(148, 163, 184), tc=TEXT_SUB)
-    draw.line([(rx + 458, fy4 + 28), (rx + 458, fy5 + 26)], fill=HT_TEAL, width=2)
-    draw_arr((rx + 458, fy5 + 26), (rx + 580, fy5 + 26), col=HT_TEAL)
-    draw_node(rx + 580, fy5, 180, 52, "세대방문 종료", fill=TEXT_MAIN, bd=TEXT_MAIN, tc=(255, 255, 255), rad=26)
-    draw_arr((rx + 693, fy4 + 44), (rx + 693, fy5), col=(148, 163, 184))
-    draw.text((rx + 716, fy4 + 58), "NO", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    # Row 5: Reject Branch (aligned on c_call) & End Node (aligned dead-center on c_main)
+    fy5 = cy + 590
+    rej_x = rx + 210
+    draw.line([(c_chk - 68, fy2), (rej_x, fy2)], fill=(148, 163, 184), width=2)
+    draw.text(((c_chk - 68 + rej_x) // 2, fy2 - 14), "NO (미응답)", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
+    draw_arr((rej_x, fy2), (rej_x, fy5 - 26), col=(148, 163, 184))
+    draw_node(rej_x - 84, fy5 - 26, 168, 52, "호출 거절 / 미응답", fill=(241, 245, 249), bd=(148, 163, 184), tc=TEXT_SUB)
+
+    draw.line([(c_chk, fy4 + 26), (c_chk, fy5)], fill=HT_TEAL, width=2)
+    draw_arr((c_chk, fy5), (c_main - 84, fy5), col=HT_TEAL)
+    draw_node(c_main - 84, fy5 - 26, 168, 52, "세대방문 종료", fill=TEXT_MAIN, bd=TEXT_MAIN, tc=(255, 255, 255), rad=26)
+    draw_arr((c_main, fy4 + 40), (c_main, fy5 - 26), col=(148, 163, 184))
+    draw.text((c_main + 16, (fy4 + 40 + fy5 - 26) // 2), "NO", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+
+    # Matching Bottom User Flow Summary Bar (symmetric with Left Card!)
+    draw.rounded_rectangle([rx + 28, cy + ch - 72, rx + rw - 28, cy + ch - 22], radius=10, fill=(239, 246, 255), outline=(191, 219, 254), width=1)
+    draw.text((rx + rw // 2, cy + ch - 47), "공동현관·세대현관 이중 확인(영상/통화)과 원터치 문열기로 보안성과 응대 속도를 동시 확보", font=get_font(11.5, 'bold'), fill=HT_BLUE, anchor='mm')
 
     draw_footer(draw, 5)
     img.save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
