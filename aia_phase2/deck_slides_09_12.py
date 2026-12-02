@@ -137,7 +137,7 @@ def make_slide_10():
     p_margin = (lw - (4 * phone_w + 3 * p_gap)) // 2  # 37px
     for i, (st_lbl, st_cap, s_fn) in enumerate(pay_steps):
         pcx = lx1 + p_margin + i * (phone_w + p_gap) + phone_w // 2
-        draw_phone_mockup(img, os.path.join(CORE_DIR, s_fn), cx=pcx, cy=phone_cy, phone_w=phone_w, phone_h=phone_h, bezel=6, radius=24)
+        draw_phone_mockup(img, os.path.join(CORE_DIR, s_fn), cx=pcx, cy=phone_cy, phone_w=phone_w, phone_h=phone_h, bezel=6, radius=24, enable_shadow=False)
         # Arrow between steps
         if i < 3:
             ax = pcx + phone_w // 2 + p_gap // 2
@@ -174,7 +174,7 @@ def make_slide_10():
     r_margin = (rw - (2 * phone_w + r_gap)) // 2  # 40px
     for i, (st_lbl, st_cap, s_fn) in enumerate(loan_steps):
         pcx = rx1 + r_margin + i * (phone_w + r_gap) + phone_w // 2
-        draw_phone_mockup(img, os.path.join(CORE_DIR, s_fn), cx=pcx, cy=phone_cy, phone_w=phone_w, phone_h=phone_h, bezel=6, radius=24)
+        draw_phone_mockup(img, os.path.join(CORE_DIR, s_fn), cx=pcx, cy=phone_cy, phone_w=phone_w, phone_h=phone_h, bezel=6, radius=24, enable_shadow=False)
         if i == 0:
             ax = pcx + phone_w // 2 + r_gap // 2
             draw.ellipse([ax - 15, phone_cy - 15, ax + 15, phone_cy + 15], fill=(239, 246, 255), outline=(191, 219, 254), width=1)

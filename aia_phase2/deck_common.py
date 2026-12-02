@@ -198,7 +198,7 @@ def draw_slide_footer(draw, slide_num, total_slides=12, dark_mode=False):
     page_str = f"PAGE {slide_num:02d} / {total_slides:02d}"
     draw.text((1820, 1018), page_str, font=get_num_font(11.5, 'black'), fill=page_col, anchor='rt')
 
-def draw_phone_mockup(base_img, screen_path, cx, cy, phone_w=280, phone_h=600, bezel=6, radius=32, dark_body=True, show_toggle_badge=None):
+def draw_phone_mockup(base_img, screen_path, cx, cy, phone_w=280, phone_h=600, bezel=6, radius=32, dark_body=True, show_toggle_badge=None, enable_shadow=True):
     """
     Ultra-refined luxury smartphone frame.
     Guarantees 100% full-screen visibility of all headers, content, bottom CTA buttons, and margins.
@@ -214,12 +214,13 @@ def draw_phone_mockup(base_img, screen_path, cx, cy, phone_w=280, phone_h=600, b
     x2 = cx + phone_w // 2
     y2 = cy + phone_h // 2
     
-    # 1. Multi-tier drop shadow for realistic depth
-    shadow = Image.new('RGBA', (phone_w + 60, phone_h + 60), (0, 0, 0, 0))
-    sdraw = ImageDraw.Draw(shadow)
-    sdraw.rounded_rectangle([25, 25, phone_w + 35, phone_h + 35], radius=radius + 2, fill=(0, 0, 0, 95))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(16))
-    base_img.paste(shadow, (x1 - 30, y1 - 20), shadow)
+    # 1. Multi-tier drop shadow for realistic depth (optional)
+    if enable_shadow:
+        shadow = Image.new('RGBA', (phone_w + 60, phone_h + 60), (0, 0, 0, 0))
+        sdraw = ImageDraw.Draw(shadow)
+        sdraw.rounded_rectangle([25, 25, phone_w + 35, phone_h + 35], radius=radius + 2, fill=(0, 0, 0, 95))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(16))
+        base_img.paste(shadow, (x1 - 30, y1 - 20), shadow)
     
     draw = ImageDraw.Draw(base_img)
     # 2. Outer phone chassis with subtle edge highlight
