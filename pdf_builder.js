@@ -122,7 +122,7 @@
     },
     {
       id: 'korea_history_quiz',
-      name: '한국사 퀴즈 마스터',
+      name: '대한국사 (Korea History Quiz)',
       domain: '에듀테크 · 모바일 앱',
       desc: '한능검 심화 기출 풀이 및 오답 볼트 에듀테크 앱',
       accent: '#1D4ED8',
