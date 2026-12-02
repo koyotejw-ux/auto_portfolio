@@ -510,6 +510,86 @@ def make_mes_ux_planning_slide(page_num, proj):
     return im
 
 
+HERO_SPECS = {
+    "zeropass": [
+        ("담당 역할", "서비스 기획 100% · UI/UX 디자인 100%", "소상공인 리서치 · 문제 정의 · IA 설계 · 와이어프레임 · UI 총괄"),
+        ("진행 기간", "2026.09 - 현재 (지속 고도화)", "2026년 9월 출시 이후 현장 피드백 반영 및 지속 고도화 진행"),
+        ("디자인 시스템", "신뢰 기반 토큰 및 컴포넌트 규격", "8pt 베이스라인 · 일렉트릭 블루(#0052FF) · 고대비 12.8:1"),
+        ("출시 및 성과", "Android 상용 출시 & 웹 프로토타입", "안심 로컬 보관 아키텍처 탑재 · 60fps 인터랙티브 허브 완성"),
+    ],
+    "ftmt": [
+        ("담당 역할", "서비스 기획 100% · UI/UX 디자인 100%", "페르소나 리서치 · 문제 정의 · IA 설계 · 와이어프레임 · UI 총괄"),
+        ("진행 기간", "2026.08 - 현재 (지속 고도화)", "2026년 8월 출시 이후 사용자 피드백 기반 지속 고도화 진행"),
+        ("디자인 시스템", "Cosmic Luxury 토큰 · 컴포넌트 규격", "R8/R12/R16 라운딩 · 8pt 베이스라인 · 다크 옵시디언 테마 구축"),
+        ("출시 및 성과", "Google Play 비공개 테스트 & 프로토타입", "Android 실기기 검증 완료 · Web 60fps 시뮬레이터 완성"),
+    ],
+    "smart_dca": [
+        ("담당 역할", "서비스 기획 100% · UI/UX 디자인 100%", "리서치 · 문제 정의 · IA 정보 설계 · 와이어프레임 · UI 총괄"),
+        ("진행 기간", "2026.07 - 현재 (지속 고도화)", "2026년 7월 첫 출시 후 사용자 피드백 반영 및 지속 고도화"),
+        ("디자인 시스템", "FinTech Trust 토큰 · 컴포넌트 규격", "8pt 베이스라인 · 블루 신뢰 팔레트 · 라이트/다크 테마 규격화"),
+        ("출시 및 성과", "Google Play 상용 출시 & 웹 프로토타입", "실제 스토어 피드백 반영(v2.0) · 60fps 인터랙티브 체험 구축"),
+    ],
+    "mes_solution": [
+        ("담당 역할", "서비스 기획 100% · UX/UI 디자인 100%", "역할별 맞춤 UX 설계 · MES+ERP 통합 IA · 멀티디바이스 UI 총괄"),
+        ("진행 기간", "2025.09 - 2025.12 (4개월)", "MES + ERP 단일 통합 SaaS 기획 및 PC·태블릿·모바일 UI 완성"),
+        ("디자인 시스템", "표준 토큰 · 다크/라이트 멀티 테마", "관제실 다크모드와 밝은 현장용 라이트모드를 일관된 토큰으로 설계"),
+        ("출시 및 성과", "사업군별 커스텀 프리셋 & 반응형 웹", "PC 관제 · 현장 태블릿 · 대표이사 모바일 연동 및 업종별 프리셋"),
+    ],
+    "aia_phase2": [
+        ("담당 역할", "UI/UX 기획 및 화면설계 총괄", "일반/고령자 메인 · 보험금청구 · 납입 · 조회 · 대출 · 송금 총괄"),
+        ("진행 기간", "2025.02 - 2025.06 (5개월)", "금융위 가이드라인 100% 준수 · 고령자 간편홈 & 비대면 개편"),
+        ("디자인 시스템", "Qi 글로벌 디자인 시스템 v3.3", "AIA 레드(#D31145) · 고대비 AAA · 단일 소스 멀티 테마"),
+        ("출시 및 성과", "과업 완수율 90% · 업무 시간 50% 단축", "고령자 간편홈 & 10대 비대면 서비스 제로-뎁스 개편 완료"),
+    ],
+    "land_platform": [
+        ("담당 역할", "UX 리서치 · UI 설계 · GUI 디자인 100%", "사용자 리서치 · IA 정보 구조 · 와이어프레임 · GUI 총괄"),
+        ("진행 기간", "2025.01 - 2025.02 (2개월 완결)", "토지개발 사업성 분석 기획 및 데스크톱·모바일 반응형 완성"),
+        ("디자인 시스템", "표준 토큰 기반 프롭테크 디자인 시스템", "Pretendard 타이포 스케일 · 10색 시맨틱 컬러 · 8pt 그리드"),
+        ("출시 및 성과", "반응형 웹(PC·모바일) & 분석 시간 -90%", "지자체 14일 수작업 조사를 지번 입력 3초 원클릭 분석으로 혁신"),
+    ],
+    "ht_wallpad": [
+        ("담당 역할", "PL · UX 리서치 · UI/GUI 100%", "경쟁사 분석 · 페르소나 · 여정맵 · IA · 와이어프레임 · GUI 총괄"),
+        ("진행 기간", "2018.05 - 2024.02 (6년 장기)", "리눅스 → Android Custom OS 전면 전환 및 라인업 고도화"),
+        ("디자인 시스템", "W3C · Figma 시맨틱 토큰 체계", "비비드·다크 멀티 테마 · 48px 아이콘 그리드 · 공통 시스템바"),
+        ("출시 및 성과", "1군 건설사 양산 & 모바일 앱 2종 출시", "현대건설 · 현대엔지니어링 · 대우건설 적용 · imazu 2.0 / IoT 앱"),
+    ],
+}
+
+
+def draw_unified_hero_spec_bar(im, draw, proj, dark_mode):
+    """Draws an identical 4-column Korean spec strip with exact pixel-matched Pretendard TTF sizes."""
+    specs = HERO_SPECS.get(proj["dir"])
+    if not specs:
+        return
+    bar_y, bar_h = 840, 116
+    # Cleanly erase any existing spec bar using local background color
+    bg_sample = im.getpixel((60, 898))
+    draw.rectangle([94, 832, 1826, 962], fill=bg_sample)
+
+    card_bg = (14, 20, 36) if dark_mode else (255, 255, 255)
+    card_bd = (64, 58, 48) if dark_mode else (226, 232, 240)
+    div_col = (46, 48, 62) if dark_mode else (226, 232, 240)
+    cat_col = proj["accent_light"] if dark_mode else proj["accent"]
+    val_col = (248, 250, 252) if dark_mode else (15, 23, 42)
+    sub_col = (148, 163, 184) if dark_mode else (100, 116, 139)
+
+    draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=16, fill=card_bg, outline=card_bd, width=1)
+
+    # Exact pixel-locked Pretendard TTF fonts (100% identical across all 7 hero covers!)
+    f_cat = ImageFont.truetype(r"C:\Windows\Fonts\Pretendard-Bold.ttf", 14)
+    f_val = ImageFont.truetype(r"C:\Windows\Fonts\Pretendard-Bold.ttf", 18)
+    f_sub = ImageFont.truetype(r"C:\Windows\Fonts\Pretendard-Regular.ttf", 13)
+
+    col_w = 1720 // 4
+    for i, (cat, val, sub) in enumerate(specs):
+        cx = 100 + i * col_w
+        if i > 0:
+            draw.line([(cx, bar_y + 20), (cx, bar_y + bar_h - 20)], fill=div_col, width=1)
+        draw.text((cx + 28, bar_y + 21), cat, font=f_cat, fill=cat_col)
+        draw.text((cx + 28, bar_y + 46), val, font=f_val, fill=val_col)
+        draw.text((cx + 28, bar_y + 76), sub, font=f_sub, fill=sub_col)
+
+
 def build_all():
     # Clean old slides beyond TOTAL_PAGES
     for old_f in glob.glob(os.path.join(SLIDES_DIR, "slide_*.png")):
@@ -551,9 +631,11 @@ def build_all():
             draw_pill(draw, 100, 78, pill_txt, get_font(10.5, 'bold'), pbg_top, ac_top, ac_top, pad_x=13, height=26)
             draw.text((1820, 78), proj["domain"], font=get_font(10.5, 'semibold'), fill=(148, 163, 184), anchor='rm')
 
-            # 2) Unified Master Footer Strip (y=990..1080) with Master Page Number XX / 27
+            # 2) Unified Master Footer Strip (y=990..1080) with Master Page Number XX / 36
             bot_bg = im.getpixel((40, 1045))
             dark_bot = is_dark(bot_bg)
+            if s_idx == 1:
+                draw_unified_hero_spec_bar(im, draw, proj, dark_mode=dark_bot)
             draw.rectangle([0, 990, 1920, 1080], fill=bot_bg)
             ac_bot = proj["accent_light"] if dark_bot else proj["accent"]
             draw_master_footer(draw, page_num, f"{proj['num']}. {proj['name']}", proj["impact"], ac_bot, dark_mode=dark_bot)
