@@ -283,10 +283,10 @@ def make_slide_01():
     draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=16, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
     col_w = 1720 // 4
     specs = [
-        ("CLIENTS", "HT · 현대건설 · 현대엔지니어링 · 대우건설", "국내 1군 주요 건설사 스마트홈 프리미엄 단지 적용"),
-        ("PERIOD & CONTRIBUTION", "2018.05 - 2024.02 (100% Main/Sub)", "6년 장기 라인업 전환 프로젝트 메인/서브 전담 총괄"),
-        ("PROJECT ROLE", "PL · UX 리서치 · UI 설계 · GUI 디자인", "경쟁사 분석·페르소나·여정맵·IA·와이어프레임·GUI 완결"),
-        ("PLATFORM", "Android Custom OS (Embedded)", "부팅·초기동기화·런처·앱서랍·다기기 연동 커스텀 OS")
+        ("담당 역할", "PL · UX 리서치 · UI/GUI 100%", "경쟁사 분석 · 페르소나 · 여정맵 · IA · 와이어프레임 · GUI 총괄"),
+        ("진행 기간", "2018.05 - 2024.02 (6년 장기)", "리눅스 → Android Custom OS 전면 전환 및 라인업 고도화"),
+        ("디자인 시스템", "W3C · Figma 시맨틱 토큰 체계", "비비드·다크 멀티 테마 · 48px 아이콘 그리드 · 공통 시스템바"),
+        ("출시 및 성과", "1군 건설사 양산 & 모바일 앱 2종 출시", "현대건설 · 현대엔지니어링 · 대우건설 적용 · imazu 2.0 / IoT 앱")
     ]
     for i, (cat, vb, vd) in enumerate(specs):
         cx = 100 + i * col_w
