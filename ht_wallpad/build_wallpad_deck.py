@@ -271,13 +271,6 @@ def make_slide_01():
 
         base.paste(vivid_res, (px, py), vivid_res)
 
-        # Clean label strip below dual wallpad hero showcase
-        draw = ImageDraw.Draw(base)
-        strip_y = py + th + 22
-        draw.rounded_rectangle([px, strip_y, 1820, strip_y + 52], radius=12, fill=(255, 255, 255, 242), outline=BORDER_LIGHT, width=1)
-        bw_d = draw_pill(draw, left_x=px + 18, cy=strip_y + 26, text="LIVE LAUNCHER UI", font=get_font(9.5, 'bold'), theme='red', solid=True, pad_x=10, height=22)
-        draw.text((px + 18 + bw_d + 14, strip_y + 26), "비비드 · 다크 2종 테마 런처 · 날씨/미세먼지 · EMS 에너지 · 7대 퀵 제어 & 공통 시스템바", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
-
     draw = ImageDraw.Draw(base)
     bar_y, bar_h = 840, 116
     draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=16, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
