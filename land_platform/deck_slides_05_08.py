@@ -522,12 +522,17 @@ def make_slide_08():
     
     rep_desk = os.path.join(ASSETS_DIR, "figma_step2_land_analysis_report_desktop.jpg")
     rep_im = Image.open(rep_desk)
-    target_rep_h = 656
-    rep_vp_h = target_rep_h - 34 - 4
+    target_rep_h = 584
+    rep_vp_h = target_rep_h - 34 - 2
     rep_vp_w = int(rep_vp_h * (rep_im.width / rep_im.height))
-    tot_rep_w = min(mw - 48, rep_vp_w + 4)
+    tot_rep_w = min(mw - 48, rep_vp_w + 2)
     rep_x = mx + (mw - tot_rep_w) // 2
     draw_browser_mockup(img, rep_desk, x=rep_x, y=card_y + 66, w=tot_rep_w, h=target_rep_h, title="", url="https://farmingsys.io/report/land")
+
+    # Matching Bottom Summary Strip in Center Zone (aligned flush with Left Zone's bottom strip!)
+    draw.rounded_rectangle([mx + 24, card_y + card_h - 82, mx + mw - 24, card_y + card_h - 22], radius=12, fill=(239, 246, 255), outline=(191, 219, 254), width=1)
+    bw_cm = draw_pill_badge(draw, left_x=mx + 40, cy=card_y + card_h - 52, text="원클릭 PDF", font=get_font(9.5, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
+    draw.text((mx + 40 + bw_cm + 12, card_y + card_h - 52), "금융기관 제출용 표준 토지 분석 보고서 즉시 발급", font=get_font(11.2, 'bold'), fill=(29, 78, 216), anchor='lm')
 
     # RIGHT ZONE: MOBILE FIELD VIEW + PIXEL-ALIGNED CALLOUTS (x=1250, w=570)
     rx, rw = 1250, 570

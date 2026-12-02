@@ -289,53 +289,82 @@ def draw_browser_mockup(base_img, screen_path, x, y, w, h=None, target_w=None, t
         draw.text((x + w//2, y + 100), "Mockup Screen Asset", font=get_font(14, 'bold'), fill=(148, 163, 184), anchor='mm')
         return h or 300
     
-    s_img = Image.open(screen_path).convert('RGBA')
+    s_img = Image.open(screen_path).convert('RGB')
     img_aspect = s_img.height / s_img.width
     
-    vp_w = w - 4
-    vp_h = int(vp_w * img_aspect)
-    if h is not None and (header_h + 2 + vp_h) > h:
-        # Fit strictly inside max height h while preserving 1:1 aspect ratio
-        vp_h = max(40, h - header_h - 4)
-        vp_w = int(vp_h / img_aspect)
-        w = vp_w + 4
-    actual_h = header_h + 2 + vp_h
+    vp_w = w - 2
+    vp_h = int(round(vp_w * img_aspect))
+    if h is not None and (header_h + vp_h + 2) > h:
+        vp_h = max(40, h - header_h - 2)
+        vp_w = int(round(vp_h / img_aspect))
+        w = vp_w + 2
+    actual_h = header_h + vp_h + 2
 
-    # Browser window container
-    draw.rounded_rectangle([x, y, x + w, y + actual_h], radius=12, fill=(15, 23, 42), outline=(51, 65, 85), width=1)
-    
-    # Window traffic light buttons
-    btn_y = y + header_h // 2
-    draw.ellipse([x + 14, btn_y - 4, x + 22, btn_y + 4], fill=(239, 68, 68))
-    draw.ellipse([x + 28, btn_y - 4, x + 36, btn_y + 4], fill=(245, 158, 11))
-    draw.ellipse([x + 42, btn_y - 4, x + 50, btn_y + 4], fill=(16, 185, 129))
-    
-    # URL address bar (cleanly bounded, zero tofu icon, zero title collision)
+    # Build entire browser window cleanly on an offscreen RGB canvas, then clip with 4x AA rounded mask
+    win = Image.new('RGB', (w, actual_h), (255, 255, 255))
+    wd = ImageDraw.Draw(win)
+
+    # Refined Light-Chrome macOS Top Bar (harmonizes cleanly with #FFFFFF/#F8FAFC AIA+ aesthetic)
+    wd.rectangle([0, 0, w, header_h], fill=(241, 245, 249))
+    wd.line([(0, header_h - 1), (w, header_h - 1)], fill=(226, 232, 240), width=1)
+
+    # Subtle macOS traffic light buttons
+    btn_y = header_h // 2
+    wd.ellipse([14, btn_y - 4, 22, btn_y + 4], fill=(248, 113, 113))
+    wd.ellipse([28, btn_y - 4, 36, btn_y + 4], fill=(251, 191, 36))
+    wd.ellipse([42, btn_y - 4, 50, btn_y + 4], fill=(52, 211, 153))
+
+    # Crisp white URL pill inside light chrome bar
     f_url = get_font(9, 'medium')
-    f_ttl = get_font(9.5, 'bold')
+    f_ttl = get_font(9.2, 'bold')
     show_title = w >= 540 and bool(title)
-    ttl_w = int(draw.textlength(title, font=f_ttl)) + 24 if show_title else 0
-    url_x = x + 64
-    url_max_w = w - 76 - ttl_w
+    ttl_w = int(wd.textlength(title, font=f_ttl)) + 24 if show_title else 0
+    url_x = 64
+    url_max_w = w - 78 - ttl_w
     if url_max_w >= 80:
-        url_box_w = min(360, url_max_w)
-        draw.rounded_rectangle([url_x, y + 6, url_x + url_box_w, y + header_h - 6], radius=6, fill=(30, 41, 59), outline=(51, 65, 85), width=1)
-        # Small green secure dot
-        draw.ellipse([url_x + 9, btn_y - 3, url_x + 15, btn_y + 3], fill=(16, 185, 129))
+        url_box_w = min(320, url_max_w)
+        wd.rounded_rectangle([url_x, 6, url_x + url_box_w, header_h - 6], radius=6, fill=(255, 255, 255), outline=(226, 232, 240), width=1)
+        wd.ellipse([url_x + 9, btn_y - 3, url_x + 15, btn_y + 3], fill=(16, 185, 129))
         disp_url = url
-        while len(disp_url) > 8 and draw.textlength(disp_url, font=f_url) > (url_box_w - 28):
+        while len(disp_url) > 8 and wd.textlength(disp_url, font=f_url) > (url_box_w - 28):
             disp_url = disp_url[:-4] + "..."
-        draw.text((url_x + 21, btn_y), disp_url, font=f_url, fill=(148, 163, 184), anchor='lm')
-    
+        wd.text((url_x + 21, btn_y), disp_url, font=f_url, fill=(100, 116, 139), anchor='lm')
+
     if show_title:
-        draw.text((x + w - 16, btn_y), title, font=f_ttl, fill=(100, 116, 139), anchor='rm')
-    
-    # Inner viewport screen resized with 100% original aspect ratio
+        wd.text((w - 14, btn_y), title, font=f_ttl, fill=(100, 116, 139), anchor='rm')
+
+    # Paste crisp resized screenshot flush below chrome bar
     s_res = s_img.resize((vp_w, vp_h), Image.Resampling.LANCZOS)
-    px = x + 2
-    py = y + header_h + 1
-    base_img.paste(s_res, (px, py), s_res)
-    return actual_h
-    
+    win.paste(s_res, (1, header_h))
+
+    # 4x supersampled anti-aliased rounded mask + silky border (ZERO broken/jagged corners!)
+    ss = 4
+    rad = 12
+    mask_hi = Image.new('L', (w * ss, actual_h * ss), 0)
+    md = ImageDraw.Draw(mask_hi)
+    md.rounded_rectangle([0, 0, w * ss - 1, actual_h * ss - 1], radius=rad * ss, fill=255)
+    mask = mask_hi.resize((w, actual_h), Image.Resampling.LANCZOS)
+
+    # Subtle ambient drop shadow under browser window
+    sh_pad = 16
+    sh_layer = Image.new('RGBA', (w + sh_pad * 2, actual_h + sh_pad * 2), (0, 0, 0, 0))
+    sh_fill = Image.new('RGBA', (w, actual_h), (15, 23, 42, 18))
+    sh_layer.paste(sh_fill, (sh_pad, sh_pad + 4), mask)
+    sh_layer = sh_layer.filter(ImageFilter.GaussianBlur(8))
+    base_rgba = base_img.convert('RGBA')
+    base_rgba.alpha_composite(sh_layer, (x - sh_pad, y - sh_pad))
+    base_img.paste(base_rgba.convert('RGB'))
+
+    # Composite rounded browser window
+    base_img.paste(win, (x, y), mask)
+
+    # 4x AA crisp hairline border drawn cleanly over rounded edge
+    bdr_hi = Image.new('RGBA', (w * ss, actual_h * ss), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(bdr_hi)
+    bd.rounded_rectangle([0, 0, w * ss - 1, actual_h * ss - 1], radius=rad * ss, outline=(203, 213, 225, 255), width=ss)
+    bdr = bdr_hi.resize((w, actual_h), Image.Resampling.LANCZOS)
+    base_rgba2 = base_img.convert('RGBA')
+    base_rgba2.alpha_composite(bdr, (x, y))
+    base_img.paste(base_rgba2.convert('RGB'))
     return actual_h
 
