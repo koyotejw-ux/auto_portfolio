@@ -279,7 +279,7 @@ def make_slide_01():
         draw.text((px + 18 + bw_d + 14, strip_y + 26), "비비드 · 다크 2종 테마 런처 · 날씨/미세먼지 · EMS 에너지 · 7대 퀵 제어 & 공통 시스템바", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
     draw = ImageDraw.Draw(base)
-    bar_y, bar_h = 836, 118
+    bar_y, bar_h = 840, 116
     draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=16, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
     col_w = 1720 // 4
     specs = [

@@ -114,9 +114,9 @@ def make_slide_01():
         
     draw = ImageDraw.Draw(base)
 
-    # 9. Bottom 4-Column Specification Strip (Spanning x=100 to 1820, y=836 to 954)
-    bar_y = 836
-    bar_h = 118
+    # 9. Bottom 4-Column Specification Strip (Spanning x=100 to 1820, y=840 to 956)
+    bar_y = 840
+    bar_h = 116
     draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=16, fill=(255, 255, 255), outline=(226, 232, 240), width=1)
     
     col_w = 1720 // 4

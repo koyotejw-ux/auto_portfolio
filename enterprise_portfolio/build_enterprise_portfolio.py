@@ -562,10 +562,7 @@ def draw_unified_hero_spec_bar(im, draw, proj, dark_mode):
     if not specs:
         return
     bar_y, bar_h = 840, 116
-    # Cleanly erase any existing spec bar using local background color
-    bg_sample = im.getpixel((60, 898))
-    draw.rectangle([94, 832, 1826, 962], fill=bg_sample)
-
+    # Draw ONLY inside the rounded card (radius=16) so ambient radial glow & mockup shadows outside remain 100% untouched!
     card_bg = (14, 20, 36) if dark_mode else (255, 255, 255)
     card_bd = (64, 58, 48) if dark_mode else (226, 232, 240)
     div_col = (46, 48, 62) if dark_mode else (226, 232, 240)
