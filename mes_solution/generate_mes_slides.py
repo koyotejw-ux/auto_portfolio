@@ -274,7 +274,7 @@ def make_slide_01():
     draw.text((1820 - w_meta, 68), meta_txt, font=get_font(13.5, 'medium'), fill=(100, 116, 139))
     
     # 3. Category & Large Title (Left Column) — Plain, Executive-Ready Korean
-    draw.text((100, 146), "CODEBRIDGEX · MES & ERP 통합 스마트 팩토리 플랫폼", font=get_font(14, 'bold'), fill=(0, 81, 255))
+    draw.text((100, 146), "SAM MES & ERP · 통합 스마트 팩토리 플랫폼", font=get_font(14, 'bold'), fill=(0, 81, 255))
     
     title_p1 = "생산부터 경영까지, "
     title_p2 = "역할에 맞춰 하나로 연결하다."

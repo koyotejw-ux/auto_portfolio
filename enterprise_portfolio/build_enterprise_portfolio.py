@@ -137,7 +137,7 @@ PROJECTS = [
     {
         "num": "04",
         "dir": "mes_solution",
-        "name": "코드브릿지엑스 MES",
+        "name": "SAM MES & ERP",
         "domain": "B2B · 스마트 팩토리",
         "role": "기획 · UX/UI 100%",
         "impact": "역할별 맞춤 관제 및 PC·태블릿·모바일 통합 생산관리 SaaS",
