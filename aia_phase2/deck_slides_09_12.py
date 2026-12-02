@@ -96,48 +96,98 @@ def make_slide_09():
     print(f"Generated: {out_path}")
 
 # -------------------------------------------------------------
-# SLIDE 10: CORE JOURNEY - 4 CORE FINANCIAL SERVICES COMPLETION UI (Official Figma)
+# SLIDE 10: CORE JOURNEY - PAYMENT (4-STEP FLOW) & LOAN REPAYMENT (2-MODE)
 # -------------------------------------------------------------
 def make_slide_10():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_slide_header(
         draw, 10,
-        "CORE JOURNEY · 4 KEY FINANCIAL FLOWS",
+        "CORE JOURNEY · PAYMENT & LOAN PROCESS",
         "Core Journey | ",
-        "고령자모드 4대 핵심 비대면 업무 완료 UI (Figma 원본)",
-        "자동부활·보험료 납입·대출 상환·자동송금 4대 핵심 금융 여정을 일관된 1-Screen 1-Action 시스템으로 완결",
-        right_badge=("4 CORE JOURNEYS", "red")
+        "고령자모드 보험료 납입 프로세스 & 보험대출 상환 UI",
+        "핵심 비대면 금융 업무인 [1] 보험료 납입 4단계 선형 프로세스(대상→방법→계좌→완료)와 [2] 보험대출 금액·계약별 맞춤 상환 흐름",
+        right_badge=("CORE PROCESS UI", "red")
     )
 
-    steps = [
-        ("REVIVAL · 자동부활", "01. 자동부활 결제수단 선택", "figma_revival_02_paymethod.png", "계좌이체·신용카드·휴대폰·가상계좌 4대 결제수단을 대형 아이콘 카드로 1-Tap 직관 선택", "red"),
-        ("PAYMENT · 보험료 납입", "02. 기등록 계좌 즉시 연동", "figma_pay_03_account.png", "신한은행·농협 등 기존 등록 계좌 자동 불러오기로 계좌번호 수기 입력 부담 원천 제거", "red"),
-        ("LOAN · 대출 상환", "03. 상환 정보 바텀시트 확인", "figma_loan_03_modal.png", "최종 상환 대상 상품 및 총 상환금액(이자납입 포함)을 직관적인 바텀시트로 1-Tap 최종 확인", "blue"),
-        ("TRANSFER · 자동송금", "04. 자동송금 신청 완료", "figma_transfer_02_clean.png", "지정 수령 계좌(신한은행) 및 완료 건수(2건)·계약 요약을 대형 체크마크와 함께 명확히 피드백", "blue"),
+    top_y = 208
+    bot_y = 964
+    card_h = bot_y - top_y  # 756px
+    phone_w = 216
+    phone_h = 466
+    phone_cy = top_y + 332  # phone top=top_y+99, bottom=top_y+565
+
+    # =============================================================
+    # LEFT CONTAINER (x=100..1224, w=1124): 보험료 납입 4단계 프로세스
+    # =============================================================
+    lx1, lw = 100, 1124
+    lx2 = lx1 + lw
+    draw.rounded_rectangle([lx1, top_y, lx2, bot_y], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_l = draw_pill_badge(draw, left_x=lx1 + 24, cy=top_y + 34, text="FLOW 01 · 보험료 납입 프로세스", font=get_font(10.5, 'bold'), theme='red', pad_x=12, height=24)
+    draw.text((lx1 + 24 + bw_l + 14, top_y + 34), "납입 대상 확인부터 완료까지 4단계 1-Screen 1-Action 선형 흐름", font=get_font(14, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
+    draw.line([(lx1 + 24, top_y + 62), (lx2 - 24, top_y + 62)], fill=(241, 245, 249), width=1)
+
+    pay_steps = [
+        ("STEP 01 · 대상 확인", "총 납입액 60,000원 선제시", "flow_pay_01_list.png"),
+        ("STEP 02 · 납입 방법", "4대 결제수단 대형 아이콘 선택", "flow_pay_02_method.png"),
+        ("STEP 03 · 계좌 선택", "기등록 계좌 1-Tap 자동 연동", "flow_pay_03_account.png"),
+        ("STEP 04 · 납입 완료", "출금 계좌·금액 요약 안심 피드백", "flow_pay_04_done.png"),
     ]
+    p_gap = 62
+    p_margin = (lw - (4 * phone_w + 3 * p_gap)) // 2  # 37px
+    for i, (st_lbl, st_cap, s_fn) in enumerate(pay_steps):
+        pcx = lx1 + p_margin + i * (phone_w + p_gap) + phone_w // 2
+        draw_phone_mockup(img, os.path.join(CORE_DIR, s_fn), cx=pcx, cy=phone_cy, phone_w=phone_w, phone_h=phone_h, bezel=6, radius=24)
+        # Arrow between steps
+        if i < 3:
+            ax = pcx + phone_w // 2 + p_gap // 2
+            draw.ellipse([ax - 15, phone_cy - 15, ax + 15, phone_cy + 15], fill=(255, 241, 244), outline=(254, 205, 217), width=1)
+            draw.text((ax, phone_cy), "→", font=get_font(15, 'bold'), fill=AIA_RED, anchor='mm')
 
-    sw = 395
-    sh = 730
-    start_x = 100
-    start_y = 220
+        # Step pill + caption below phone
+        pill_y = phone_cy + phone_h // 2 + 28
+        draw_pill_badge(draw, cx=pcx, cy=pill_y, text=st_lbl, font=get_font(10.5, 'bold'), theme='red', pad_x=11, height=24)
+        draw.text((pcx, pill_y + 28), st_cap, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_SUB, anchor='mm')
 
-    for i, (tag, stitle, s_file, s_desc, theme) in enumerate(steps):
-        sx = start_x + i * (sw + 23)
-        draw.rounded_rectangle([sx, start_y, sx + sw, start_y + sh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    # Bottom Summary Strip (Left)
+    s_y1, s_y2 = bot_y - 72, bot_y - 20
+    draw.rounded_rectangle([lx1 + 24, s_y1, lx2 - 24, s_y2], radius=10, fill=(255, 245, 247), outline=(254, 205, 217), width=1)
+    bw_ls = draw_pill_badge(draw, left_x=lx1 + 40, cy=(s_y1 + s_y2) // 2, text="오터치 제로 설계", font=get_font(10, 'bold'), theme='red', solid=True, pad_x=10, height=22)
+    draw.text((lx1 + 40 + bw_ls + 12, (s_y1 + s_y2) // 2), "화면당 1개 과업(1-Screen 1-Action)과 상단 [이전/취소] 텍스트 헤더로 고령자 이탈 원천 차단", font=get_font(12, 'semibold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
 
-        draw_pill_badge(draw, left_x=sx + 20, cy=start_y + 32, text=tag, font=get_font(10.5, 'bold'), theme=theme, pad_x=12, height=22)
-        draw.text((sx + 20, start_y + 58), stitle, font=get_font(16.5, 'bold'), fill=TEXT_LIGHT_MAIN)
+    # =============================================================
+    # RIGHT CONTAINER (x=1246..1820, w=574): 보험대출 상환 · 이자납입
+    # =============================================================
+    rx1 = lx2 + 22  # 1246
+    rw = 1820 - rx1  # 574
+    rx2 = 1820
+    draw.rounded_rectangle([rx1, top_y, rx2, bot_y], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_r = draw_pill_badge(draw, left_x=rx1 + 24, cy=top_y + 34, text="FLOW 02 · 보험대출 상환", font=get_font(10.5, 'bold'), theme='blue', pad_x=12, height=24)
+    draw.text((rx1 + 24 + bw_r + 12, top_y + 34), "금액별 · 계약별 맞춤 상환", font=get_font(14, 'bold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
+    draw.line([(rx1 + 24, top_y + 62), (rx2 - 24, top_y + 62)], fill=(241, 245, 249), width=1)
 
-        screen_path = os.path.join(CORE_DIR, s_file)
-        draw_phone_mockup(img, screen_path, cx=sx + sw // 2, cy=start_y + 348, phone_w=225, phone_h=485, bezel=6, radius=26)
+    loan_steps = [
+        ("MODE A · 금액 상환", "+10만/1백만/전액 원터치 칩", "flow_loan_01_amount.png"),
+        ("MODE B · 계약건별", "이자높은순 자동 정렬 상환", "flow_loan_02_contract.png"),
+    ]
+    r_gap = 62
+    r_margin = (rw - (2 * phone_w + r_gap)) // 2  # 40px
+    for i, (st_lbl, st_cap, s_fn) in enumerate(loan_steps):
+        pcx = rx1 + r_margin + i * (phone_w + r_gap) + phone_w // 2
+        draw_phone_mockup(img, os.path.join(CORE_DIR, s_fn), cx=pcx, cy=phone_cy, phone_w=phone_w, phone_h=phone_h, bezel=6, radius=24)
+        if i == 0:
+            ax = pcx + phone_w // 2 + r_gap // 2
+            draw.ellipse([ax - 15, phone_cy - 15, ax + 15, phone_cy + 15], fill=(239, 246, 255), outline=(191, 219, 254), width=1)
+            draw.text((ax, phone_cy), "↔", font=get_font(14, 'bold'), fill=(29, 78, 216), anchor='mm')
 
-        draw.rounded_rectangle([sx + 20, start_y + sh - 88, sx + sw - 20, start_y + sh - 20], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        lines = wrap_text(s_desc, get_font(11.5, 'regular'), sw - 56, draw)
-        dy = start_y + sh - 74
-        for line in lines:
-            draw.text((sx + 28, dy), line, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_MAIN)
-            dy += 19
+        pill_y = phone_cy + phone_h // 2 + 28
+        draw_pill_badge(draw, cx=pcx, cy=pill_y, text=st_lbl, font=get_font(10.5, 'bold'), theme='blue', pad_x=11, height=24)
+        draw.text((pcx, pill_y + 28), st_cap, font=get_font(11.5, 'medium'), fill=TEXT_LIGHT_SUB, anchor='mm')
+
+    # Bottom Summary Strip (Right - exact same Y as Left!)
+    draw.rounded_rectangle([rx1 + 24, s_y1, rx2 - 24, s_y2], radius=10, fill=(239, 246, 255), outline=(191, 219, 254), width=1)
+    bw_rs = draw_pill_badge(draw, left_x=rx1 + 38, cy=(s_y1 + s_y2) // 2, text="고령자 금융 편의", font=get_font(10, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
+    draw.text((rx1 + 38 + bw_rs + 10, (s_y1 + s_y2) // 2), "키패드 입력 최소화 & 이자높은순 우선 상환", font=get_font(12, 'semibold'), fill=TEXT_LIGHT_MAIN, anchor='lm')
 
     draw_slide_footer(draw, 10, 12, dark_mode=False)
     out_path = os.path.join(OUT_DIR, "slide_10.png")
