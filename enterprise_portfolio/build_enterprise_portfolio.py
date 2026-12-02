@@ -286,12 +286,7 @@ def make_page_02_index():
     im = make_cjw_dark_backdrop(mesh_intensity=0.20, right_shift=60)
     draw = ImageDraw.Draw(im)
 
-    # Minimal Top Hairline
-    draw.line([(110, 56), (1810, 56)], fill=LINE_DARK, width=1)
-    paste_cjw_logo(im, 110, 74, target_h=22)
-    draw.text((1810, 85), "2026  ·  정재웅", font=get_font(10.5, 'regular'), fill=TXT_MUT, anchor='rm')
-
-    # Left Pure Typographic Anchor (Zero bullets, zero underline bars)
+    # Left Pure Typographic Anchor (Zero top header, zero bullets, zero underline bars)
     draw.text((110, 212), "Case Studies", font=get_font(36, 'bold'), fill=TXT_WHT)
     draw.text((110, 278), f"7 Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
 
