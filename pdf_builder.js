@@ -4,6 +4,8 @@
    ========================================================= */
 (function () {
   const STORAGE_KEY = 'cjw_custom_pdf_builder_v1';
+  const ADMIN_PIN = '6276';
+  const ADMIN_SESSION_KEY = 'cjw_admin_pin_verified_v1';
 
   const CATALOG = [
     {
@@ -859,17 +861,84 @@
     document.getElementById('pdfStudioBackdrop').classList.add('open');
   }
 
+  function requestAdminAccess() {
+    try {
+      if (sessionStorage.getItem(ADMIN_SESSION_KEY) === '1') {
+        openStudio();
+        return;
+      }
+    } catch (e) {}
+
+    let pinModal = document.getElementById('pdfAdminPinBackdrop');
+    if (!pinModal) {
+      pinModal = document.createElement('div');
+      pinModal.id = 'pdfAdminPinBackdrop';
+      pinModal.className = 'pdf-pin-backdrop';
+      pinModal.innerHTML = `
+        <div class="pdf-pin-card" role="dialog" aria-modal="true" aria-label="관리자 인증">
+          <div class="pdf-pin-badge">ADMIN ONLY</div>
+          <h3 class="pdf-pin-title">관리자 비밀번호 입력</h3>
+          <p class="pdf-pin-sub">커스텀 PDF 포트폴리오 빌더는 관리자 전용 기능입니다.</p>
+          <form id="pdfPinForm" autocomplete="off">
+            <input id="pdfPinInput" class="pdf-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" aria-label="관리자 비밀번호 4자리" />
+            <div id="pdfPinError" class="pdf-pin-error" aria-live="polite"></div>
+            <div class="pdf-pin-actions">
+              <button type="button" id="pdfPinCancel" class="pdf-btn-ghost">취소</button>
+              <button type="submit" class="pdf-btn-primary">확인</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(pinModal);
+
+      const closePin = () => {
+        pinModal.classList.remove('open');
+        const inp = document.getElementById('pdfPinInput');
+        const err = document.getElementById('pdfPinError');
+        if (inp) inp.value = '';
+        if (err) err.textContent = '';
+      };
+
+      document.getElementById('pdfPinCancel').addEventListener('click', closePin);
+      pinModal.addEventListener('click', e => { if (e.target === pinModal) closePin(); });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && pinModal.classList.contains('open')) closePin();
+      });
+
+      document.getElementById('pdfPinForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('pdfPinInput');
+        const err = document.getElementById('pdfPinError');
+        if (inp.value.trim() === ADMIN_PIN) {
+          try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (ex) {}
+          closePin();
+          openStudio();
+        } else {
+          err.textContent = '비밀번호가 일치하지 않습니다.';
+          inp.value = '';
+          inp.focus();
+        }
+      });
+    }
+
+    pinModal.classList.add('open');
+    setTimeout(() => {
+      const inp = document.getElementById('pdfPinInput');
+      if (inp) inp.focus();
+    }, 50);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('openPdfBuilderBtn');
-    if (btn) btn.addEventListener('click', openStudio);
+    if (btn) btn.addEventListener('click', requestAdminAccess);
     document.addEventListener('keydown', e => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
         e.preventDefault();
-        openStudio();
+        requestAdminAccess();
       }
     });
     if (new URLSearchParams(window.location.search).get('admin') === '1') {
-      openStudio();
+      requestAdminAccess();
     }
   });
 })();
