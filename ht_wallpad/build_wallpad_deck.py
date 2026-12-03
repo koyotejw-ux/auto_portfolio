@@ -276,10 +276,10 @@ def make_slide_01():
     draw.rounded_rectangle([100, bar_y, 1820, bar_y + bar_h], radius=16, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
     col_w = 1720 // 4
     specs = [
-        ("담당 역할", "PL · UX 리서치 · UI/GUI 100%", "경쟁사 분석 · 페르소나 · 여정맵 · IA · 와이어프레임 · GUI 총괄"),
-        ("진행 기간", "2018.05 - 2024.02 (6년 장기)", "리눅스 → Android Custom OS 전면 전환 및 라인업 고도화"),
-        ("디자인 시스템", "W3C · Figma 시맨틱 토큰 체계", "비비드·다크 멀티 테마 · 48px 아이콘 그리드 · 공통 시스템바"),
-        ("출시 및 성과", "1군 건설사 양산 & 모바일 앱 2종 출시", "현대건설 · 현대엔지니어링 · 대우건설 적용 · imazu 2.0 / IoT 앱")
+        ("담당 역할", "팀장(PL) · 초기 단독 구축 & 팀 빌딩", "월패드·HT HOME·imazu 2.0 초기 단독 기획/디자인 후 UX개발팀 신설·디렉팅"),
+        ("진행 기간", "2018.05 - 2024.02 (6년 장기)", "리눅스 → Android Custom OS 전면 전환 및 1군 건설사 라인업 확장"),
+        ("디자인 시스템", "W3C · Figma 시맨틱 토큰 체계", "비비드·다크 멀티 테마 · 7~24인치 멀티 폼팩터 · 공통 시스템바"),
+        ("출시 및 성과", "1군 건설사 양산 & 모바일 앱·로비폰 확장", "현대·포스코·금호·한양·대우건설 적용 · imazu 2.0 / 안면인식 로비폰")
     ]
     for i, (cat, vb, vd) in enumerate(specs):
         cx = 100 + i * col_w
@@ -2012,9 +2012,9 @@ def make_slide_15_outcomes():
     t1_y, t1_h, mw = 212, 132, 412
     kpis = [
         ("DURATION", "6 Years", "2018.05 – 2024.02 장기 총괄", HT_RED),
-        ("CONTRIBUTION", "100%", "PL · UX · UI · GUI 전담 기여", HT_RED),
-        ("TIER-1 CLIENTS", "4+ Brands", "현대건설 · 현대엔지니어링 · 대우건설 적용", HT_BLUE),
-        ("ECOSYSTEM", "Wallpad + 2 Apps", "월패드 · imazu 2.0 · IoT 앱 통합 개발", HT_TEAL)
+        ("LEADERSHIP", "Solo → Team", "초기 100% 단독 구축 후 UX개발팀 신설·디렉팅", HT_RED),
+        ("TIER-1 CLIENTS", "6+ Brands", "현대·포스코·금호·한양·대우건설 등 확장", HT_BLUE),
+        ("ECOSYSTEM", "OS + App + Lobby", "월패드 · imazu 2.0 · HT HOME · 로비폰", HT_TEAL)
     ]
     for idx, (kb, kv, kd, accent) in enumerate(kpis):
         mx = 100 + idx * (mw + 24)
@@ -2082,10 +2082,10 @@ def make_slide_15_outcomes():
          "기존 리눅스 월패드는 건설사별 커스텀과 신규 IoT 확장에 한계가 있었으며, 복잡한 메뉴와 낮은 시인성으로 입주 후 CS가 누적되는 구조적 문제가 있었습니다."),
         ("02 · TASK", "전 세대 스마트홈 OS 표준 수립", HT_BLUE,
          "부팅·런처·앱서랍까지 Android Custom OS 아키텍처를 전면 재설계하고, 1군 건설사 요구와 온 가족의 직관적 사용성을 동시에 충족하는 UX 표준을 세워야 했습니다."),
-        ("03 · ACTION", "OS·UI·모바일 앱 통합 전담 설계", HT_TEAL,
-         "건설사 담당자·내부 이해관계자 인터뷰와 경쟁 4사 분석을 토대로 시맨틱 디자인 시스템, 11종 핵심 상용 UI, 그리고 imazu 2.0·IoT 모바일 앱 연동까지 일관 설계했습니다."),
-        ("04 · RESULT", "1군 건설사 플래그십 라인업 안착", HT_RED,
-         "현대건설·현대엔지니어링·대우건설 등 국내 1군 건설사 프리미엄 단지에 차세대 안드로이드 월패드와 연동 모바일 앱을 성공적으로 안착시키며 표준 OS를 확립했습니다.")
+        ("03 · ACTION", "초기 단독 구축 후 UX개발팀 신설·디렉팅", HT_TEAL,
+         "월패드 OS·HT HOME·imazu 2.0을 초기 1인 단독으로 기획·디자인해 코어 시스템을 완성한 뒤, 이를 기반으로 UX개발팀을 직접 신설·채용하고 R&R 분담 및 건설사 확장을 디렉팅했습니다."),
+        ("04 · RESULT", "1군 건설사 멀티 폼팩터 생태계 안착", HT_RED,
+         "현대건설·포스코·금호·한양·현대엔지니어링 등 국내 1군 건설사에 7~24인치 월패드, 10.1인치 안면인식 로비폰, 연동 모바일 앱까지 통합 스마트홈 표준을 성공적으로 안착시켰습니다.")
     ]
     col_w_s = (1664 - 72) // 4  # 398px each, 24px gap
     for idx, (tag, headline, accent, body) in enumerate(stars):
