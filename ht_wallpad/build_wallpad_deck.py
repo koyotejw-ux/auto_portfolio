@@ -1887,12 +1887,12 @@ def make_slide_14_b2b_variations():
          ("EMS 그래프", "전기·수도·가스 월별 사용량 vs 동평형 평균 비교")),
         ("hyundai_eng_7.png", "7\" PORTRAIT", "red", "HT/현대엔지니어링 범용 7\" 월패드",
          "세로형 폼팩터 최적화 · 퀵 제어 및 무인택배 확인 UI",
-         ("세로형 홈", "원형 퀵버튼·통합 제어"),
-         ("무인택배", "도착 알림·보관함 확인")),
+         ("세로형 홈", "일괄소등·쿡탑차단·엘리베이터 상단 원형 퀵버튼 배치"),
+         ("무인택배", "도착 알림 리스트 및 택배 보관함 상태 즉시 확인")),
         ("ht_lobby_10.png", "LOBBY PHONE", "blue", "HT 범용 10.1\" 안면인식 로비폰",
          "공용부 얼굴인식 출입 · 세대호출 대형 키패드 UX 확장",
-         ("로비폰 대기", "얼굴인식·호출 가이드"),
-         ("세대 호출", "고대비 대형 넘버패드"))
+         ("로비폰 대기", "날씨·얼굴인식·세대/경비 호출 및 하단 키패드 안내"),
+         ("세대 호출", "고대비 대형 동·호수 표시 및 오입력 방지 넘버패드"))
     ]
 
     card_w, card_h = 556, 374
@@ -1958,31 +1958,39 @@ def make_slide_14_b2b_variations():
                     draw.text((bx1 + 12, ly), l, font=get_font(9.6, 'regular'), fill=(51, 65, 85))
                     ly += 17
         else:
-            # Portrait pair (7" wallpad / 10.1" lobbyphone) -> left-aligned mockups + compact bottom spec strip
-            sy1, sy2 = cy + 64, cy + 318
+            # Portrait pair (7" wallpad / 10.1" lobbyphone) -> Left full-height stage + Right stacked 2-row UX insight panel!
+            sy1, sy2 = cy + 64, cy + card_h - 14
             stage_h = sy2 - sy1
-            draw.rounded_rectangle([sx1, sy1, sx2, sy2], radius=11, fill=(241, 245, 249), outline=(226, 232, 240), width=1)
+            left_stage_w = 342
+            right_gap = 10
+            rx1 = sx1 + left_stage_w + right_gap
+            right_w = sx2 - rx1
 
+            # Left portrait hardware stage
+            draw.rounded_rectangle([sx1, sy1, sx1 + left_stage_w, sy2], radius=11, fill=(241, 245, 249), outline=(226, 232, 240), width=1)
             im = im.crop(im.getbbox()) if im.getbbox() else im
-            max_w = stage_w - 24
+            max_w = left_stage_w - 18
             max_h = stage_h - 16
             sc = min(max_w / im.width, max_h / im.height)
             tw, th_px = int(round(im.width * sc)), int(round(im.height * sc))
             res = im.resize((tw, th_px), Image.Resampling.LANCZOS)
-            px = sx1 + (stage_w - tw) // 2
+            px = sx1 + (left_stage_w - tw) // 2
             py = sy1 + (stage_h - th_px) // 2
             img.paste(res, (px, py), res)
 
-            # Compact 2-column caption strip below portrait stage (y = 326..360)
-            by1, by2 = cy + 325, cy + card_h - 14
-            box_w = (stage_w - 10) // 2
+            # Right stacked 2 UX insight boxes
+            box_h = (stage_h - 10) // 2
+            lbl_col = HT_BLUE if th == 'blue' else HT_RED
             for b_idx, (b_lbl, b_txt) in enumerate([cap_l, cap_r]):
-                bx1 = sx1 + b_idx * (box_w + 10)
-                draw.rounded_rectangle([bx1, by1, bx1 + box_w, by2], radius=8, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
-                lbl_col = HT_BLUE if th == 'blue' else HT_RED
-                draw.text((bx1 + 10, (by1 + by2) // 2), f"{b_lbl} · ", font=get_font(9.2, 'bold'), fill=lbl_col, anchor='lm')
-                lw_t = draw.textlength(f"{b_lbl} · ", font=get_font(9.2, 'bold'))
-                draw.text((bx1 + 10 + lw_t, (by1 + by2) // 2), b_txt, font=get_font(9.2, 'regular'), fill=(51, 65, 85), anchor='lm')
+                by1 = sy1 + b_idx * (box_h + 10)
+                by2 = by1 + box_h
+                draw.rounded_rectangle([rx1, by1, rx1 + right_w, by2], radius=10, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
+                draw.text((rx1 + 12, by1 + 14), f"• {b_lbl}", font=get_font(10.0, 'bold'), fill=lbl_col)
+                lines = wrap_text(b_txt, get_font(9.6, 'regular'), right_w - 24, draw)
+                ly = by1 + 36
+                for l in lines[:4]:
+                    draw.text((rx1 + 12, ly), l, font=get_font(9.6, 'regular'), fill=(51, 65, 85))
+                    ly += 18
 
     draw_footer(draw, 14)
     img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
