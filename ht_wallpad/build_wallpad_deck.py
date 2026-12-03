@@ -1855,33 +1855,51 @@ def make_slide_13():
 # SLIDE 14: BUSINESS IMPACT & STAR RETROSPECTIVE (EDITORIAL MINIMALIST)
 # -------------------------------------------------------------
 # -------------------------------------------------------------
-# SLIDE 14: B2B MULTI-FORM-FACTOR VARIATION & GUX TEAM DIRECTING
+# SLIDE 14: B2B MULTI-FORM-FACTOR VARIATION & UX DEV TEAM DIRECTING
 # -------------------------------------------------------------
 def make_slide_14_b2b_variations():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 14, "B2B VARIATION & TEAM DIRECTING",
-        "건설사 B2B 확장 | ", "코어 디자인 시스템 기반 멀티 폼팩터 베리에이션 & GUX팀 디렉팅",
-        "초기 단독 구축한 코어 OS 시스템을 기반으로 GUX디자인팀을 신설·채용하고, 1군 건설사 맞춤형 7~13.3인치 월패드·로비폰 확장을 총괄 디렉팅했습니다.",
-        right_badge=("TEAM DIRECTING · 6 LINEUPS", "red")
+        draw, 14, "B2B VARIATION & UX DEV TEAM DIRECTING",
+        "건설사 B2B 확장 | ", "코어 디자인 시스템 기반 멀티 폼팩터 베리에이션 & UX개발팀 디렉팅",
+        "초기 단독 구축한 코어 OS 시스템을 기반으로 UX개발팀을 직접 신설·채용하고, 1군 건설사 맞춤형 7~13.3인치 월패드·로비폰 확장을 총괄 디렉팅했습니다.",
+        right_badge=("UX개발팀 · 6 LINEUPS", "red")
     )
 
     var_dir = os.path.join(ASSETS_DIR, "b2b_variations")
     items = [
-        ("posco_10_13.png", "POSCO", "blue", "포스코건설 전용 10.1/13.3\" 월패드", "하이엔드 네이비 글래스 UI · 방문자 조회 및 제어 고도화"),
-        ("hyundai_hems.png", "HYUNDAI", "red", "HT/현대건설 범용 월패드", "HEMS 실시간 전력·가스·수도 에너지 미터링 대시보드"),
-        ("kumho_13.png", "KUMHO", "dark", "금호건설 전용 13.3\" 월패드", "대화면 3분할 멀티 대시보드 · 직관적 엘리베이터 호출"),
-        ("hanyang_10.png", "HANYANG", "teal", "한양건설 전용 10.1\" 월패드", "건설사 브랜드 커스텀 컬러 테마(퍼플·민트) · EMS 그래프"),
-        ("hyundai_eng_7.png", "7\" PORTRAIT", "red", "HT/현대엔지니어링 범용 7\" 월패드", "세로형 폼팩터 최적화 · 퀵 제어 및 무인택배 확인 UI"),
-        ("ht_lobby_10.png", "LOBBY PHONE", "blue", "HT 범용 10.1\" 안면인식 로비폰", "공용부 얼굴인식 출입 · 세대호출 대형 키패드 UX 확장")
+        ("posco_10_13.png", "POSCO", "blue", "포스코건설 전용 10.1/13.3\" 월패드",
+         "하이엔드 네이비 글래스 UI · 방문자 조회 및 제어 고도화",
+         ("홈 대시보드", "에너지 게이지·조명/난방 퀵 타일 3단 구성"),
+         ("방문자 조회", "현관 실영상 녹화·확인 목록·문열림 원터치 CTA")),
+        ("hyundai_hems.png", "HYUNDAI", "red", "HT/현대건설 범용 월패드",
+         "HEMS 실시간 전력·가스·수도 에너지 미터링 대시보드",
+         ("통합 홈", "날씨·미세먼지·EMS 링 차트·8대 퀵 아이콘"),
+         ("HEMS 미터링", "실시간 사용량 게이지·누적 요금·목표 대비율 시각화")),
+        ("kumho_13.png", "KUMHO", "dark", "금호건설 전용 13.3\" 월패드",
+         "대화면 3분할 멀티 대시보드 · 직관적 엘리베이터 호출",
+         ("13.3\" 멀티 홈", "공지/주차(좌)·시계/에너지(중)·제어/호출(우) 3단"),
+         ("엘리베이터", "1·2호기 실시간 층수 대형 표기 및 목적층 원터치")),
+        ("hanyang_10.png", "HANYANG", "teal", "한양건설 전용 10.1\" 월패드",
+         "건설사 브랜드 커스텀 컬러 테마(퍼플·민트) · EMS 그래프",
+         ("브랜드 테마", "건설사 BI(퍼플·민트) 토큰 스킨 적용 및 우측 퀵바"),
+         ("EMS 그래프", "전기·수도·가스 월별 사용량 vs 동평형 평균 비교")),
+        ("hyundai_eng_7.png", "7\" PORTRAIT", "red", "HT/현대엔지니어링 범용 7\" 월패드",
+         "세로형 폼팩터 최적화 · 퀵 제어 및 무인택배 확인 UI",
+         ("세로형 홈", "원형 퀵버튼·통합 제어"),
+         ("무인택배", "도착 알림·보관함 확인")),
+        ("ht_lobby_10.png", "LOBBY PHONE", "blue", "HT 범용 10.1\" 안면인식 로비폰",
+         "공용부 얼굴인식 출입 · 세대호출 대형 키패드 UX 확장",
+         ("로비폰 대기", "얼굴인식·호출 가이드"),
+         ("세대 호출", "고대비 대형 넘버패드"))
     ]
 
-    card_w, card_h = 556, 372
-    gap_x, gap_y = 26, 20
-    start_x, start_y = 100, 208
+    card_w, card_h = 556, 374
+    gap_x, gap_y = 26, 18
+    start_x, start_y = 100, 206
 
-    for idx, (fn, badge, th, title, sub) in enumerate(items):
+    for idx, (fn, badge, th, title, sub, cap_l, cap_r) in enumerate(items):
         col = idx % 3
         row = idx // 3
         cx = start_x + col * (card_w + gap_x)
@@ -1891,28 +1909,29 @@ def make_slide_14_b2b_variations():
         draw.rounded_rectangle([cx, cy, cx + card_w, cy + card_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
 
         # Header row inside card
-        bw = draw_pill(draw, left_x=cx + 18, cy=cy + 26, text=badge, font=get_font(9.2, 'bold'), theme=th, solid=(idx == 0), pad_x=9, height=21)
-        draw.text((cx + 18 + bw + 10, cy + 26), title, font=get_font(12.8, 'bold'), fill=TEXT_MAIN, anchor='lm')
-        draw.text((cx + 18, cy + 50), sub, font=get_font(10.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+        bw = draw_pill(draw, left_x=cx + 18, cy=cy + 25, text=badge, font=get_font(9.2, 'bold'), theme=th, solid=(idx == 0), pad_x=9, height=21)
+        draw.text((cx + 18 + bw + 10, cy + 25), title, font=get_font(12.8, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        draw.text((cx + 18, cy + 48), sub, font=get_font(10.3, 'regular'), fill=TEXT_SUB, anchor='lm')
 
-        # Subtle inner stage for hardware mockups
-        sx1, sy1 = cx + 14, cy + 68
-        sx2, sy2 = cx + card_w - 14, cy + card_h - 14
-        draw.rounded_rectangle([sx1, sy1, sx2, sy2], radius=11, fill=(241, 245, 249), outline=(226, 232, 240), width=1)
-
-        # Aspect-preserving fit inside stage (split vertical-stacked horizontal tablets into side-by-side for 1.7x clarity!)
         im = Image.open(os.path.join(var_dir, fn)).convert('RGBA')
+        sx1, sx2 = cx + 14, cx + card_w - 14
         stage_w = sx2 - sx1
-        stage_h = sy2 - sy1
+
         if im.height > im.width:
+            # Horizontal wallpad pair -> tight stage + crisp 2-column UX annotation footer (ZERO dead space!)
+            sy1, sy2 = cy + 64, cy + 266
+            stage_h = sy2 - sy1
+            draw.rounded_rectangle([sx1, sy1, sx2, sy2], radius=11, fill=(241, 245, 249), outline=(226, 232, 240), width=1)
+
             mid = im.height // 2
             top_im = im.crop((0, 0, im.width, mid))
             bot_im = im.crop((0, mid, im.width, im.height))
             top_im = top_im.crop(top_im.getbbox()) if top_im.getbbox() else top_im
             bot_im = bot_im.crop(bot_im.getbbox()) if bot_im.getbbox() else bot_im
+
             inner_gap = 12
-            avail_w = (stage_w - 28 - inner_gap) // 2
-            avail_h = stage_h - 24
+            avail_w = (stage_w - 22 - inner_gap) // 2
+            avail_h = stage_h - 18
             sc = min(avail_w / top_im.width, avail_h / top_im.height, avail_w / bot_im.width, avail_h / bot_im.height)
             tw1, th1 = int(round(top_im.width * sc)), int(round(top_im.height * sc))
             tw2, th2 = int(round(bot_im.width * sc)), int(round(bot_im.height * sc))
@@ -1924,16 +1943,46 @@ def make_slide_14_b2b_variations():
             r2 = bot_im.resize((tw2, th2), Image.Resampling.LANCZOS)
             img.paste(r1, (px1, py1), r1)
             img.paste(r2, (px1 + tw1 + inner_gap, py2), r2)
+
+            # 2-column structured UX insight boxes directly below (y = 274..360)
+            by1, by2 = cy + 275, cy + card_h - 14
+            box_w = (stage_w - 10) // 2
+            for b_idx, (b_lbl, b_txt) in enumerate([cap_l, cap_r]):
+                bx1 = sx1 + b_idx * (box_w + 10)
+                draw.rounded_rectangle([bx1, by1, bx1 + box_w, by2], radius=9, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
+                lbl_col = HT_BLUE if th == 'blue' else (HT_RED if th == 'red' else (HT_TEAL if th == 'teal' else TEXT_MAIN))
+                draw.text((bx1 + 12, by1 + 12), f"• {b_lbl}", font=get_font(9.8, 'bold'), fill=lbl_col)
+                lines = wrap_text(b_txt, get_font(9.6, 'regular'), box_w - 24, draw)
+                ly = by1 + 32
+                for l in lines[:2]:
+                    draw.text((bx1 + 12, ly), l, font=get_font(9.6, 'regular'), fill=(51, 65, 85))
+                    ly += 17
         else:
+            # Portrait pair (7" wallpad / 10.1" lobbyphone) -> left-aligned mockups + compact bottom spec strip
+            sy1, sy2 = cy + 64, cy + 318
+            stage_h = sy2 - sy1
+            draw.rounded_rectangle([sx1, sy1, sx2, sy2], radius=11, fill=(241, 245, 249), outline=(226, 232, 240), width=1)
+
             im = im.crop(im.getbbox()) if im.getbbox() else im
-            max_w = stage_w - 28
-            max_h = stage_h - 20
+            max_w = stage_w - 24
+            max_h = stage_h - 16
             sc = min(max_w / im.width, max_h / im.height)
             tw, th_px = int(round(im.width * sc)), int(round(im.height * sc))
             res = im.resize((tw, th_px), Image.Resampling.LANCZOS)
             px = sx1 + (stage_w - tw) // 2
             py = sy1 + (stage_h - th_px) // 2
             img.paste(res, (px, py), res)
+
+            # Compact 2-column caption strip below portrait stage (y = 326..360)
+            by1, by2 = cy + 325, cy + card_h - 14
+            box_w = (stage_w - 10) // 2
+            for b_idx, (b_lbl, b_txt) in enumerate([cap_l, cap_r]):
+                bx1 = sx1 + b_idx * (box_w + 10)
+                draw.rounded_rectangle([bx1, by1, bx1 + box_w, by2], radius=8, fill=(248, 250, 252), outline=(226, 232, 240), width=1)
+                lbl_col = HT_BLUE if th == 'blue' else HT_RED
+                draw.text((bx1 + 10, (by1 + by2) // 2), f"{b_lbl} · ", font=get_font(9.2, 'bold'), fill=lbl_col, anchor='lm')
+                lw_t = draw.textlength(f"{b_lbl} · ", font=get_font(9.2, 'bold'))
+                draw.text((bx1 + 10 + lw_t, (by1 + by2) // 2), b_txt, font=get_font(9.2, 'regular'), fill=(51, 65, 85), anchor='lm')
 
     draw_footer(draw, 14)
     img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
