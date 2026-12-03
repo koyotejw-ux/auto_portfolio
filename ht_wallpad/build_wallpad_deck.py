@@ -19,7 +19,7 @@ BORDER_LIGHT = (226, 232, 240)
 TEXT_MAIN = (15, 23, 42)
 TEXT_SUB = (71, 85, 105)
 
-TOTAL_SLIDES = 14
+TOTAL_SLIDES = 15
 
 def get_font(size, weight='bold'):
     candidates = {
@@ -1854,11 +1854,96 @@ def make_slide_13():
 # -------------------------------------------------------------
 # SLIDE 14: BUSINESS IMPACT & STAR RETROSPECTIVE (EDITORIAL MINIMALIST)
 # -------------------------------------------------------------
-def make_slide_14():
+# -------------------------------------------------------------
+# SLIDE 14: B2B MULTI-FORM-FACTOR VARIATION & GUX TEAM DIRECTING
+# -------------------------------------------------------------
+def make_slide_14_b2b_variations():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 14, "OUTCOMES & RETROSPECTIVE",
+        draw, 14, "B2B VARIATION & TEAM DIRECTING",
+        "건설사 B2B 확장 | ", "코어 디자인 시스템 기반 멀티 폼팩터 베리에이션 & GUX팀 디렉팅",
+        "초기 단독 구축한 코어 OS 시스템을 기반으로 GUX디자인팀을 신설·채용하고, 1군 건설사 맞춤형 7~13.3인치 월패드·로비폰 확장을 총괄 디렉팅했습니다.",
+        right_badge=("TEAM DIRECTING · 6 LINEUPS", "red")
+    )
+
+    var_dir = os.path.join(ASSETS_DIR, "b2b_variations")
+    items = [
+        ("posco_10_13.png", "POSCO", "blue", "포스코건설 전용 10.1/13.3\" 월패드", "하이엔드 네이비 글래스 UI · 방문자 조회 및 제어 고도화"),
+        ("hyundai_hems.png", "HYUNDAI", "red", "HT/현대건설 범용 월패드", "HEMS 실시간 전력·가스·수도 에너지 미터링 대시보드"),
+        ("kumho_13.png", "KUMHO", "dark", "금호건설 전용 13.3\" 월패드", "대화면 3분할 멀티 대시보드 · 직관적 엘리베이터 호출"),
+        ("hanyang_10.png", "HANYANG", "teal", "한양건설 전용 10.1\" 월패드", "건설사 브랜드 커스텀 컬러 테마(퍼플·민트) · EMS 그래프"),
+        ("hyundai_eng_7.png", "7\" PORTRAIT", "red", "HT/현대엔지니어링 범용 7\" 월패드", "세로형 폼팩터 최적화 · 퀵 제어 및 무인택배 확인 UI"),
+        ("ht_lobby_10.png", "LOBBY PHONE", "blue", "HT 범용 10.1\" 안면인식 로비폰", "공용부 얼굴인식 출입 · 세대호출 대형 키패드 UX 확장")
+    ]
+
+    card_w, card_h = 556, 372
+    gap_x, gap_y = 26, 20
+    start_x, start_y = 100, 208
+
+    for idx, (fn, badge, th, title, sub) in enumerate(items):
+        col = idx % 3
+        row = idx // 3
+        cx = start_x + col * (card_w + gap_x)
+        cy = start_y + row * (card_h + gap_y)
+
+        # Clean editorial card
+        draw.rounded_rectangle([cx, cy, cx + card_w, cy + card_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+
+        # Header row inside card
+        bw = draw_pill(draw, left_x=cx + 18, cy=cy + 26, text=badge, font=get_font(9.2, 'bold'), theme=th, solid=(idx == 0), pad_x=9, height=21)
+        draw.text((cx + 18 + bw + 10, cy + 26), title, font=get_font(12.8, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        draw.text((cx + 18, cy + 50), sub, font=get_font(10.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+
+        # Subtle inner stage for hardware mockups
+        sx1, sy1 = cx + 14, cy + 68
+        sx2, sy2 = cx + card_w - 14, cy + card_h - 14
+        draw.rounded_rectangle([sx1, sy1, sx2, sy2], radius=11, fill=(241, 245, 249), outline=(226, 232, 240), width=1)
+
+        # Aspect-preserving fit inside stage (split vertical-stacked horizontal tablets into side-by-side for 1.7x clarity!)
+        im = Image.open(os.path.join(var_dir, fn)).convert('RGBA')
+        stage_w = sx2 - sx1
+        stage_h = sy2 - sy1
+        if im.height > im.width:
+            mid = im.height // 2
+            top_im = im.crop((0, 0, im.width, mid))
+            bot_im = im.crop((0, mid, im.width, im.height))
+            top_im = top_im.crop(top_im.getbbox()) if top_im.getbbox() else top_im
+            bot_im = bot_im.crop(bot_im.getbbox()) if bot_im.getbbox() else bot_im
+            inner_gap = 12
+            avail_w = (stage_w - 28 - inner_gap) // 2
+            avail_h = stage_h - 24
+            sc = min(avail_w / top_im.width, avail_h / top_im.height, avail_w / bot_im.width, avail_h / bot_im.height)
+            tw1, th1 = int(round(top_im.width * sc)), int(round(top_im.height * sc))
+            tw2, th2 = int(round(bot_im.width * sc)), int(round(bot_im.height * sc))
+            total_w = tw1 + inner_gap + tw2
+            px1 = sx1 + (stage_w - total_w) // 2
+            py1 = sy1 + (stage_h - th1) // 2
+            py2 = sy1 + (stage_h - th2) // 2
+            r1 = top_im.resize((tw1, th1), Image.Resampling.LANCZOS)
+            r2 = bot_im.resize((tw2, th2), Image.Resampling.LANCZOS)
+            img.paste(r1, (px1, py1), r1)
+            img.paste(r2, (px1 + tw1 + inner_gap, py2), r2)
+        else:
+            im = im.crop(im.getbbox()) if im.getbbox() else im
+            max_w = stage_w - 28
+            max_h = stage_h - 20
+            sc = min(max_w / im.width, max_h / im.height)
+            tw, th_px = int(round(im.width * sc)), int(round(im.height * sc))
+            res = im.resize((tw, th_px), Image.Resampling.LANCZOS)
+            px = sx1 + (stage_w - tw) // 2
+            py = sy1 + (stage_h - th_px) // 2
+            img.paste(res, (px, py), res)
+
+    draw_footer(draw, 14)
+    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
+    print("Generated slide_14.png")
+
+def make_slide_15_outcomes():
+    img = Image.new('RGB', (W, H), BG_LIGHT)
+    draw = ImageDraw.Draw(img)
+    draw_header(
+        draw, 15, "OUTCOMES & RETROSPECTIVE",
         "Outcomes & Retrospective | ", "차세대 스마트홈 OS 표준 확립 및 6년의 회고",
         "1군 건설사 플래그십 라인업 전환 성과와 임베디드 OS·모바일 앱 통합 설계 핵심 회고",
         right_badge=("PROJECT OUTCOMES", "red")
@@ -1958,9 +2043,9 @@ def make_slide_14():
             draw.text((sx, ly), l, font=get_font(12, 'regular'), fill=(71, 85, 105))
             ly += 24
 
-    draw_footer(draw, 14)
-    img.save(os.path.join(OUT_DIR, "slide_14.png"), quality=95)
-    print("Generated slide_14.png")
+    draw_footer(draw, 15)
+    img.save(os.path.join(OUT_DIR, "slide_15.png"), quality=95)
+    print("Generated slide_15.png")
 
 if __name__ == '__main__':
     for fn in [
@@ -1968,7 +2053,8 @@ if __name__ == '__main__':
         make_slide_06, make_slide_07, make_slide_08, make_slide_13,
         make_slide_09_launcher_flow, make_slide_10_systembar_bg,
         make_slide_11_app_functions, make_slide_12_hvac_info,
-        make_slide_12_app_connection, make_slide_12_upgrade_launcher, make_slide_14
+        make_slide_12_app_connection, make_slide_12_upgrade_launcher,
+        make_slide_14_b2b_variations, make_slide_15_outcomes
     ]:
         fn()
     pdf_path = os.path.join(BASE_DIR, "HT_Android_Custom_Wallpad_Portfolio.pdf")
