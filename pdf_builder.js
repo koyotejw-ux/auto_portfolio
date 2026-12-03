@@ -825,10 +825,6 @@
     wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && wrap.classList.contains('open')) close();
-      if (e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
-        e.preventDefault();
-        openStudio();
-      }
     });
 
     wrap.querySelectorAll('[data-preset]').forEach(btn => {
@@ -866,6 +862,12 @@
   document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('openPdfBuilderBtn');
     if (btn) btn.addEventListener('click', openStudio);
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
+        e.preventDefault();
+        openStudio();
+      }
+    });
     if (new URLSearchParams(window.location.search).get('admin') === '1') {
       openStudio();
     }
