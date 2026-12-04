@@ -114,7 +114,7 @@
       bullets: [
         'YNK(플레이위드)코리아 (웹팀 파트장, 2008.07–2010.10): 로한·씰온라인·스팅 등 주요 게임 포털 리뉴얼 및 웹게임 UI/UX 총괄',
         '비엠소프트 (대리, 2008.03–2008.07): 아마추어 e스포츠 리그 플랫폼(WAPL) 웹사이트 0 to 1 신규 기획·UI/UX 구축',
-        '씨앤디 (2005.12–2006.12): PHP/MySQL 기반 사업부 웹사이트 풀스택 구축 및 3ds Max 3D 공간 시뮬레이션 제작'
+        '씨앤디 (인테리어사업부 과장, 2005.12–2006.12): PHP/MySQL 기반 사업부 웹사이트 풀스택 구축 및 3ds Max 3D 공간 시뮬레이션 제작'
       ]
     }
   ];
@@ -214,6 +214,7 @@
     <table class="info-table">
       <tr><th>성 명</th><td><strong>${esc(st.nameKr)}</strong> (${esc(st.nameEn)})</td><th>연 락 처</th><td>${esc(st.phone)}</td></tr>
       <tr><th>이 메 일</th><td>${esc(st.email)}</td><th>거 주 지</th><td>${esc(st.address)}</td></tr>
+      <tr><th>병역 사항</th><td colspan="3">군필 (육군 병장 만기제대, 1999.11–2002.02)</td></tr>
       ${urlRow}
     </table>
   </div>
@@ -237,23 +238,33 @@
   </section>
   <div class="grid-2">
     <section class="sec" style="margin-bottom:0;">
-      <div class="sec-head">학력 및 자격 사항</div>
+      <div class="sec-head">학력 사항 <span>Education</span></div>
       <table class="doc-table">
-        <thead><tr><th>기간 / 취득일</th><th>학교 / 자격명</th><th>전공 / 기관</th></tr></thead>
+        <thead><tr><th>재학기간</th><th>학교명</th><th>전공 / 학점</th></tr></thead>
         <tbody>
           <tr><td class="tc">2006.08–2008.02</td><td class="tc"><strong>학점은행제 (학사)</strong></td><td>시각디자인학과 (4.25/4.5)</td></tr>
-          <tr><td class="tc">1999.03–2004.02</td><td class="tc">청강문화산업대학</td><td>애니메이션과 (졸업)</td></tr>
-          <tr><td class="tc">2006.05 취득</td><td class="tc"><strong>시각디자인산업기사</strong></td><td>한국산업인력공단</td></tr>
-          <tr><td class="tc">1999.11–2002.02</td><td class="tc">병역 필</td><td>육군 병장 만기 제대</td></tr>
+          <tr><td class="tc">1999.03–2004.02</td><td class="tc">청강문화산업대학</td><td>애니메이션과 (3.34/4.3)</td></tr>
+          <tr><td class="tc">1998.02 졸업</td><td class="tc">백신고등학교</td><td>인문계 졸업</td></tr>
         </tbody>
       </table>
     </section>
-    <section class="sec" style="margin-bottom:0;">
-      <div class="sec-head">보유 스킬 및 도구</div>
-      <table class="doc-table"><tbody>
-        <tr><th style="width:26%;">보유 역량</th><td>${esc(st.skills)}</td></tr>
-      </tbody></table>
-    </section>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <section class="sec" style="margin-bottom:0;">
+        <div class="sec-head">자격 사항 <span>Certification</span></div>
+        <table class="doc-table">
+          <thead><tr><th>취득일</th><th>자격명</th><th>발행기관</th></tr></thead>
+          <tbody>
+            <tr><td class="tc">2006.05</td><td class="tc"><strong>시각디자인산업기사</strong></td><td class="tc">한국산업인력공단</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="sec" style="margin-bottom:0;">
+        <div class="sec-head">보유 스킬 및 도구 <span>Skills</span></div>
+        <table class="doc-table"><tbody>
+          <tr><th style="width:26%;">보유 역량</th><td>${esc(st.skills)}</td></tr>
+        </tbody></table>
+      </section>
+    </div>
   </div>
 </div>
 <div class="sign-bar">
