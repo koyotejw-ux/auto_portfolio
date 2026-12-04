@@ -105,12 +105,12 @@ def make_slide_04_ia_workflow():
     draw_pill(draw, left_x=1820 - bw_r, cy=78, text="ARCHITECTURE & FLOW", font=get_font(10.5, 'bold'), theme='blue', solid=True, pad_x=14, height=28)
 
     f_t = get_font(33, 'bold')
-    left_t = "Information Architecture & Workflow"
+    left_t = "IA & Workflow"
     w_left = draw.textlength(left_t, font=f_t)
     draw.text((100, 118), left_t, font=f_t, fill=TEXT_MAIN)
     sep_x = int(round(100 + w_left + 16))
     draw.line([(sep_x, 124), (sep_x, 150)], fill=BORDER_MID, width=2)
-    draw.text((sep_x + 16, 118), "역할별 접근 권한 IA 및 수주~출하 엔드투엔드 플로우", font=f_t, fill=SAM_BLUE)
+    draw.text((sep_x + 16, 118), "역할별 권한 구조 및 수주~출하 업무 플로우", font=f_t, fill=SAM_BLUE)
     draw.text((100, 166), "역할(CEO·담당자·작업자)별 접근 권한 정보 구조와 수주·생산·품질 분기·출하·매출 확인까지 이어지는 전체 업무 플로우를 설계했습니다.", font=get_font(14.5, 'regular'), fill=TEXT_SUB)
 
     # =========================================================
