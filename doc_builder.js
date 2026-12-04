@@ -134,6 +134,7 @@
       address: '경기 고양시 덕양구 향동동',
       webUrl: 'https://koyotejw-ux.github.io/auto_portfolio/',
       showWebUrl: p.showWebUrl,
+      showPhoto: true,
       headline: p.headline,
       summary: p.summary,
       skills: p.skills,
@@ -161,88 +162,102 @@
 
   function buildResumeHtml(st) {
     const enabled = st.careers.filter(c => c.enabled);
-    const skillList = st.skills.split(',').map(s => s.trim()).filter(Boolean);
-    const urlLine = st.showWebUrl
-      ? `<div>웹 포트폴리오: <a href="${esc(st.webUrl)}">${esc(st.webUrl.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>`
+    const photoUrl = new URL('assets/profile_photo.jpg', window.location.href).href;
+    const photoBlock = st.showPhoto !== false
+      ? `<div class="photo-box"><img src="${esc(photoUrl)}" alt="증명사진" /></div>`
+      : '';
+    const urlRow = st.showWebUrl
+      ? `<tr><th>포트폴리오</th><td colspan="3"><a href="${esc(st.webUrl)}">${esc(st.webUrl)}</a> &nbsp;(첨부 PDF 및 실동작 웹 허브)</td></tr>`
       : '';
     return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${esc(st.nameKr)}_이력서${st.targetCompany ? '_' + esc(st.targetCompany) : ''}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#0f172a; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .page { width:210mm; min-height:297mm; padding:15mm 16mm 14mm; display:flex; flex-direction:column; justify-content:space-between; }
-  .header { display:flex; justify-content:space-between; align-items:flex-end; padding-bottom:12px; border-bottom:2px solid #0f172a; margin-bottom:13px; }
-  .name-row { display:flex; align-items:baseline; gap:10px; }
-  .name-kr { font-size:26px; font-weight:900; letter-spacing:-0.03em; }
-  .name-en { font-size:13px; font-weight:600; color:#64748b; }
-  .headline { font-size:11.8px; font-weight:700; color:#0055ff; margin-top:5px; }
-  .contact { text-align:right; font-size:9.8px; line-height:1.65; color:#334155; }
-  .contact a { color:#0055ff; text-decoration:none; font-weight:700; }
-  .summary-box { background:#f8fafc; border:1px solid #e2e8f0; border-left:3.5px solid #0055ff; border-radius:6px; padding:10px 13px; margin-bottom:13px; font-size:10.1px; line-height:1.62; color:#1e293b; }
-  .section { margin-bottom:12px; }
-  .sec-title { font-size:10.8px; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:#0055ff; display:flex; align-items:center; gap:8px; margin-bottom:7px; }
-  .sec-title::after { content:""; flex:1; height:1px; background:#e2e8f0; }
-  .career-table { width:100%; border-collapse:collapse; }
-  .career-table tr { border-bottom:1px solid #f1f5f9; }
-  .career-table tr:last-child { border-bottom:none; }
-  .career-table td { padding:6px 0; vertical-align:top; }
-  .c-period { width:22%; font-size:9.1px; font-weight:700; color:#475569; padding-right:8px; }
-  .c-period .dur { display:block; font-size:8.2px; font-weight:500; color:#94a3b8; margin-top:1px; }
-  .c-org { width:24%; font-size:9.9px; font-weight:800; color:#0f172a; padding-right:8px; }
-  .c-org .role { display:block; font-size:8.4px; font-weight:600; color:#0055ff; margin-top:1px; }
-  .c-desc { width:54%; font-size:9.2px; line-height:1.48; color:#334155; }
-  .two-col { display:grid; grid-template-columns:1.15fr 0.85fr; gap:14px; }
-  .skill-wrap { display:flex; flex-wrap:wrap; gap:4.5px; }
-  .skill-pill { font-size:8.7px; font-weight:700; padding:3.5px 8px; border-radius:999px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
-  .edu-list { list-style:none; font-size:9.1px; line-height:1.65; color:#334155; }
-  .edu-list li { display:flex; justify-content:space-between; border-bottom:1px dashed #e2e8f0; padding:3px 0; }
-  .edu-list li:last-child { border-bottom:none; }
-  .edu-list .e-date { color:#64748b; font-size:8.5px; font-weight:600; }
-  .footer-note { margin-top:8px; padding-top:7px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; font-size:8.5px; color:#94a3b8; }
+  body { font-family:'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#111827; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { width:210mm; min-height:297mm; padding:14mm 15mm 13mm; display:flex; flex-direction:column; justify-content:space-between; }
+  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #1e3a5f; padding-bottom:8px; margin-bottom:12px; }
+  .doc-h1 { font-size:22px; font-weight:900; letter-spacing:0.22em; color:#1e3a5f; }
+  .doc-sub { font-size:9.8px; font-weight:700; color:#475569; }
+  .profile-row { display:flex; gap:12px; margin-bottom:13px; align-items:stretch; }
+  .photo-box { width:29mm; height:37mm; border:1px solid #94a3b8; background:#f8fafc; overflow:hidden; flex-shrink:0; }
+  .photo-box img { width:100%; height:100%; object-fit:cover; display:block; }
+  .info-table { flex:1; border-collapse:collapse; border-top:1.5px solid #1e3a5f; font-size:9.2px; }
+  .info-table th, .info-table td { border:1px solid #cbd5e1; padding:5px 8px; text-align:left; vertical-align:middle; }
+  .info-table th { background:#f1f5f9; color:#1e3a5f; font-weight:700; width:15%; white-space:nowrap; }
+  .info-table td strong { font-weight:800; font-size:10.4px; }
+  .info-table a { color:#1d4ed8; text-decoration:none; font-weight:700; }
+  .sec { margin-bottom:12px; }
+  .sec-head { font-size:10.8px; font-weight:800; color:#1e3a5f; border-left:3.5px solid #1e3a5f; padding-left:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:baseline; }
+  .sec-head span { font-size:8.6px; font-weight:600; color:#64748b; }
+  .summary-text { border-top:1px solid #cbd5e1; border-bottom:1px solid #cbd5e1; background:#f8fafc; padding:8px 11px; font-size:9.3px; line-height:1.62; color:#1f2937; }
+  .doc-table { width:100%; border-collapse:collapse; border-top:1.5px solid #1e3a5f; font-size:8.9px; }
+  .doc-table th { background:#f1f5f9; color:#1e3a5f; font-weight:700; padding:5.5px 7px; border:1px solid #cbd5e1; text-align:center; white-space:nowrap; }
+  .doc-table td { padding:5.5px 7px; border:1px solid #cbd5e1; vertical-align:top; line-height:1.48; color:#1f2937; }
+  .tc { text-align:center; }
+  .td-period { width:18%; text-align:center; font-weight:600; color:#334155; }
+  .td-period .sub { display:block; font-size:8px; font-weight:500; color:#64748b; margin-top:1px; }
+  .td-org { width:18%; font-weight:800; color:#111827; text-align:center; }
+  .td-role { width:16%; text-align:center; font-weight:600; color:#1e3a5f; }
+  .td-work { width:48%; }
+  .grid-2 { display:grid; grid-template-columns:1.12fr 0.88fr; gap:10px; }
+  .sign-bar { padding-top:8px; border-top:1px solid #cbd5e1; font-size:9px; color:#334155; display:flex; justify-content:space-between; }
 </style></head><body>
 <div class="page"><div>
-  <header class="header">
-    <div>
-      <div class="name-row"><span class="name-kr">${esc(st.nameKr)}</span><span class="name-en">${esc(st.nameEn)}</span></div>
-      <div class="headline">${esc(st.headline)}</div>
-    </div>
-    <div class="contact">
-      <div>${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div>
-      <div>${esc(st.address)}</div>
-      ${urlLine}
-    </div>
-  </header>
-  <div class="summary-box">${esc(st.summary)}</div>
-  <section class="section">
-    <div class="sec-title">Career History · 주요 경력 (총 16년 10개월)</div>
-    <table class="career-table">
-      ${enabled.map(c => `<tr>
-        <td class="c-period">${esc(c.period)}<span class="dur">${esc(c.dur)}</span></td>
-        <td class="c-org">${esc(c.org)}<span class="role">${esc(c.role)}</span></td>
-        <td class="c-desc">${esc(c.shortDesc)}</td>
-      </tr>`).join('')}
+  <div class="doc-top">
+    <div class="doc-h1">이 력 서</div>
+    <div class="doc-sub">${esc(st.headline)}</div>
+  </div>
+  <div class="profile-row">
+    ${photoBlock}
+    <table class="info-table">
+      <tr><th>성 명</th><td><strong>${esc(st.nameKr)}</strong> (${esc(st.nameEn)})</td><th>연 락 처</th><td>${esc(st.phone)}</td></tr>
+      <tr><th>이 메 일</th><td>${esc(st.email)}</td><th>거 주 지</th><td>${esc(st.address)}</td></tr>
+      ${urlRow}
+    </table>
+  </div>
+  <section class="sec">
+    <div class="sec-head">핵심 요약 <span>Executive Summary</span></div>
+    <div class="summary-text">${esc(st.summary)}</div>
+  </section>
+  <section class="sec">
+    <div class="sec-head">경력 사항 <span>총 경력 16년 10개월</span></div>
+    <table class="doc-table">
+      <thead><tr><th>재직기간</th><th>회사 / 프로젝트</th><th>부서 / 직책</th><th>주요 담당 업무 및 성과</th></tr></thead>
+      <tbody>
+        ${enabled.map(c => `<tr>
+          <td class="td-period">${esc(c.period)}<span class="sub">${esc(c.dur)}</span></td>
+          <td class="td-org">${esc(c.org)}</td>
+          <td class="td-role">${esc(c.role)}</td>
+          <td class="td-work">${esc(c.shortDesc)}</td>
+        </tr>`).join('')}
+      </tbody>
     </table>
   </section>
-  <div class="two-col">
-    <section class="section" style="margin-bottom:0;">
-      <div class="sec-title">Skills &amp; Tools</div>
-      <div class="skill-wrap">${skillList.map(s => `<span class="skill-pill">${esc(s)}</span>`).join('')}</div>
+  <div class="grid-2">
+    <section class="sec" style="margin-bottom:0;">
+      <div class="sec-head">학력 및 자격 사항</div>
+      <table class="doc-table">
+        <thead><tr><th>기간 / 취득일</th><th>학교 / 자격명</th><th>전공 / 기관</th></tr></thead>
+        <tbody>
+          <tr><td class="tc">2006.08–2008.02</td><td class="tc"><strong>학점은행제 (학사)</strong></td><td>시각디자인학과 (4.25/4.5)</td></tr>
+          <tr><td class="tc">1999.03–2004.02</td><td class="tc">청강문화산업대학</td><td>애니메이션과 (졸업)</td></tr>
+          <tr><td class="tc">2006.05 취득</td><td class="tc"><strong>시각디자인산업기사</strong></td><td>한국산업인력공단</td></tr>
+          <tr><td class="tc">1999.11–2002.02</td><td class="tc">병역 필</td><td>육군 병장 만기 제대</td></tr>
+        </tbody>
+      </table>
     </section>
-    <section class="section" style="margin-bottom:0;">
-      <div class="sec-title">Education &amp; Certification</div>
-      <ul class="edu-list">
-        <li><span><strong>학점은행제</strong> 시각디자인학과 (학사 · 4.25/4.5)</span><span class="e-date">2008.02 졸업</span></li>
-        <li><span><strong>청강문화산업대학</strong> 애니메이션과</span><span class="e-date">2004.02 졸업</span></li>
-        <li><span><strong>시각디자인산업기사</strong> (한국산업인력공단)</span><span class="e-date">2006.05 취득</span></li>
-        <li><span><strong>병역사항</strong> 육군 병장 만기 제대</span><span class="e-date">2002.02 전역</span></li>
-      </ul>
+    <section class="sec" style="margin-bottom:0;">
+      <div class="sec-head">보유 스킬 및 도구</div>
+      <table class="doc-table"><tbody>
+        <tr><th style="width:26%;">보유 역량</th><td>${esc(st.skills)}</td></tr>
+      </tbody></table>
     </section>
   </div>
 </div>
-<div class="footer-note">
-  <span>본 이력서에 기재된 모든 사항은 사실과 다름없음을 확인합니다.</span>
-  <span>${esc(st.nameKr)} · Resume${st.targetCompany ? ' (' + esc(st.targetCompany) + ')' : ''} · 1 / 1</span>
+<div class="sign-bar">
+  <span>위 기재 사항은 사실과 다름이 없음을 확인합니다.</span>
+  <span>2026년 12월 &nbsp;·&nbsp; 작성자 : <strong>${esc(st.nameKr)}</strong>${st.targetCompany ? ' (' + esc(st.targetCompany) + ' 지원용)' : ''}</span>
 </div></div></body></html>`;
   }
 
@@ -250,13 +265,15 @@
     const enabled = st.careers.filter(c => c.enabled);
     const p1 = enabled.slice(0, 3);
     const p2 = enabled.slice(3);
-    const renderBlock = (c, idx) => `<div class="exp-block ${idx < 2 ? 'highlight' : ''}">
-      <div class="exp-head">
-        <div><span class="exp-org">${idx + 1}. ${esc(c.org)}</span><span class="exp-role">${esc(c.role)}</span></div>
-        <div class="exp-period">${esc(c.period)}${c.dur ? ' (' + esc(c.dur) + ')' : ''}</div>
+    const renderBlock = (c, idx) => `<div class="career-sec">
+      <div class="career-bar">
+        <div><span class="org">${idx + 1}. ${esc(c.org)}</span><span class="role">${esc(c.role)}</span></div>
+        <div class="period">${esc(c.period)}${c.dur ? ' (' + esc(c.dur) + ')' : ''}</div>
       </div>
-      ${c.sub ? `<div class="exp-sub">${esc(c.sub)}</div>` : ''}
-      <ul class="exp-list">${c.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+      <div class="career-body">
+        ${c.sub ? `<div class="career-overview">[주요 업무] ${esc(c.sub.replace(/^주요\s*(업무|성과)\s*:\s*/, ''))}</div>` : ''}
+        <ul class="bullet-list">${c.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
+      </div>
     </div>`;
 
     return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${esc(st.nameKr)}_경력기술서${st.targetCompany ? '_' + esc(st.targetCompany) : ''}</title>
@@ -264,48 +281,47 @@
 <style>
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family:'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#0f172a; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .page { width:210mm; min-height:297mm; padding:15mm 16mm 14mm; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; }
+  body { font-family:'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#111827; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .page { width:210mm; min-height:297mm; padding:14mm 15mm 13mm; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; }
   .page:last-child { page-break-after:auto; }
-  .doc-header { display:flex; justify-content:space-between; align-items:flex-end; padding-bottom:10px; border-bottom:2px solid #0f172a; margin-bottom:12px; }
-  .doc-title { font-size:20px; font-weight:900; }
-  .doc-title span { color:#0055ff; }
-  .doc-meta { font-size:9.3px; color:#475569; text-align:right; line-height:1.5; }
-  .doc-meta a { color:#0055ff; font-weight:700; text-decoration:none; }
-  .exp-block { border:1px solid #e2e8f0; border-radius:8px; padding:10px 13px; margin-bottom:10px; background:#fff; }
-  .exp-block.highlight { border-color:#bfdbfe; background:#fcfdff; }
-  .exp-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; padding-bottom:5px; border-bottom:1px solid #f1f5f9; }
-  .exp-org { font-size:11px; font-weight:800; color:#0f172a; }
-  .exp-role { font-size:9px; font-weight:700; color:#0055ff; margin-left:6px; }
-  .exp-period { font-size:8.8px; font-weight:700; color:#64748b; }
-  .exp-sub { font-size:9.1px; font-weight:700; color:#334155; margin-bottom:4px; }
-  .exp-list { list-style:none; font-size:9px; line-height:1.55; color:#334155; }
-  .exp-list li { padding-left:10px; position:relative; margin-bottom:2.5px; }
-  .exp-list li::before { content:"•"; position:absolute; left:0; color:#0055ff; font-weight:900; }
-  .note-box { background:#eff6ff; border:1px solid #bfdbfe; border-radius:7px; padding:10px 13px; font-size:9.2px; line-height:1.6; color:#1e3a8a; }
-  .note-box .n-title { font-size:9.8px; font-weight:800; color:#0055ff; margin-bottom:4px; }
-  .footer-note { padding-top:7px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; font-size:8.5px; color:#94a3b8; }
+  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #1e3a5f; padding-bottom:7px; margin-bottom:12px; }
+  .doc-h1 { font-size:20px; font-weight:900; letter-spacing:0.16em; color:#1e3a5f; }
+  .doc-meta { font-size:9px; color:#475569; text-align:right; line-height:1.5; }
+  .doc-meta a { color:#1d4ed8; font-weight:700; text-decoration:none; }
+  .career-sec { margin-bottom:11px; }
+  .career-bar { display:flex; justify-content:space-between; align-items:baseline; background:#f1f5f9; border-top:1.5px solid #1e3a5f; border-bottom:1px solid #cbd5e1; padding:5.5px 10px; margin-bottom:6px; }
+  .career-bar .org { font-size:10.5px; font-weight:800; color:#1e3a5f; }
+  .career-bar .role { font-size:8.9px; font-weight:700; color:#334155; margin-left:8px; }
+  .career-bar .period { font-size:8.7px; font-weight:700; color:#475569; }
+  .career-body { padding:0 6px; }
+  .career-overview { font-size:9px; font-weight:700; color:#111827; margin-bottom:4px; }
+  .bullet-list { list-style:none; font-size:8.9px; line-height:1.56; color:#1f2937; }
+  .bullet-list li { padding-left:11px; position:relative; margin-bottom:2.5px; }
+  .bullet-list li::before { content:"▪"; position:absolute; left:0; color:#1e3a5f; font-size:8px; top:1px; }
+  .closing-box { border-top:1.5px solid #1e3a5f; border-bottom:1px solid #cbd5e1; background:#f8fafc; padding:9px 12px; margin-top:6px; font-size:9px; line-height:1.62; color:#1f2937; }
+  .closing-box .c-title { font-size:9.6px; font-weight:800; color:#1e3a5f; margin-bottom:4px; }
+  .page-foot { padding-top:6px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; font-size:8.5px; color:#64748b; }
 </style></head><body>
 <div class="page"><div>
-  <header class="doc-header">
-    <div class="doc-title">경력기술서 <span>· ${esc(st.nameKr)}</span></div>
+  <div class="doc-top">
+    <div class="doc-h1">경 력 기 술 서</div>
     <div class="doc-meta">
-      <div>${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div>
-      ${st.showWebUrl ? `<div>웹 포트폴리오: <a href="${esc(st.webUrl)}">${esc(st.webUrl)}</a></div>` : ''}
+      <div><strong>${esc(st.nameKr)}</strong> &nbsp;|&nbsp; ${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div>
+      ${st.showWebUrl ? `<div>포트폴리오: <a href="${esc(st.webUrl)}">${esc(st.webUrl)}</a></div>` : ''}
     </div>
-  </header>
+  </div>
   ${p1.map((c, i) => renderBlock(c, i)).join('')}
 </div>
-<div class="footer-note"><span>${esc(st.nameKr)} · 경력기술서${st.targetCompany ? ' (' + esc(st.targetCompany) + ')' : ''}</span><span>1 / ${p2.length ? 2 : 1}</span></div></div>
+<div class="page-foot"><span>${esc(st.nameKr)} · 경력기술서${st.targetCompany ? ' (' + esc(st.targetCompany) + ')' : ''}</span><span>1 / ${p2.length ? 2 : 1}</span></div></div>
 ${p2.length ? `<div class="page"><div>
-  <header class="doc-header">
-    <div class="doc-title">경력기술서 <span>· ${esc(st.nameKr)}</span></div>
-    <div class="doc-meta"><div>${esc(st.headline)}</div><div>${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div></div>
-  </header>
+  <div class="doc-top">
+    <div class="doc-h1">경 력 기 술 서</div>
+    <div class="doc-meta"><div><strong>${esc(st.nameKr)}</strong> &nbsp;|&nbsp; ${esc(st.headline)}</div><div>${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div></div>
+  </div>
   ${p2.map((c, i) => renderBlock(c, i + 3)).join('')}
-  <div class="note-box"><div class="n-title">협업 철학 및 입사 후 포부</div>${esc(st.aspiration)}</div>
+  <div class="closing-box"><div class="c-title">협업 철학 및 입사 후 포부</div>${esc(st.aspiration)}</div>
 </div>
-<div class="footer-note"><span>${esc(st.nameKr)} · 경력기술서${st.targetCompany ? ' (' + esc(st.targetCompany) + ')' : ''}</span><span>2 / 2</span></div></div>` : ''}
+<div class="page-foot"><span>${esc(st.nameKr)} · 경력기술서${st.targetCompany ? ' (' + esc(st.targetCompany) + ')' : ''}</span><span>2 / 2</span></div></div>` : ''}
 </body></html>`;
   }
 
@@ -342,8 +358,12 @@ ${p2.length ? `<div class="page"><div>
               </label>
               <label class="doc-check-inline">
                 <input type="checkbox" id="docShowUrl" ${docState.showWebUrl ? 'checked' : ''} />
-                <span>웹 포트폴리오 URL 표시</span>
+                <span>웹 URL</span>
               </label>
+              ${isResume ? `<label class="doc-check-inline">
+                <input type="checkbox" id="docShowPhoto" ${docState.showPhoto !== false ? 'checked' : ''} />
+                <span>증명사진</span>
+              </label>` : ''}
             </div>
 
             ${isResume ? `
@@ -467,6 +487,7 @@ ${p2.length ? `<div class="page"><div>
     document.getElementById('docShowUrl').addEventListener('change', e => { docState.showWebUrl = e.target.checked; saveDocState(); refreshPreview(); });
 
     if (isResume) {
+      document.getElementById('docShowPhoto').addEventListener('change', e => { docState.showPhoto = e.target.checked; saveDocState(); refreshPreview(); });
       document.getElementById('docHeadline').addEventListener('input', e => { docState.headline = e.target.value; saveDocState(); refreshPreview(); });
       document.getElementById('docSummary').addEventListener('input', e => { docState.summary = e.target.value; saveDocState(); refreshPreview(); });
       document.getElementById('docSkills').addEventListener('input', e => { docState.skills = e.target.value; saveDocState(); refreshPreview(); });
