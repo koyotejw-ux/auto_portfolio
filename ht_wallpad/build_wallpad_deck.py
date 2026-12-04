@@ -278,7 +278,7 @@ def make_slide_01():
     specs = [
         ("담당 역할", "팀장(PL) · 초기 단독 구축 & 팀 빌딩", "월패드·HT HOME·imazu 2.0 초기 단독 기획/디자인 후 UX개발팀 신설·디렉팅"),
         ("진행 기간", "2018.05 - 2024.02 (6년 장기)", "리눅스 → Android Custom OS 전면 전환 및 1군 건설사 라인업 확장"),
-        ("디자인 시스템", "W3C · Figma 시맨틱 토큰 체계", "비비드·다크 멀티 테마 · 7~24인치 멀티 폼팩터 · 공통 시스템바"),
+        ("디자인 시스템", "Adobe XD 디자인 시스템 & 에셋", "문자 스타일 · 컬러 에셋 · 7~24인치 멀티 폼팩터 · 공통 시스템바"),
         ("출시 및 성과", "1군 건설사 양산 & 모바일 앱·로비폰 확장", "현대·포스코·금호·한양·대우건설 적용 · imazu 2.0 / 안면인식 로비폰")
     ]
     for i, (cat, vb, vd) in enumerate(specs):
@@ -1554,10 +1554,10 @@ def make_slide_13():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 7, "DESIGN SYSTEM · SEMANTIC TOKENS & COMPONENT LIBRARY",
-        "Design System | ", "시맨틱 토큰 체계 & 월패드 전용 UI 컴포넌트 라이브러리",
-        "W3C·Figma Variables 표준({category}/{scale}) 기반 파운데이션과 양산 월패드 전 화면에 일관 적용된 4대 핵심 컴포넌트",
-        right_badge=("TOKENS + COMPONENT KIT", "red")
+        draw, 7, "DESIGN SYSTEM · ADOBE XD COMPONENT LIBRARY",
+        "Design System | ", "Adobe XD 에셋 라이브러리 & 월패드 전용 UI 컴포넌트",
+        "Adobe XD 문자 스타일·컬러 에셋·마스터 컴포넌트 표준과 양산 월패드 전 화면에 일관 적용된 4대 핵심 UI 컴포넌트",
+        right_badge=("ADOBE XD COMPONENT KIT", "red")
     )
 
     # =========================================================
@@ -1574,7 +1574,7 @@ def make_slide_13():
 
     th_y = r1_y + 56
     draw.line([(ax + 26, th_y + 22), (ax + aw - 26, th_y + 22)], fill=BORDER_LIGHT, width=1)
-    draw.text((ax + 30, th_y + 10), "Token", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+    draw.text((ax + 30, th_y + 10), "Style", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
     draw.text((ax + 190, th_y + 10), "Size", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
     draw.text((ax + 272, th_y + 10), "Weight", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='mm')
     draw.text((ax + 340, th_y + 10), "Usage", font=get_font(9.5, 'bold'), fill=TEXT_SUB, anchor='lm')
@@ -1655,7 +1655,7 @@ def make_slide_13():
     # --- CARD C: MINIMALIST LAYOUT TOKENS (x=1260, w=560) — Airy & Simple ---
     cx, cw = 1260, 560
     draw.rounded_rectangle([cx, r1_y, cx + cw, r1_y + r1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_c = draw_pill(draw, left_x=cx + 26, cy=r1_y + 30, text="03 · LAYOUT TOKENS", font=get_font(9.5, 'bold'), theme='dark', pad_x=10, height=22)
+    bw_c = draw_pill(draw, left_x=cx + 26, cy=r1_y + 30, text="03 · LAYOUT & SPACING", font=get_font(9.5, 'bold'), theme='dark', pad_x=10, height=22)
     draw.text((cx + 26 + bw_c + 12, r1_y + 30), "4px 그리드 · 래디어스 · 보더 · 섀도우", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
     # Row 1: Simple Borderless 6-Stop Spacing Scale (airy, zero box clutter)
