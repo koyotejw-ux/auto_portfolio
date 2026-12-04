@@ -120,14 +120,18 @@ DIO_PROJECTS = [
 # Override ep module globals cleanly to reuse exact cover/index/chrome master builders
 ep.PROJECTS = DIO_PROJECTS
 ep.TOTAL_PAGES = 2 + sum(len(p["slides"]) for p in DIO_PROJECTS)
+ep.BASE_DIR = OUT_DIR
 ep.OUT_DIR = os.path.join(OUT_DIR, "_tmp_slides")
 os.makedirs(ep.OUT_DIR, exist_ok=True)
 ep.PDF_PATH = os.path.join(OUT_DIR, "Jaewoong_Jung_Portfolio_DIO_2026.pdf")
 
 if __name__ == "__main__":
     ep.build_all()
-    # Clean temporary slide PNGs so submissions/dio_2026 stays ultra-clean (3 final PDFs only!)
     import shutil
+    gen_pdf = os.path.join(OUT_DIR, "Jaewoong_Jung_Enterprise_Portfolio_2026.pdf")
+    if os.path.exists(gen_pdf):
+        shutil.move(gen_pdf, ep.PDF_PATH)
+    # Clean temporary slide PNGs so submissions/dio_2026 stays ultra-clean (3 final PDFs only!)
     shutil.rmtree(ep.OUT_DIR, ignore_errors=True)
     for extra in ["index.html"]:
         p = os.path.join(OUT_DIR, extra)

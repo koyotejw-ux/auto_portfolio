@@ -62,7 +62,7 @@ def wrap_text(text, font, max_width, draw):
 
 def draw_pill(draw, cx=None, cy=0, text="", font=None, theme='blue', pad_x=12, height=24, left_x=None, solid=False):
     themes = {
-        'blue': {'bg': SAM_BLUE if solid else (239, 246, 255), 'border': SAM_BLUE if solid else (191, 219, 254), 'text': (255, 255, 255) if solid else SAM_BLUE},
+        'blue': {'bg': SAM_BLUE if solid else (239, 246, 255), 'border': SAM_BLUE if solid else (59, 130, 246), 'text': (255, 255, 255) if solid else SAM_BLUE},
         'teal': {'bg': SAM_TEAL if solid else (240, 253, 250), 'border': SAM_TEAL if solid else (153, 246, 228), 'text': (255, 255, 255) if solid else SAM_TEAL},
         'dark': {'bg': TEXT_MAIN if solid else (241, 245, 249), 'border': TEXT_MAIN if solid else BORDER_MID, 'text': (255, 255, 255) if solid else TEXT_MAIN},
     }
@@ -98,23 +98,20 @@ def paste_screen(base_img, draw, src_path, x, y, w, h, crop_bezel=False):
     base_img.paste(res, (fx + pad, fy + pad), mask)
 
 
-def build_2x2_slide(out_name, page_label, pill_top, right_badge, title_l, title_r, subtitle, cards):
+def build_2x2_slide(out_name, page_label, pill_top, title_black, title_blue, subtitle, cards):
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
 
-    # AIA+ Gold Standard Header
+    # Existing MES Slide Standard Header (matches slide_02, 05, 07, 08, 11)
     draw.line([(100, 48), (1820, 48)], fill=BORDER_LIGHT, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_top, font=get_font(10.5, 'bold'), theme='blue', pad_x=12, height=26)
-    bw_r = draw.textlength(right_badge, font=get_font(10.5, 'bold')) + 28
-    draw_pill(draw, left_x=1820 - bw_r, cy=78, text=right_badge, font=get_font(10.5, 'bold'), theme='blue', solid=True, pad_x=14, height=28)
+    draw.text((1820, 78), "SAM MES & ERP", font=get_font(10.5, 'medium'), fill=(148, 163, 184), anchor='rm')
 
-    f_t = get_font(33, 'bold')
-    w_left = draw.textlength(title_l, font=f_t)
-    draw.text((100, 118), title_l, font=f_t, fill=TEXT_MAIN)
-    sep_x = int(round(100 + w_left + 16))
-    draw.line([(sep_x, 124), (sep_x, 150)], fill=BORDER_MID, width=2)
-    draw.text((sep_x + 16, 118), title_r, font=f_t, fill=SAM_BLUE)
-    draw.text((100, 166), subtitle, font=get_font(14.5, 'regular'), fill=TEXT_SUB)
+    f_t = get_font(25.6, 'bold')
+    w_black = draw.textlength(title_black, font=f_t)
+    draw.text((100, 118), title_black, font=f_t, fill=TEXT_MAIN)
+    draw.text((100 + w_black, 118), title_blue, font=f_t, fill=(0, 81, 255))
+    draw.text((100, 166), subtitle, font=get_font(11.3, 'regular'), fill=TEXT_SUB)
 
     # 2x2 Grid (x=100..1820, y=208..972)
     card_w, card_h = 846, 372
@@ -170,8 +167,8 @@ if __name__ == "__main__":
     # SLIDE 13 (displayed right next to Slide 07 Design System in Web Viewer!)
     build_2x2_slide(
         "slide_13.png", "PAGE 08 / 15",
-        "08 CODE-BASED DESIGN SYSTEM & WIDGET BUILDER", "IN-APP GOVERNANCE",
-        "Code Design System", "내장형 디자인 시스템 거버넌스 & 커스텀 위젯 빌더",
+        "08  디자인 시스템 확장",
+        "코드 기반 내장형 거버넌스와 ", "사용자 맞춤형 커스텀 위젯 빌더",
         "4대 공통 템플릿 UX 정책과 실시간 컬러·컴포넌트 관리 도구를 시스템 내부에 직접 구축하고, 사용자 맞춤형 위젯 높이(1x~6x) 설정을 지원합니다.",
         [
             ("UX POLICY", "4대 공통 템플릿 UX 정책",
@@ -196,8 +193,8 @@ if __name__ == "__main__":
     # SLIDE 14: Role-Based 4 Production Dashboards
     build_2x2_slide(
         "slide_14.png", "PAGE 12 / 15",
-        "12 ROLE-BASED DASHBOARDS", "4 ROLES · LIVE UI",
-        "Role-Based Dashboards", "직무 권한별 4대 맞춤 대시보드 실물 화면",
+        "12  역할별 맞춤 대시보드",
+        "대표이사·판매·생산·품질, ", "4대 직무별 실시간 맞춤 대시보드",
         "대표이사·판매·생산관리·품질 담당자 각 직무의 핵심 의사결정 지표와 우선 과업만 선별 노출해 업무 몰입도를 극대화했습니다.",
         [
             ("CEO VIEW", "대표이사 전사 대시보드",
@@ -222,8 +219,8 @@ if __name__ == "__main__":
     # SLIDE 15: Quotation/BOM & Document Automation
     build_2x2_slide(
         "slide_15.png", "PAGE 13 / 15",
-        "13 AUTOMATION & DOCUMENTS", "ERP + MES INTEGRATION",
-        "Quotation & Documents", "견적·BOM 자동 산출 및 계약·발주·결재 자동화",
+        "13  견적·BOM & 문서 자동화",
+        "견적·BOM 단가 산출부터 ", "계약·발주·결재 문서 원클릭 자동화",
         "수작업 엑셀 견적과 문서 발행 공정을 시스템 내부로 통합해, 규격 입력만으로 BOM·단가 산출부터 PDF·팩스·카카오톡 발송까지 원스톱 처리합니다.",
         [
             ("SIMULATION", "실시간 견적 시뮬레이션",

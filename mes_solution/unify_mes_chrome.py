@@ -13,22 +13,23 @@ TEXT_MUTED_L = (148, 163, 184)
 TEXT_MUTED_D = (100, 116, 139)
 
 # Exact 15-page order in mes_solution/index.html
+# (filename, page_num, updated_korean_pill_or_None, replace_top_right_header)
 ORDER = [
-    ("slide_01.png", 1, None),
-    ("slide_02.png", 2, None),
-    ("slide_03.png", 3, None),
-    ("slide_04.png", 4, None),
-    ("slide_05.png", 5, None),
-    ("slide_06.png", 6, None),
-    ("slide_07.png", 7, None),
-    ("slide_13.png", 8, None),
-    ("slide_08.png", 9, "09 PRODUCTION SCHEDULER"),
-    ("slide_09.png", 10, "10 QUALITY CONTROL & LOT"),
-    ("slide_10.png", 11, "11 PRODUCTION UI · MULTI-DEVICE"),
-    ("slide_14.png", 12, None),
-    ("slide_15.png", 13, None),
-    ("slide_11.png", 14, "14 BUSINESS IMPACT & RETROSPECTIVE"),
-    ("slide_12.png", 15, None),
+    ("slide_01.png", 1, None, False),
+    ("slide_02.png", 2, None, True),
+    ("slide_03.png", 3, None, True),
+    ("slide_04.png", 4, None, True),
+    ("slide_05.png", 5, None, True),
+    ("slide_06.png", 6, None, True),
+    ("slide_07.png", 7, None, True),
+    ("slide_13.png", 8, None, True),
+    ("slide_08.png", 9, "09  핵심 기능 · 공정 스케줄러", True),
+    ("slide_09.png", 10, "10  핵심 기능 · 품질 & LOT 추적", True),
+    ("slide_10.png", 11, "11  프로덕션 화면", True),
+    ("slide_14.png", 12, None, True),
+    ("slide_15.png", 13, None, True),
+    ("slide_11.png", 14, "14  비즈니스 임팩트", True),
+    ("slide_12.png", 15, None, False),
 ]
 
 
@@ -59,7 +60,7 @@ def draw_pill(draw, left_x, cy, text, font, dark=False):
     if dark:
         bg, bd, tc = (15, 35, 75), (59, 130, 246), (147, 197, 253)
     else:
-        bg, bd, tc = (239, 246, 255), (191, 219, 254), SAM_BLUE
+        bg, bd, tc = (239, 246, 255), (59, 130, 246), SAM_BLUE
     draw.rounded_rectangle([x1, y1, x2, y2], radius=h // 2, fill=bg, outline=bd, width=1)
     draw.text(((x1 + x2) // 2, cy), text, font=font, fill=tc, anchor='mm')
 
@@ -68,13 +69,14 @@ def unify_all():
     total = len(ORDER)
     pdf_images = []
 
-    for fn, pos, new_pill in ORDER:
+    for fn, pos, new_pill, fix_right_hdr in ORDER:
         p = os.path.join(OUT_DIR, fn)
         im = Image.open(p).convert('RGB')
         draw = ImageDraw.Draw(im)
 
         bg_bot = im.getpixel((50, 1045))
         bg_top = im.getpixel((50, 78))
+        bg_tr = im.getpixel((1870, 78))
         is_dark_bot = (bg_bot[0] + bg_bot[1] + bg_bot[2]) / 3 < 90
         is_dark_top = (bg_top[0] + bg_top[1] + bg_top[2]) / 3 < 90
 
@@ -83,7 +85,12 @@ def unify_all():
             draw.rectangle([96, 58, 560, 98], fill=bg_top)
             draw_pill(draw, 100, 78, new_pill, get_font(10.5, 'bold'), dark=is_dark_top)
 
-        # 2. Unify bottom footer (y = 990..1080) cleanly matching slide theme
+        # 2. Unify top-right header text across all content slides (remove company name 코드브릿지엑스)
+        if fix_right_hdr:
+            draw.rectangle([1560, 56, 1830, 98], fill=bg_tr)
+            draw.text((1820, 78), "SAM MES & ERP", font=get_font(10.5, 'medium'), fill=(148, 163, 184), anchor='rm')
+
+        # 3. Unify bottom footer (y = 990..1080) cleanly matching slide theme
         draw.rectangle([0, 990, 1920, 1080], fill=bg_bot)
         line_col = BORDER_DARK if is_dark_bot else BORDER_LIGHT
         draw.line([(100, 995), (1820, 995)], fill=line_col, width=1)

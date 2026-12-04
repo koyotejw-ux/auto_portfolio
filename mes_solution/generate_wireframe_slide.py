@@ -43,7 +43,7 @@ def get_font(size, weight='bold'):
 
 def draw_pill(draw, cx=None, cy=0, text="", font=None, theme='blue', pad_x=12, height=24, left_x=None, solid=False):
     themes = {
-        'blue': {'bg': SAM_BLUE if solid else (239, 246, 255), 'border': SAM_BLUE if solid else (191, 219, 254), 'text': (255, 255, 255) if solid else SAM_BLUE},
+        'blue': {'bg': SAM_BLUE if solid else (239, 246, 255), 'border': SAM_BLUE if solid else (59, 130, 246), 'text': (255, 255, 255) if solid else SAM_BLUE},
         'dark': {'bg': TEXT_MAIN if solid else (241, 245, 249), 'border': TEXT_MAIN if solid else BORDER_MID, 'text': (255, 255, 255) if solid else TEXT_MAIN},
     }
     th = themes.get(theme, themes['blue'])
@@ -102,20 +102,18 @@ def make_slide_06_wireframe():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
 
-    # 1. AIA+ Gold Standard Header
+    # 1. Existing MES Slide Standard Header (matches slide_02, 05, 07, 08, 11)
     draw.line([(100, 48), (1820, 48)], fill=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=100, cy=78, text="06 UI WIREFRAME", font=get_font(10.5, 'bold'), theme='blue', pad_x=12, height=26)
-    bw_r = draw.textlength("LO-FI TO HI-FI VALIDATION", font=get_font(10.5, 'bold')) + 28
-    draw_pill(draw, left_x=1820 - bw_r, cy=78, text="LO-FI TO HI-FI VALIDATION", font=get_font(10.5, 'bold'), theme='blue', solid=True, pad_x=14, height=28)
+    draw_pill(draw, left_x=100, cy=78, text="06  UI 와이어프레임", font=get_font(10.5, 'bold'), theme='blue', pad_x=12, height=26)
+    draw.text((1820, 78), "SAM MES & ERP", font=get_font(10.5, 'medium'), fill=(148, 163, 184), anchor='rm')
 
-    f_t = get_font(33, 'bold')
-    left_t = "UI Wireframe"
-    w_left = draw.textlength(left_t, font=f_t)
-    draw.text((100, 118), left_t, font=f_t, fill=TEXT_MAIN)
-    sep_x = int(round(100 + w_left + 16))
-    draw.line([(sep_x, 124), (sep_x, 150)], fill=BORDER_MID, width=2)
-    draw.text((sep_x + 16, 118), "제조 핵심 4대 화면 구조 및 사용성 사전 검증", font=f_t, fill=SAM_BLUE)
-    draw.text((100, 166), "수주부터 생산·품질 검사·출하까지 이어지는 제조 비즈니스 로직을 바탕으로 데이터 테이블·입력 폼·현장 작업 뷰의 기본 구조를 사전 검증했습니다.", font=get_font(14.5, 'regular'), fill=TEXT_SUB)
+    f_t = get_font(25.6, 'bold')
+    t_black = "제조 핵심 4대 업무 화면, "
+    t_blue = "와이어프레임 구조 및 사용성 사전 검증"
+    w_black = draw.textlength(t_black, font=f_t)
+    draw.text((100, 118), t_black, font=f_t, fill=TEXT_MAIN)
+    draw.text((100 + w_black, 118), t_blue, font=f_t, fill=(0, 81, 255))
+    draw.text((100, 166), "수주부터 생산·품질 검사·출하까지 이어지는 제조 비즈니스 로직을 바탕으로 데이터 테이블·입력 폼·현장 작업 뷰의 기본 구조를 사전 검증했습니다.", font=get_font(11.3, 'regular'), fill=TEXT_SUB)
 
     # 2x2 Clean Editorial Grid (x=100..1820, y=208..972)
     cards = [

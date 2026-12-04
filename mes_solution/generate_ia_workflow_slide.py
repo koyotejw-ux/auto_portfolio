@@ -48,7 +48,7 @@ def get_font(size, weight='bold'):
 
 def draw_pill(draw, cx=None, cy=0, text="", font=None, theme='blue', pad_x=12, height=24, left_x=None, solid=False):
     themes = {
-        'blue': {'bg': SAM_BLUE if solid else (239, 246, 255), 'border': SAM_BLUE if solid else (191, 219, 254), 'text': (255, 255, 255) if solid else SAM_BLUE},
+        'blue': {'bg': SAM_BLUE if solid else (239, 246, 255), 'border': SAM_BLUE if solid else (59, 130, 246), 'text': (255, 255, 255) if solid else SAM_BLUE},
         'teal': {'bg': SAM_TEAL if solid else (240, 253, 250), 'border': SAM_TEAL if solid else (153, 246, 228), 'text': (255, 255, 255) if solid else SAM_TEAL},
         'amber': {'bg': SAM_AMBER if solid else (255, 251, 235), 'border': SAM_AMBER if solid else (253, 230, 138), 'text': (255, 255, 255) if solid else (180, 83, 9)},
         'red': {'bg': SAM_CRIMSON if solid else (255, 241, 242), 'border': SAM_CRIMSON if solid else (254, 205, 211), 'text': (255, 255, 255) if solid else SAM_CRIMSON},
@@ -98,20 +98,18 @@ def make_slide_04_ia_workflow():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
 
-    # 1. AIA+ Gold Standard Header
+    # 1. Existing MES Slide Standard Header (matches slide_02, 05, 07, 08, 11)
     draw.line([(100, 48), (1820, 48)], fill=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=100, cy=78, text="04 IA & WORKFLOW", font=get_font(10.5, 'bold'), theme='blue', pad_x=12, height=26)
-    bw_r = draw.textlength("ARCHITECTURE & FLOW", font=get_font(10.5, 'bold')) + 28
-    draw_pill(draw, left_x=1820 - bw_r, cy=78, text="ARCHITECTURE & FLOW", font=get_font(10.5, 'bold'), theme='blue', solid=True, pad_x=14, height=28)
+    draw_pill(draw, left_x=100, cy=78, text="04  IA & 워크플로우", font=get_font(10.5, 'bold'), theme='blue', pad_x=12, height=26)
+    draw.text((1820, 78), "SAM MES & ERP", font=get_font(10.5, 'medium'), fill=(148, 163, 184), anchor='rm')
 
-    f_t = get_font(33, 'bold')
-    left_t = "IA & Workflow"
-    w_left = draw.textlength(left_t, font=f_t)
-    draw.text((100, 118), left_t, font=f_t, fill=TEXT_MAIN)
-    sep_x = int(round(100 + w_left + 16))
-    draw.line([(sep_x, 124), (sep_x, 150)], fill=BORDER_MID, width=2)
-    draw.text((sep_x + 16, 118), "역할별 권한 구조 및 수주~출하 업무 플로우", font=f_t, fill=SAM_BLUE)
-    draw.text((100, 166), "역할(CEO·담당자·작업자)별 접근 권한 정보 구조와 수주·생산·품질 분기·출하·매출 확인까지 이어지는 전체 업무 플로우를 설계했습니다.", font=get_font(14.5, 'regular'), fill=TEXT_SUB)
+    f_t = get_font(25.6, 'bold')
+    t_black = "역할별 권한 구조 설계와 "
+    t_blue = "수주~출하 End-to-End 업무 플로우"
+    w_black = draw.textlength(t_black, font=f_t)
+    draw.text((100, 118), t_black, font=f_t, fill=TEXT_MAIN)
+    draw.text((100 + w_black, 118), t_blue, font=f_t, fill=(0, 81, 255))
+    draw.text((100, 166), "역할(CEO·담당자·작업자)별 접근 권한 정보 구조와 수주·생산·품질 분기·출하·매출 확인까지 이어지는 전체 업무 플로우를 설계했습니다.", font=get_font(11.3, 'regular'), fill=TEXT_SUB)
 
     # =========================================================
     # LEFT CARD: IA & ACCESS STRUCTURE (x=100, w=744, y=212..962)
