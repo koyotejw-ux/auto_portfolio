@@ -776,17 +776,22 @@
         <div class="pdf-studio-header">
           <div class="pdf-studio-title-wrap">
             <span class="pdf-studio-badge">ADMIN STUDIO</span>
-            <h2 class="pdf-studio-title">커스텀 PDF 포트폴리오 빌더</h2>
+            <h2 class="pdf-studio-title">포트폴리오 · 이력서 · 경력기술서 통합 빌더</h2>
           </div>
-          <div class="pdf-preset-bar">
-            <button type="button" class="pdf-preset-btn accent" data-preset="lead">시니어 리드 추천 (36p)</button>
-            <button type="button" class="pdf-preset-btn" data-preset="app">IT·앱 선배치 (36p)</button>
-            <button type="button" class="pdf-preset-btn" data-preset="all">전체 10개 프로젝트</button>
+          <div class="pdf-preset-bar" id="pdfPresetBar">
+            <button type="button" class="pdf-preset-btn accent" data-preset="lead">기본 추천</button>
+            <button type="button" class="pdf-preset-btn" data-preset="app">IT·앱 선배치</button>
+            <button type="button" class="pdf-preset-btn" data-preset="all">전체 10개</button>
             <button type="button" class="pdf-preset-btn" id="pdfClearAllBtn">모두 해제</button>
-            <button type="button" class="pdf-close-btn" id="pdfCloseStudioBtn" aria-label="닫기">✕</button>
           </div>
+          <button type="button" class="pdf-close-btn" id="pdfCloseStudioBtn" aria-label="닫기">✕</button>
         </div>
-        <div class="pdf-studio-body">
+        <div class="admin-studio-tabs" role="tablist">
+          <button type="button" class="admin-tab-btn active" data-studio-tab="portfolio">포트폴리오 PDF 빌더</button>
+          <button type="button" class="admin-tab-btn" data-studio-tab="resume">이력서 빌더 (1p A4)</button>
+          <button type="button" class="admin-tab-btn" data-studio-tab="career">경력기술서 빌더 (2p A4)</button>
+        </div>
+        <div class="pdf-studio-body" id="pdfPortfolioStage">
           <div class="pdf-projects-col" id="pdfProjectsList"></div>
           <div class="pdf-summary-col">
             <div class="pdf-summary-box">
@@ -810,7 +815,7 @@
               </div>
               <div class="pdf-input-group">
                 <label for="pdfFilenameInput">저장 파일명</label>
-                <input type="text" id="pdfFilenameInput" class="pdf-input" value="Jaewoong_Jung_Senior_Lead_Portfolio_2026.pdf">
+                <input type="text" id="pdfFilenameInput" class="pdf-input" value="Jaewoong_Jung_Portfolio_2026.pdf">
               </div>
             </div>
             <button type="button" class="pdf-export-btn" id="pdfExportBtn">커스텀 PDF 생성 및 다운로드</button>
@@ -820,9 +825,35 @@
             </div>
           </div>
         </div>
+        <div class="doc-studio-stage" id="pdfDocStage" style="display:none;"></div>
       </div>
     `;
     document.body.appendChild(wrap);
+
+    // Tab switching (Portfolio PDF | Resume 1p A4 | Career Description 2p A4)
+    const tabBtns = wrap.querySelectorAll('[data-studio-tab]');
+    const portStage = document.getElementById('pdfPortfolioStage');
+    const docStage = document.getElementById('pdfDocStage');
+    const presetBar = document.getElementById('pdfPresetBar');
+    tabBtns.forEach(tbtn => {
+      tbtn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tbtn.classList.add('active');
+        const tab = tbtn.dataset.studioTab;
+        if (tab === 'portfolio') {
+          portStage.style.display = '';
+          presetBar.style.display = '';
+          docStage.style.display = 'none';
+        } else {
+          portStage.style.display = 'none';
+          presetBar.style.display = 'none';
+          docStage.style.display = 'flex';
+          if (window.CJWDocBuilder) {
+            window.CJWDocBuilder.mount(tab, docStage);
+          }
+        }
+      });
+    });
 
     // Event wiring
     const close = () => wrap.classList.remove('open');
