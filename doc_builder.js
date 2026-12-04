@@ -176,32 +176,32 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family:'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#111827; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .page { width:210mm; min-height:297mm; padding:14mm 15mm 13mm; display:flex; flex-direction:column; justify-content:space-between; }
-  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #1e3a5f; padding-bottom:8px; margin-bottom:12px; }
-  .doc-h1 { font-size:22px; font-weight:900; letter-spacing:0.22em; color:#1e3a5f; }
-  .doc-sub { font-size:9.8px; font-weight:700; color:#475569; }
+  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #111111; padding-bottom:8px; margin-bottom:12px; }
+  .doc-h1 { font-size:22px; font-weight:900; letter-spacing:0.22em; color:#111111; }
+  .doc-sub { font-size:9.8px; font-weight:700; color:#52525b; }
   .profile-row { display:flex; gap:12px; margin-bottom:13px; align-items:stretch; }
-  .photo-box { width:29mm; height:37mm; border:1px solid #94a3b8; background:#f8fafc; overflow:hidden; flex-shrink:0; }
+  .photo-box { width:29mm; height:37mm; border:1px solid #94a3b8; background:#fafafa; overflow:hidden; flex-shrink:0; }
   .photo-box img { width:100%; height:100%; object-fit:cover; display:block; }
-  .info-table { flex:1; border-collapse:collapse; border-top:1.5px solid #1e3a5f; font-size:9.2px; }
-  .info-table th, .info-table td { border:1px solid #cbd5e1; padding:5px 8px; text-align:left; vertical-align:middle; }
-  .info-table th { background:#f1f5f9; color:#1e3a5f; font-weight:700; width:15%; white-space:nowrap; }
+  .info-table { flex:1; border-collapse:collapse; border-top:1.5px solid #111111; font-size:9.2px; }
+  .info-table th, .info-table td { border:1px solid #d4d4d8; padding:5px 8px; text-align:left; vertical-align:middle; }
+  .info-table th { background:#f4f4f5; color:#111111; font-weight:700; width:15%; white-space:nowrap; }
   .info-table td strong { font-weight:800; font-size:10.4px; }
-  .info-table a { color:#1d4ed8; text-decoration:none; font-weight:700; }
+  .info-table a { color:#111111; text-decoration:none; font-weight:700; }
   .sec { margin-bottom:12px; }
-  .sec-head { font-size:10.8px; font-weight:800; color:#1e3a5f; border-left:3.5px solid #1e3a5f; padding-left:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:baseline; }
-  .sec-head span { font-size:8.6px; font-weight:600; color:#64748b; }
-  .summary-text { border-top:1px solid #cbd5e1; border-bottom:1px solid #cbd5e1; background:#f8fafc; padding:8px 11px; font-size:9.3px; line-height:1.62; color:#1f2937; }
-  .doc-table { width:100%; border-collapse:collapse; border-top:1.5px solid #1e3a5f; font-size:8.9px; }
-  .doc-table th { background:#f1f5f9; color:#1e3a5f; font-weight:700; padding:5.5px 7px; border:1px solid #cbd5e1; text-align:center; white-space:nowrap; }
-  .doc-table td { padding:5.5px 7px; border:1px solid #cbd5e1; vertical-align:top; line-height:1.48; color:#1f2937; }
+  .sec-head { font-size:10.8px; font-weight:800; color:#111111; border-left:3.5px solid #111111; padding-left:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:baseline; }
+  .sec-head span { font-size:8.6px; font-weight:600; color:#71717a; }
+  .summary-text { border-top:1px solid #d4d4d8; border-bottom:1px solid #d4d4d8; background:#fafafa; padding:8px 11px; font-size:9.3px; line-height:1.62; color:#18181b; }
+  .doc-table { width:100%; border-collapse:collapse; border-top:1.5px solid #111111; font-size:8.9px; }
+  .doc-table th { background:#f4f4f5; color:#111111; font-weight:700; padding:5.5px 7px; border:1px solid #d4d4d8; text-align:center; white-space:nowrap; }
+  .doc-table td { padding:5.5px 7px; border:1px solid #d4d4d8; vertical-align:top; line-height:1.48; color:#18181b; }
   .tc { text-align:center; }
-  .td-period { width:18%; text-align:center; font-weight:600; color:#334155; }
-  .td-period .sub { display:block; font-size:8px; font-weight:500; color:#64748b; margin-top:1px; }
+  .td-period { width:18%; text-align:center; font-weight:600; color:#27272a; }
+  .td-period .sub { display:block; font-size:8px; font-weight:500; color:#71717a; margin-top:1px; }
   .td-org { width:18%; font-weight:800; color:#111827; text-align:center; }
-  .td-role { width:16%; text-align:center; font-weight:600; color:#1e3a5f; }
+  .td-role { width:16%; text-align:center; font-weight:600; color:#111111; }
   .td-work { width:48%; }
   .grid-2 { display:grid; grid-template-columns:1.12fr 0.88fr; gap:10px; }
-  .sign-bar { padding-top:8px; border-top:1px solid #cbd5e1; font-size:9px; color:#334155; display:flex; justify-content:space-between; }
+  .sign-bar { padding-top:8px; border-top:1px solid #d4d4d8; font-size:9px; color:#27272a; display:flex; justify-content:space-between; }
 </style></head><body>
 <div class="page"><div>
   <div class="doc-top">
@@ -284,23 +284,23 @@
   body { font-family:'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#111827; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .page { width:210mm; min-height:297mm; padding:14mm 15mm 13mm; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; }
   .page:last-child { page-break-after:auto; }
-  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #1e3a5f; padding-bottom:7px; margin-bottom:12px; }
-  .doc-h1 { font-size:20px; font-weight:900; letter-spacing:0.16em; color:#1e3a5f; }
-  .doc-meta { font-size:9px; color:#475569; text-align:right; line-height:1.5; }
-  .doc-meta a { color:#1d4ed8; font-weight:700; text-decoration:none; }
+  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #111111; padding-bottom:7px; margin-bottom:12px; }
+  .doc-h1 { font-size:20px; font-weight:900; letter-spacing:0.16em; color:#111111; }
+  .doc-meta { font-size:9px; color:#52525b; text-align:right; line-height:1.5; }
+  .doc-meta a { color:#111111; font-weight:700; text-decoration:none; }
   .career-sec { margin-bottom:11px; }
-  .career-bar { display:flex; justify-content:space-between; align-items:baseline; background:#f1f5f9; border-top:1.5px solid #1e3a5f; border-bottom:1px solid #cbd5e1; padding:5.5px 10px; margin-bottom:6px; }
-  .career-bar .org { font-size:10.5px; font-weight:800; color:#1e3a5f; }
-  .career-bar .role { font-size:8.9px; font-weight:700; color:#334155; margin-left:8px; }
-  .career-bar .period { font-size:8.7px; font-weight:700; color:#475569; }
+  .career-bar { display:flex; justify-content:space-between; align-items:baseline; background:#f4f4f5; border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; padding:5.5px 10px; margin-bottom:6px; }
+  .career-bar .org { font-size:10.5px; font-weight:800; color:#111111; }
+  .career-bar .role { font-size:8.9px; font-weight:700; color:#27272a; margin-left:8px; }
+  .career-bar .period { font-size:8.7px; font-weight:700; color:#52525b; }
   .career-body { padding:0 6px; }
   .career-overview { font-size:9px; font-weight:700; color:#111827; margin-bottom:4px; }
-  .bullet-list { list-style:none; font-size:8.9px; line-height:1.56; color:#1f2937; }
+  .bullet-list { list-style:none; font-size:8.9px; line-height:1.56; color:#18181b; }
   .bullet-list li { padding-left:11px; position:relative; margin-bottom:2.5px; }
-  .bullet-list li::before { content:"▪"; position:absolute; left:0; color:#1e3a5f; font-size:8px; top:1px; }
-  .closing-box { border-top:1.5px solid #1e3a5f; border-bottom:1px solid #cbd5e1; background:#f8fafc; padding:9px 12px; margin-top:6px; font-size:9px; line-height:1.62; color:#1f2937; }
-  .closing-box .c-title { font-size:9.6px; font-weight:800; color:#1e3a5f; margin-bottom:4px; }
-  .page-foot { padding-top:6px; border-top:1px solid #cbd5e1; display:flex; justify-content:space-between; font-size:8.5px; color:#64748b; }
+  .bullet-list li::before { content:"▪"; position:absolute; left:0; color:#111111; font-size:8px; top:1px; }
+  .closing-box { border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; background:#fafafa; padding:9px 12px; margin-top:6px; font-size:9px; line-height:1.62; color:#18181b; }
+  .closing-box .c-title { font-size:9.6px; font-weight:800; color:#111111; margin-bottom:4px; }
+  .page-foot { padding-top:6px; border-top:1px solid #d4d4d8; display:flex; justify-content:space-between; font-size:8.5px; color:#71717a; }
 </style></head><body>
 <div class="page"><div>
   <div class="doc-top">
