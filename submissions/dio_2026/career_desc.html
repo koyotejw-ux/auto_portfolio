@@ -4,64 +4,74 @@
 <meta charset="UTF-8">
 <title>정재웅 경력기술서</title>
 <style>
-  @page { size: A4; margin: 0; }
+  @page {
+    size: A4;
+    margin: 12mm 14mm 12mm 14mm;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
     background: #ffffff;
     color: #111827;
+    font-size: 10.6px;
+    line-height: 1.62;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  .page {
-    width: 210mm;
-    height: 297mm;
-    padding: 14mm 15mm 13mm;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    page-break-after: always;
-    overflow: hidden;
-  }
-  .page:last-child { page-break-after: auto; }
 
+  /* Formal Monochrome Header */
   .doc-top {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     border-bottom: 2.5px solid #111111;
-    padding-bottom: 7px;
-    margin-bottom: 11px;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
   }
-  .doc-h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.16em; color: #111111; }
-  .doc-meta { font-size: 9px; color: #52525b; text-align: right; line-height: 1.5; }
+  .doc-h1 {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    color: #111111;
+  }
+  .doc-meta {
+    font-size: 9.8px;
+    color: #52525b;
+    text-align: right;
+    line-height: 1.52;
+  }
+  .doc-meta strong { color: #111111; }
   .doc-meta a { color: #111111; font-weight: 700; text-decoration: none; }
 
+  /* Core Competency Summary Table */
   .summary-tbl {
     width: 100%;
     border-collapse: collapse;
     border-top: 1.5px solid #111111;
-    margin-bottom: 12px;
-    font-size: 9px;
+    margin-bottom: 14px;
+    font-size: 10px;
   }
   .summary-tbl th {
-    width: 21%;
+    width: 19%;
     background: #f4f4f5;
     color: #111111;
     font-weight: 700;
-    padding: 5px 8px;
+    padding: 6px 9px;
     border: 1px solid #d4d4d8;
     text-align: left;
+    white-space: nowrap;
   }
   .summary-tbl td {
-    padding: 5px 9px;
+    padding: 6px 10px;
     border: 1px solid #d4d4d8;
     color: #18181b;
-    line-height: 1.48;
+    line-height: 1.52;
   }
 
-  /* Formal Project / Company Section */
-  .career-sec { margin-bottom: 11px; }
+  /* Company Section — continuous natural A4 flow */
+  .career-sec {
+    margin-bottom: 14px;
+  }
   .career-bar {
     display: flex;
     justify-content: space-between;
@@ -69,224 +79,306 @@
     background: #f4f4f5;
     border-top: 1.5px solid #111111;
     border-bottom: 1px solid #d4d4d8;
-    padding: 5.5px 10px;
-    margin-bottom: 6px;
+    padding: 6px 10px;
+    margin-bottom: 7px;
+    break-after: avoid;
+    page-break-after: avoid;
   }
-  .career-bar .org { font-size: 10.6px; font-weight: 800; color: #111111; }
-  .career-bar .role { font-size: 9px; font-weight: 700; color: #27272a; margin-left: 8px; }
-  .career-bar .period { font-size: 8.8px; font-weight: 700; color: #52525b; }
-
-  .career-body { padding: 0 6px; }
-  .career-overview {
-    font-size: 9.1px;
+  .career-bar .org {
+    font-size: 11.8px;
+    font-weight: 800;
+    color: #111111;
+  }
+  .career-bar .role {
+    font-size: 10px;
     font-weight: 700;
-    color: #111827;
-    margin-bottom: 4px;
+    color: #27272a;
+    margin-left: 8px;
   }
+  .career-bar .period {
+    font-size: 9.8px;
+    font-weight: 700;
+    color: #52525b;
+    white-space: nowrap;
+  }
+
+  /* Structured Project Block */
+  .proj-block {
+    padding: 0 6px 7px 6px;
+    margin-bottom: 7px;
+    border-bottom: 1px dotted #e4e4e7;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .proj-block:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .proj-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4.5px;
+    gap: 8px;
+  }
+  .proj-title {
+    font-size: 10.7px;
+    font-weight: 800;
+    color: #111111;
+  }
+  .proj-tags {
+    font-size: 9.2px;
+    font-weight: 600;
+    color: #52525b;
+    white-space: nowrap;
+  }
+
   .bullet-list {
     list-style: none;
-    font-size: 9px;
-    line-height: 1.56;
+    font-size: 10.2px;
+    line-height: 1.6;
     color: #18181b;
   }
   .bullet-list li {
-    padding-left: 11px;
+    padding-left: 12px;
     position: relative;
-    margin-bottom: 2.5px;
+    margin-bottom: 3.5px;
   }
   .bullet-list li::before {
     content: "▪";
     position: absolute;
     left: 0;
     color: #111111;
-    font-size: 8px;
+    font-size: 8.5px;
     top: 1px;
   }
-  .bullet-list li strong { color: #0f172a; }
+  .bullet-list li strong { color: #111111; font-weight: 700; }
 
   .closing-box {
     border-top: 1.5px solid #111111;
     border-bottom: 1px solid #d4d4d8;
     background: #fafafa;
-    padding: 9px 12px;
-    margin-top: 6px;
-    font-size: 9.1px;
-    line-height: 1.62;
+    padding: 10px 12px;
+    margin-top: 12px;
+    font-size: 10.2px;
+    line-height: 1.64;
     color: #18181b;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .closing-box .c-title {
-    font-size: 9.8px;
+    font-size: 10.8px;
     font-weight: 800;
     color: #111111;
     margin-bottom: 4px;
   }
 
-  .page-foot {
-    padding-top: 6px;
+  .doc-sign {
+    margin-top: 11px;
+    padding-top: 7px;
     border-top: 1px solid #d4d4d8;
     display: flex;
     justify-content: space-between;
-    font-size: 8.5px;
-    color: #71717a;
+    font-size: 9.6px;
+    color: #52525b;
+    break-inside: avoid;
   }
+  .doc-sign strong { color: #111111; }
 </style>
 </head>
 <body>
 
-<!-- PAGE 1 -->
-<div class="page">
-  <div>
-    <div class="doc-top">
-      <div class="doc-h1">경 력 기 술 서</div>
-      <div class="doc-meta">
-        <div><strong>정재웅</strong> &nbsp;|&nbsp; 010-4375-3599 &nbsp;|&nbsp; coyotejw@naver.com</div>
-        <div>포트폴리오: <a href="https://koyotejw-ux.github.io/auto_portfolio/">https://koyotejw-ux.github.io/auto_portfolio/</a></div>
-      </div>
-    </div>
-
-    <table class="summary-tbl">
-      <tr>
-        <th>역할 기반 UX · IA</th>
-        <td>제조 MES/ERP, 금융·보험, 프롭테크, 스마트홈 OS 등 복잡한 B2B/B2C 업무 흐름을 직관적 정보 구조와 화면으로 단순화</td>
-      </tr>
-      <tr>
-        <th>공통 디자인 시스템</th>
-        <td>4대 공통 템플릿 정책·코드 기반 디자인 시스템(SAM MES), Qi 금융 시스템(AIA+), 7~24인치 멀티 폼팩터 시스템(현대HT) 구축</td>
-      </tr>
-      <tr>
-        <th>구현 · Git · AX(AI)</th>
-        <td>HTML/CSS 반응형 웹·Flutter 직접 구현 및 Git/GitHub 운영, GenAI(Claude·Gemini) 파이프라인으로 프로토타이핑 공수 50% 단축</td>
-      </tr>
-    </table>
-
-    <div class="career-sec">
-      <div class="career-bar">
-        <div><span class="org">1. (주)코드브릿지엑스</span><span class="role">개발팀 연구원 · SAM MES &amp; ERP</span></div>
-        <div class="period">2025.10 – 2026.01 (2025.09 프리랜서 선투입 포함)</div>
-      </div>
-      <div class="career-body">
-        <div class="career-overview">[주요 업무] 제조 MES + ERP 통합 SaaS 신규 기획, 멀티 디바이스 반응형 UI/UX 및 코드 기반 디자인 시스템 구축</div>
-        <ul class="bullet-list">
-          <li><strong>역할 기반(RBAC) IA &amp; End-to-End 플로우 설계</strong>: CEO·담당자(영업/생산/품질/자재/회계)·현장 작업자 권한별 메뉴·대시보드를 분리하고, 견적→수주→생산→품질 판정(합격/부적합 분기)→출하→매출 확인까지 이어지는 전체 업무 흐름을 구조화</li>
-          <li><strong>UI 와이어프레임 &amp; PC·태블릿·모바일 반응형 UI</strong>: 수주 테이블, 현장 장갑 터치 대응 작업자 카드 뷰, 품질 검사 폼, 출하 판정 화면을 사전 검증하고 해상도별 정보 우선순위 재배치</li>
-          <li><strong>코드 기반 디자인 시스템 &amp; 위젯 빌더</strong>: 13개 모듈에 4대 공통 템플릿(CommonList/Form/Edit/Detail) UX 정책과 앱 내장형 디자인시스템 관리·1x~6x 위젯 높이 설정 UI 구축</li>
-          <li><strong>AX(AI) 공정 혁신</strong>: GenAI(Claude, Gemini) 실무 파이프라인 도입으로 화면 설계·프로토타이핑 공수 50% 단축</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="career-sec">
-      <div class="career-bar">
-        <div><span class="org">2. 아이엔지피플</span><span class="role">UX팀 매니저 · 금융 접근성 &amp; 프롭테크 B2B</span></div>
-        <div class="period">2025.01 – 2025.06 (6개월)</div>
-      </div>
-      <div class="career-body">
-        <div class="career-overview">[주요 업무] AIA생명 'AIA+ Phase 2(고령자 모드)', 토지개발 분석 플랫폼(파밍시스), 마사회 비즈온 앱 UX/UI 기획·설계</div>
-        <ul class="bullet-list">
-          <li><strong>AIA생명 Phase 2 고령자 모드 (2025.02–06)</strong>: 금융위 고령자 친화 가이드라인 100% 준수, 일반/고령자 모드 전환 분기 설계, 고대비 색상·대형 타이포·3-Step 초간편 금융 여정(납입·대출·청구) 및 Qi 글로벌 디자인 시스템 v3.3 적용</li>
-          <li><strong>토지개발 분석 플랫폼 · 파밍시스 (2025.01–02)</strong>: 지번 입력 한 번으로 토지 규제 확인·시설 배치·예상 공사비·수익성 분석·보고서 PDF 발급까지 완결하는 PC·모바일 반응형 B2B 웹 단독 설계</li>
-          <li><strong>마사회 비즈온 앱</strong>: 신규 모바일 서비스 UX/UI 시안 제안 및 화면 설계</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="career-sec">
-      <div class="career-bar">
-        <div><span class="org">3. Independent Product Projects</span><span class="role">AI · HTML/CSS · Flutter 0 to 1 R&amp;D</span></div>
-        <div class="period">2026.01 – 현재</div>
-      </div>
-      <div class="career-body">
-        <div class="career-overview">[주요 성과] 총 22종 앱 기획·UX/UI·개발 및 Google Play 프로덕션 19종 정식 출시(정책 위반 0건), 웹 포트폴리오·프로토타입 직접 구축</div>
-        <ul class="bullet-list">
-          <li><strong>1단계 (2026.01–06) 다도메인 고속 프로토타이핑</strong>: 대한국사(한능검 1급 기출), TOEFL·TOEIC AI 시리즈, PDF Maker, 뽀모도로 타이머, 캐주얼 게임 등 20여 종 기획·구현·스토어 배포 검증</li>
-          <li><strong>2단계 (2026.07–현재) 핵심 대표작 집중 고도화</strong>: 체크앤페이(출결·수납 키오스크), 스마트 물타기 계산기(0.2초 AI 음성 입력), 포춘매치(오행 레이더 시각화), TalkClear(보이스 케어 노트)</li>
-          <li><strong>웹 퍼블리싱 &amp; Git 기반 운영</strong>: HTML/CSS/JS 기반 반응형 포트폴리오 허브 및 인터랙티브 웹 프로토타입을 직접 구현하고 Git/GitHub Pages로 지속 배포·관리</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-  <div class="page-foot">
-    <span>정재웅 · 경력기술서 (Career Description)</span>
-    <span>1 / 2</span>
+<div class="doc-top">
+  <div class="doc-h1">경 력 기 술 서</div>
+  <div class="doc-meta">
+    <div><strong>정재웅</strong> &nbsp;|&nbsp; 총 경력 16년 10개월 (최신순) &nbsp;|&nbsp; 010-4375-3599 &nbsp;|&nbsp; coyotejw@naver.com</div>
+    <div>포트폴리오 허브: <a href="https://koyotejw-ux.github.io/auto_portfolio/">https://koyotejw-ux.github.io/auto_portfolio/</a></div>
   </div>
 </div>
 
-<!-- PAGE 2 -->
-<div class="page">
-  <div>
-    <div class="doc-top">
-      <div class="doc-h1">경 력 기 술 서</div>
-      <div class="doc-meta">
-        <div><strong>정재웅</strong> &nbsp;|&nbsp; 실무형 UI/UX 프로덕트 디자이너</div>
-        <div>010-4375-3599 &nbsp;|&nbsp; coyotejw@naver.com</div>
-      </div>
-    </div>
+<table class="summary-tbl">
+  <tr>
+    <th>역할 기반 UX · IA</th>
+    <td>제조 MES/ERP, 금융·보험, 프롭테크, 스마트홈 OS 등 복잡한 B2B/B2C 업무 흐름을 직관적 정보 구조(IA)와 화면 플로우로 단순화</td>
+  </tr>
+  <tr>
+    <th>공통 디자인 시스템</th>
+    <td>코드 기반 디자인 시스템·4대 공통 템플릿(SAM MES), Qi 금융 디자인 시스템(AIA+), 7~24인치 멀티 폼팩터 시스템(현대HT) 구축·운영</td>
+  </tr>
+  <tr>
+    <th>직접 구현 · Git · AX</th>
+    <td>HTML/CSS 반응형 웹·Flutter 직접 구현 및 Git/GitHub 협업·배포, GenAI(Claude·Gemini) 실무 파이프라인으로 설계 공수 50% 단축</td>
+  </tr>
+</table>
 
-    <div class="career-sec">
-      <div class="career-bar">
-        <div><span class="org">4. 현대에이치티(주)</span><span class="role">UX개발팀 수석연구원(팀장) · 스마트홈 OS &amp; IoT</span></div>
-        <div class="period">2018.05 – 2024.03 (5년 11개월)</div>
-      </div>
-      <div class="career-body">
-        <div class="career-overview">[주요 업무] 스마트홈 Android Custom OS 월패드(7~24인치), 로비폰, 연동 모바일 앱(HT HOME·imazu 2.0), 입주민 웹 총괄</div>
-        <ul class="bullet-list">
-          <li><strong>0 to 1 단독 구축 및 UX개발팀 빌딩</strong>: 기존 리눅스 라인업의 Android Custom OS 전환과 HT HOME·imazu 2.0 핵심 제품을 초기 100% 단독 기획·디자인으로 완성한 뒤, 이를 기반으로 UX개발팀을 직접 신설·채용하고 R&amp;R 분담 및 전사 디자인 디렉팅 수행</li>
-          <li><strong>전사 멀티 폼팩터 디자인 시스템 구축</strong>: Adobe XD 기반 문자 스타일·컬러 에셋·공통 시스템바 표준을 수립해 7·10.1·13.3·24인치 가로/세로 전 라인업에 일괄 적용</li>
-          <li><strong>1군 건설사 B2B 맞춤형 확장 및 협업</strong>: 현대건설, 포스코건설(10.1/13.3인치·PSQC 시운전 웹), 현대엔지니어링, 금호건설, 한양건설, 대우건설 등 건설사 발주처 및 HW·SW·QA 유관부서와 협업해 맞춤형 라인업·10.1인치 안면인식 로비폰 양산 안착</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="career-sec">
-      <div class="career-bar">
-        <div><span class="org">5. (주)블루스톤소프트</span><span class="role">아트실 GUI파트 차장(파트장)</span></div>
-        <div class="period">2016.05 – 2017.06 (1년 2개월)</div>
-      </div>
-      <div class="career-body">
-        <ul class="bullet-list">
-          <li>모바일 게임 SOULARK 인게임 UX/UI 디자인 개발(Unity3D) 및 파트 리딩, 마일스톤 3/4/5단계 목표 100% 달성 및 제작 효율 20% 향상</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="career-sec">
-      <div class="career-bar">
-        <div><span class="org">6. (주)넥슨코리아</span><span class="role">PITBULL팀 과장</span></div>
-        <div class="period">2010.10 – 2015.12 (5년 3개월)</div>
-      </div>
-      <div class="career-body">
-        <ul class="bullet-list">
-          <li><strong>사내 최초 풀 반응형 웹 구축</strong>: 클로저스 CBT 공식 포털을 6+1 컬럼 타일 그리드·6단계 브레이크포인트 반응형 웹(PC/태블릿/모바일)으로 구현하고 인게임 GUI 병행 개발</li>
-          <li><strong>대표 8대 IP 웹·모바일·프로모션 UX/UI</strong>: 피파온라인3(OBT 웹·모바일 앱), 카트라이더, 영웅시대30, 크레이지아케이드, 바람의나라, 테일즈위버 등 대형 업데이트·참여형 이벤트 UI 전담</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="career-sec">
-      <div class="career-bar">
-        <div><span class="org">7. 이전 경력 요약</span><span class="role">YNK코리아 · 비엠소프트 · 씨앤디</span></div>
-        <div class="period">2005.12 – 2010.10 (3년 10개월)</div>
-      </div>
-      <div class="career-body">
-        <ul class="bullet-list">
-          <li><strong>YNK(플레이위드)코리아 (웹팀 파트장, 2008.07–2010.10)</strong>: 로한·씰온라인·스팅 등 주요 게임 포털 리뉴얼 및 웹게임 UI/UX 총괄</li>
-          <li><strong>비엠소프트 (대리, 2008.03–2008.07)</strong>: 아마추어 e스포츠 리그 플랫폼(WAPL) 웹사이트 0 to 1 신규 기획·UI/UX 구축</li>
-          <li><strong>씨앤디 (2005.12–2006.12)</strong>: PHP/MySQL 기반 사업부 웹사이트 풀스택 구축 및 3ds Max 3D 공간 시뮬레이션 제작</li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="closing-box">
-      <div class="c-title">협업 철학 및 입사 후 포부</div>
-      관리 업무에 머무르기보다 <strong>현장에서 Figma·HTML/CSS·Git·AI 프로토타이핑으로 직접 설계하고 구현하며</strong>, 기획·개발·QA 동료와 같은 언어로 기민하게 소통하는 실무형 프로덕트 디자이너입니다. 복잡한 도메인의 업무 흐름을 명쾌한 정보 구조와 확장 가능한 공통 디자인 시스템으로 정리해, 합류 즉시 프로젝트 완성도와 제작 속도를 끌어올리겠습니다.
-    </div>
+<!-- 1. 2026.01 ~ 현재 -->
+<section class="career-sec">
+  <div class="career-bar">
+    <div><span class="org">1. Independent Product Projects</span><span class="role">기획 · UX/UI · HTML/CSS · Flutter 1인 R&amp;D</span></div>
+    <div class="period">2026.01 – 현재</div>
   </div>
-
-  <div class="page-foot">
-    <span>정재웅 · 경력기술서 (Career Description)</span>
-    <span>2 / 2</span>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">① AI·Flutter 기반 프로덕트 0 to 1 제작 및 Google Play 19종 정식 출시</span>
+      <span class="proj-tags">기여도 100% · Figma, Flutter, GenAI, Git/GitHub</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[1단계 고속 프로토타이핑 (2026.01–06)]</strong> 대한국사(한능검 1급 기출), TOEFL·TOEIC AI 시리즈, PDF Maker, 뽀모도로 타이머 등 다도메인 22종을 기획·디자인·구현하고 Google Play 프로덕션 <strong>19종 정식 출시(정책 위반·반려 0건)</strong></li>
+      <li><strong>[2단계 핵심 대표작 고도화 (2026.07–현재)]</strong> 체크앤페이(학원 1초 출결 키오스크·수납 자동화), 스마트 물타기 계산기(0.2초 AI 음성 입력·목표 평단가 역산), 포춘매치(오행 레이더 시각화), TalkClear(시니어 보이스 케어 노트) 집중 고도화</li>
+      <li><strong>[웹 퍼블리싱 및 Git 운영]</strong> HTML/CSS/JS 반응형 포트폴리오 허브, 인터랙티브 웹 프로토타입, 브라우저 내장 PDF/문서 빌더를 직접 퍼블리싱하고 Git/GitHub Pages로 지속 배포·관리</li>
+    </ul>
   </div>
+</section>
+
+<!-- 2. 2025.10 ~ 2026.01 -->
+<section class="career-sec">
+  <div class="career-bar">
+    <div><span class="org">2. (주)코드브릿지엑스</span><span class="role">개발팀 연구원 · B2B 제조 SaaS</span></div>
+    <div class="period">2025.10 – 2026.01 (2025.09 선투입 포함)</div>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">① SAM MES &amp; ERP 통합 생산관리 SaaS 플랫폼 신규 구축</span>
+      <span class="proj-tags">기획·UX/UI 100% · Figma, HTML/CSS, React/Tailwind 협업, GenAI</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[배경 및 과제]</strong> 중소·중견 제조 현장의 엑셀 수작업 집계(24시간 지연), 부서 간 데이터 파편화, 복잡한 기존 SI 화면으로 인한 현장 작업자 오조작 문제 해결</li>
+      <li><strong>[역할 기반(RBAC) IA &amp; 업무 플로우]</strong> CEO·담당자(영업/생산/품질/자재/회계)·현장 작업자 3계층 접근 권한 구조(IA)를 분리하고, 견적→수주→생산→품질 판정(합격/부적합 분기)→출하→매출 확인까지 단일 End-to-End 워크플로우 설계</li>
+      <li><strong>[와이어프레임 &amp; 멀티 디바이스 반응형 UI]</strong> 수주 테이블, 방진 장갑 터치 대응 현장 작업자 카드 뷰(48px+ CTA), IQC/PQC/FQC 품질 검사 폼, 출하 판정 화면을 사전 검증하고 PC(관제 다크모드)·10인치 태블릿(현장 라이트모드)·모바일 해상도별 정보 우선순위 재배치</li>
+      <li><strong>[코드 기반 디자인 시스템 &amp; 업무 자동화]</strong> 13개 모듈 4대 공통 템플릿(CommonList/Form/Edit/Detail) UX 정책, 앱 내장 디자인시스템 관리, 1x~6x 커스텀 위젯 빌더, 견적·BOM 자동 산출 및 PDF·발송 문서 자동화 UI 구축</li>
+      <li><strong>[정량 성과]</strong> GenAI(Claude·Gemini) 실무 파이프라인 도입으로 화면 설계·프로토타이핑 <strong>공수 50% 단축</strong>, 4대 직무 맞춤 대시보드 및 13개 핵심 모듈 상용 배포 완료</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3. 2025.01 ~ 2025.06 -->
+<section class="career-sec">
+  <div class="career-bar">
+    <div><span class="org">3. 아이엔지피플</span><span class="role">UX팀 매니저 · 금융 접근성 &amp; 프롭테크 B2B</span></div>
+    <div class="period">2025.01 – 2025.06 (6개월)</div>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">① AIA생명 'AIA+ Phase 2 (고령자 모드)' 모바일 접근성 고도화</span>
+      <span class="proj-tags">UX/UI 설계 총괄 · Figma, Qi Design System v3.3</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[배경 및 과제]</strong> 금융위원회 '고령자 친화적 모바일 금융앱 구성 지침' 전면 대응 및 시니어 고객의 보험료 납입·계약대출·청구 이탈률 개선</li>
+      <li><strong>[수행 내용]</strong> 일반↔고령자 모드 전환 분기 플로우 설계, WCAG AAA 수준 고대비 컬러·대형 타이포그래피·복잡한 6단계 금융 절차를 3-Step 초간편 여정으로 재구조화하고 글로벌 Qi 디자인 시스템 v3.3 컴포넌트 확장·적용</li>
+      <li><strong>[성과]</strong> 금융위 고령자 접근성 가이드라인 <strong>100% 준수 검수 통과</strong> 및 개발·QA 핸드오프 표준화로 디자인 수정 라운드 단축</li>
+    </ul>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">② 토지개발 분석 플랫폼 '파밍시스' 반응형 B2B 웹 &amp; 마사회 비즈온 앱</span>
+      <span class="proj-tags">단독 UX/UI 100% · Figma, Responsive Web(PC·Mobile)</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[파밍시스]</strong> 지번 입력 한 번으로 토지 규제·GIS 분석·시설 배치·예상 공사비·수익성 시뮬레이션·보고서 PDF 자동 발급까지 완결하는 원스톱 PC·모바일 반응형 B2B 웹 단독 설계</li>
+      <li><strong>[마사회 비즈온 앱]</strong> 신규 모바일 서비스 UX/UI 시안 제안 및 핵심 화면 설계 수행</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 4. 2018.05 ~ 2024.03 -->
+<section class="career-sec">
+  <div class="career-bar">
+    <div><span class="org">4. 현대에이치티(주)</span><span class="role">UX개발팀 수석연구원(팀장) · 스마트홈 OS &amp; IoT</span></div>
+    <div class="period">2018.05 – 2024.03 (5년 11개월)</div>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">① Android Custom OS 월패드 · 연동 앱(HT HOME·imazu 2.0) 구축 &amp; 팀 빌딩</span>
+      <span class="proj-tags">초기 단독 100% → 팀장 디렉팅 · Adobe XD, Photoshop, Illustrator</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[0 to 1 단독 구축 → 팀 신설]</strong> 기존 리눅스 월패드의 Android Custom OS 전면 전환과 연동 모바일 앱(HT HOME·imazu 2.0)·입주민 웹을 초기 <strong>100% 단독 기획·디자인</strong>으로 완성한 뒤, 이를 기반으로 <strong>UX개발팀을 신설·채용</strong>하고 R&amp;R 분담 및 전사 디자인 디렉팅 수행</li>
+      <li><strong>[멀티 폼팩터 디자인 시스템]</strong> Adobe XD 기반 문자 스타일·컬러 에셋·공통 시스템바 표준을 수립해 <strong>7·10.1·13.3·24인치 가로/세로 전 라인업</strong>에 일괄 적용, 신제품 UI 개발 리드타임 대폭 단축</li>
+    </ul>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">② 1군 건설사 6개사 B2B 맞춤형 라인업 확장 및 10.1" 안면인식 로비폰 양산</span>
+      <span class="proj-tags">B2B 발주처·HW/SW/QA 협업 · 6대 건설사 커스터마이징</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[수행 내용]</strong> 현대건설(힐스테이트), 포스코건설(더샵 10.1/13.3"·PSQC 시운전 웹), 현대엔지니어링, 금호건설(아테라), 한양건설(수자인), 대우건설 등 발주처별 브랜드 아이덴티티를 반영한 맞춤형 월패드·입주민 웹 설계</li>
+      <li><strong>[유관부서 협업]</strong> HW 기구·임베디드 Android 개발·QA 팀과 주간 스프린트 리뷰 체계를 정착시켜 터치 반응성·시인성·야간 조도 이슈를 양산 전 단계에서 사전 해소</li>
+      <li><strong>[성과]</strong> 10.1인치 안면인식 로비폰 및 멀티 폼팩터 월패드 제품군 <strong>양산 안착 및 전사 UI/UX 표준화 달성</strong></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 5. 2016.05 ~ 2017.06 -->
+<section class="career-sec">
+  <div class="career-bar">
+    <div><span class="org">5. (주)블루스톤소프트</span><span class="role">아트실 GUI파트 차장(파트장)</span></div>
+    <div class="period">2016.05 – 2017.06 (1년 2개월)</div>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">① 모바일 RPG 'SOULARK' 인게임 UX/UI 개발 및 GUI파트 리딩</span>
+      <span class="proj-tags">GUI파트장 · Unity3D(UGUI), Photoshop, Illustrator</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[수행 내용]</strong> 인게임 전투 HUD·캐릭터 성장·인벤토리·상점·로비 전체 UX/UI 구조 설계 및 Unity3D UGUI 직접 리소스 연동·아틀라스 최적화, 파트원 일정·품질 관리</li>
+      <li><strong>[성과]</strong> 마일스톤 3/4/5단계 목표 <strong>100% 일정 준수 달성</strong> 및 공통 UI 프리팹·모듈화 표준 정립으로 <strong>제작 효율 20% 향상</strong></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6. 2010.10 ~ 2015.12 -->
+<section class="career-sec">
+  <div class="career-bar">
+    <div><span class="org">6. (주)넥슨코리아</span><span class="role">PITBULL팀 과장 · 대형 게임 포털 &amp; 프로모션</span></div>
+    <div class="period">2010.10 – 2015.12 (5년 3개월)</div>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">① 클로저스(CLOSERS) CBT 공식 포털 — 사내 최초 6단계 풀 반응형 웹</span>
+      <span class="proj-tags">웹 UX/UI 전담 · Responsive Web(6 Breakpoints), HTML/CSS 협업</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[수행 내용]</strong> 6+1 컬럼 타일 그리드 기반 6단계 브레이크포인트 풀 반응형 웹(PC·태블릿·모바일)을 사내 최초 구축해 원소스 멀티 디바이스 대응 및 클로저스 인게임 GUI 병행 개발</li>
+      <li><strong>[성과]</strong> 별도 모바일 사이트 분리 구축 없이 단일 반응형 웹으로 전 해상도 대응, 사내 반응형 웹 디자인 레퍼런스 모델로 정착</li>
+    </ul>
+  </div>
+  <div class="proj-block">
+    <div class="proj-head">
+      <span class="proj-title">② 넥슨 대표 8대 IP 웹·모바일·프로모션 UX/UI 전담</span>
+      <span class="proj-tags">웹·모바일 UI/UX · 피파온라인3, 카트라이더, 영웅시대30 등</span>
+    </div>
+    <ul class="bullet-list">
+      <li><strong>[수행 내용]</strong> 피파온라인3(OBT 공식 웹·모바일 앱), 카트라이더, 영웅시대30, 크레이지아케이드, 바람의나라, 테일즈위버 등 대형 업데이트·참여형 이벤트 UI/UX 디자인 및 프론트엔드 퍼블리싱 협업 전담</li>
+      <li><strong>[협업]</strong> 대규모 트래픽이 집중되는 OBT·시즌 업데이트 일정에 맞춰 기획·퍼블리싱·개발팀과 고속 프로토타이핑 및 크로스 브라우징 QA 수행</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 7. 2005.12 ~ 2010.10 -->
+<section class="career-sec">
+  <div class="career-bar">
+    <div><span class="org">7. 이전 경력 (웹 · 플랫폼 · 3D 풀스택 기반)</span><span class="role">YNK코리아 · 비엠소프트 · 씨앤디</span></div>
+    <div class="period">2005.12 – 2010.10 (3년 10개월)</div>
+  </div>
+  <div class="proj-block">
+    <ul class="bullet-list">
+      <li><strong>YNK(플레이위드)코리아 (웹팀 파트장, 2008.07–2010.10)</strong>: 로한·씰온라인·스팅 등 주요 게임 포털 리뉴얼 및 웹게임 UI/UX 총괄</li>
+      <li><strong>비엠소프트 (대리, 2008.03–2008.07)</strong>: 아마추어 e스포츠 리그 플랫폼(WAPL) 웹사이트 0 to 1 신규 기획·UI/UX 구축</li>
+      <li><strong>씨앤디 (사원, 2005.12–2006.12)</strong>: PHP/MySQL 기반 사업부 웹사이트 풀스택 구축 및 3ds Max 3D 공간 시뮬레이션 제작</li>
+    </ul>
+  </div>
+</section>
+
+<div class="closing-box">
+  <div class="c-title">협업 철학 및 입사 후 포부</div>
+  관리 업무에만 머무르기보다 현장에서 Figma·HTML/CSS·Git·AI 프로토타이핑으로 직접 설계하고 구현하며, 기획·개발·QA 동료와 같은 언어로 기민하게 소통하는 실무형 프로덕트 디자이너입니다. 복잡한 도메인의 업무 흐름을 명쾌한 정보 구조와 확장 가능한 공통 디자인 시스템으로 정리해, 합류 즉시 프로젝트 완성도와 제작 속도를 끌어올리겠습니다.
+</div>
+
+<div class="doc-sign">
+  <span>위 경력기술서 기재 내용은 사실과 다름이 없음을 확인합니다.</span>
+  <span>2026년 12월 &nbsp;·&nbsp; 작성자 : <strong>정 재 웅</strong></span>
 </div>
 
 </body>

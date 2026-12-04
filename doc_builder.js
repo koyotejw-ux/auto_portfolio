@@ -3,8 +3,8 @@
    100% Client-Side, Live A4 Preview + 1-Click Vector PDF Export
    ========================================================= */
 (function () {
-  const RESUME_KEY = 'cjw_admin_resume_v1';
-  const CAREER_KEY = 'cjw_admin_career_v1';
+  const RESUME_KEY = 'cjw_admin_resume_v2';
+  const CAREER_KEY = 'cjw_admin_career_v2';
 
   const RESUME_PRESETS = {
     b2b_ax: {
@@ -13,7 +13,7 @@
       summary: '복잡한 B2B·금융·IoT 업무 흐름을 직관적인 정보 구조(IA)와 웹·모바일 공통 디자인 시스템으로 해결하는 실무형 UI/UX 디자이너입니다. 제조 MES/ERP, 금융 고령자 접근성, 스마트홈 OS, 대형 게임 포털까지 다양한 도메인에서 화면 설계부터 Figma 컴포넌트·HTML/CSS 퍼블리싱·Git 기반 협업·AI(AX) 고속 프로토타이핑까지 직접 실행하며 개발팀과 밀도 높게 협업해 왔습니다.',
       skills: 'Figma, Design System, UX Architecture / IA, Responsive Web, Accessibility (고대비), HTML / CSS, Git / GitHub, GenAI (Claude · Gemini), Flutter, Adobe XD, ProtoPie, Photoshop · Illustrator, Unity3D',
       showWebUrl: true,
-      order: ['mes', 'ing', 'indie', 'ht', 'bluestone', 'nexon', 'prev']
+      order: ['indie', 'mes', 'ing', 'ht', 'bluestone', 'nexon', 'prev']
     },
     lead: {
       label: '시니어 리드·임베디드·IoT',
@@ -21,7 +21,7 @@
       summary: '스마트홈 임베디드 OS(6년 · UX개발팀 신설/리딩), 금융·보험(AIA생명), 제조 MES/ERP, 대형 게임(넥슨 5년)까지 전 도메인을 아우르는 실무형 프로덕트 디자이너입니다. 초기 0 to 1 단독 설계부터 전사 디자인 시스템 거버넌스 수립, 유관부서·1군 건설사 이해관계자 조율 및 AI 기반 프로토타이핑 혁신까지 직접 실행합니다.',
       skills: 'Figma, Design System Governance, UX Architecture / IA, IoT / Embedded OS, B2B SaaS, Responsive Web, Adobe XD, GenAI (Claude · Gemini), Flutter, HTML / CSS, Git / GitHub, ProtoPie, Unity3D',
       showWebUrl: true,
-      order: ['ht', 'mes', 'ing', 'indie', 'bluestone', 'nexon', 'prev']
+      order: ['indie', 'mes', 'ing', 'ht', 'bluestone', 'nexon', 'prev']
     },
     startup: {
       label: 'IT·모바일 앱 스타트업',
@@ -263,9 +263,7 @@
 
   function buildCareerHtml(st) {
     const enabled = st.careers.filter(c => c.enabled);
-    const p1 = enabled.slice(0, 3);
-    const p2 = enabled.slice(3);
-    const renderBlock = (c, idx) => `<div class="career-sec">
+    const renderBlock = (c, idx) => `<section class="career-sec">
       <div class="career-bar">
         <div><span class="org">${idx + 1}. ${esc(c.org)}</span><span class="role">${esc(c.role)}</span></div>
         <div class="period">${esc(c.period)}${c.dur ? ' (' + esc(c.dur) + ')' : ''}</div>
@@ -274,54 +272,47 @@
         ${c.sub ? `<div class="career-overview">[주요 업무] ${esc(c.sub.replace(/^주요\s*(업무|성과)\s*:\s*/, ''))}</div>` : ''}
         <ul class="bullet-list">${c.bullets.map(b => `<li>${esc(b)}</li>`).join('')}</ul>
       </div>
-    </div>`;
+    </section>`;
 
     return `<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>${esc(st.nameKr)}_경력기술서${st.targetCompany ? '_' + esc(st.targetCompany) : ''}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
-  @page { size: A4; margin: 0; }
+  @page { size: A4; margin: 12mm 14mm 12mm 14mm; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family:'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#111827; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  .page { width:210mm; min-height:297mm; padding:14mm 15mm 13mm; display:flex; flex-direction:column; justify-content:space-between; page-break-after:always; }
-  .page:last-child { page-break-after:auto; }
-  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #111111; padding-bottom:7px; margin-bottom:12px; }
-  .doc-h1 { font-size:20px; font-weight:900; letter-spacing:0.16em; color:#111111; }
-  .doc-meta { font-size:9px; color:#52525b; text-align:right; line-height:1.5; }
+  body { font-family:'Pretendard','Malgun Gothic',sans-serif; background:#fff; color:#111827; font-size:10.4px; line-height:1.6; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .doc-top { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #111111; padding-bottom:8px; margin-bottom:13px; }
+  .doc-h1 { font-size:21px; font-weight:900; letter-spacing:0.18em; color:#111111; }
+  .doc-meta { font-size:9.6px; color:#52525b; text-align:right; line-height:1.52; }
+  .doc-meta strong { color:#111111; }
   .doc-meta a { color:#111111; font-weight:700; text-decoration:none; }
-  .career-sec { margin-bottom:11px; }
-  .career-bar { display:flex; justify-content:space-between; align-items:baseline; background:#f4f4f5; border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; padding:5.5px 10px; margin-bottom:6px; }
-  .career-bar .org { font-size:10.5px; font-weight:800; color:#111111; }
-  .career-bar .role { font-size:8.9px; font-weight:700; color:#27272a; margin-left:8px; }
-  .career-bar .period { font-size:8.7px; font-weight:700; color:#52525b; }
-  .career-body { padding:0 6px; }
-  .career-overview { font-size:9px; font-weight:700; color:#111827; margin-bottom:4px; }
-  .bullet-list { list-style:none; font-size:8.9px; line-height:1.56; color:#18181b; }
-  .bullet-list li { padding-left:11px; position:relative; margin-bottom:2.5px; }
-  .bullet-list li::before { content:"▪"; position:absolute; left:0; color:#111111; font-size:8px; top:1px; }
-  .closing-box { border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; background:#fafafa; padding:9px 12px; margin-top:6px; font-size:9px; line-height:1.62; color:#18181b; }
-  .closing-box .c-title { font-size:9.6px; font-weight:800; color:#111111; margin-bottom:4px; }
-  .page-foot { padding-top:6px; border-top:1px solid #d4d4d8; display:flex; justify-content:space-between; font-size:8.5px; color:#71717a; }
+  .career-sec { margin-bottom:14px; }
+  .career-bar { display:flex; justify-content:space-between; align-items:baseline; background:#f4f4f5; border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; padding:6px 10px; margin-bottom:7px; break-after:avoid; page-break-after:avoid; }
+  .career-bar .org { font-size:11.6px; font-weight:800; color:#111111; }
+  .career-bar .role { font-size:9.8px; font-weight:700; color:#27272a; margin-left:8px; }
+  .career-bar .period { font-size:9.6px; font-weight:700; color:#52525b; white-space:nowrap; }
+  .career-body { padding:0 6px; break-inside:avoid; page-break-inside:avoid; }
+  .career-overview { font-size:10.2px; font-weight:700; color:#111827; margin-bottom:5px; }
+  .bullet-list { list-style:none; font-size:10px; line-height:1.6; color:#18181b; }
+  .bullet-list li { padding-left:12px; position:relative; margin-bottom:3.5px; }
+  .bullet-list li::before { content:"▪"; position:absolute; left:0; color:#111111; font-size:8.5px; top:1px; }
+  .closing-box { border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; background:#fafafa; padding:10px 12px; margin-top:12px; font-size:10px; line-height:1.64; color:#18181b; break-inside:avoid; page-break-inside:avoid; }
+  .closing-box .c-title { font-size:10.6px; font-weight:800; color:#111111; margin-bottom:4px; }
+  .doc-sign { margin-top:10px; padding-top:7px; border-top:1px solid #d4d4d8; display:flex; justify-content:space-between; font-size:9.4px; color:#52525b; break-inside:avoid; }
+  .doc-sign strong { color:#111111; }
 </style></head><body>
-<div class="page"><div>
   <div class="doc-top">
     <div class="doc-h1">경 력 기 술 서</div>
     <div class="doc-meta">
-      <div><strong>${esc(st.nameKr)}</strong> &nbsp;|&nbsp; ${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div>
+      <div><strong>${esc(st.nameKr)}</strong> &nbsp;|&nbsp; 총 경력 16년 10개월 (최신순) &nbsp;|&nbsp; ${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div>
       ${st.showWebUrl ? `<div>포트폴리오: <a href="${esc(st.webUrl)}">${esc(st.webUrl)}</a></div>` : ''}
     </div>
   </div>
-  ${p1.map((c, i) => renderBlock(c, i)).join('')}
-</div>
-<div class="page-foot"><span>${esc(st.nameKr)} · 경력기술서${st.targetCompany ? ' (' + esc(st.targetCompany) + ')' : ''}</span><span>1 / ${p2.length ? 2 : 1}</span></div></div>
-${p2.length ? `<div class="page"><div>
-  <div class="doc-top">
-    <div class="doc-h1">경 력 기 술 서</div>
-    <div class="doc-meta"><div><strong>${esc(st.nameKr)}</strong> &nbsp;|&nbsp; ${esc(st.headline)}</div><div>${esc(st.phone)} &nbsp;|&nbsp; ${esc(st.email)}</div></div>
-  </div>
-  ${p2.map((c, i) => renderBlock(c, i + 3)).join('')}
+  ${enabled.map((c, i) => renderBlock(c, i)).join('')}
   <div class="closing-box"><div class="c-title">협업 철학 및 입사 후 포부</div>${esc(st.aspiration)}</div>
-</div>
-<div class="page-foot"><span>${esc(st.nameKr)} · 경력기술서${st.targetCompany ? ' (' + esc(st.targetCompany) + ')' : ''}</span><span>2 / 2</span></div></div>` : ''}
+  <div class="doc-sign">
+    <span>위 경력기술서 기재 내용은 사실과 다름이 없음을 확인합니다.</span>
+    <span>2026년 12월 &nbsp;·&nbsp; 작성자 : <strong>${esc(st.nameKr)}</strong>${st.targetCompany ? ' (' + esc(st.targetCompany) + ' 지원용)' : ''}</span>
+  </div>
 </body></html>`;
   }
 
