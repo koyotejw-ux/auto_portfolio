@@ -160,17 +160,17 @@
 
   const PRESETS = {
     lead: {
-      name: 'Jaewoong_Jung_Senior_Lead_Portfolio_2026.pdf',
+      name: 'Jaewoong_Jung_Portfolio_2026.pdf',
       order: ['ht_wallpad', 'aia_phase2', 'mes_solution', 'land_platform', 'zeropass', 'ftmt', 'smart_dca'],
       enabled: ['ht_wallpad', 'aia_phase2', 'mes_solution', 'land_platform', 'zeropass', 'ftmt', 'smart_dca']
     },
     app: {
-      name: 'Jaewoong_Jung_Enterprise_Portfolio_2026.pdf',
+      name: 'Jaewoong_Jung_Portfolio_App_2026.pdf',
       order: ['zeropass', 'ftmt', 'smart_dca', 'mes_solution', 'aia_phase2', 'land_platform', 'ht_wallpad'],
       enabled: ['zeropass', 'ftmt', 'smart_dca', 'mes_solution', 'aia_phase2', 'land_platform', 'ht_wallpad']
     },
     all: {
-      name: 'Jaewoong_Jung_Full_Archive_2026.pdf',
+      name: 'Jaewoong_Jung_Portfolio_Full_2026.pdf',
       order: CATALOG.map(p => p.id),
       enabled: CATALOG.map(p => p.id)
     }
