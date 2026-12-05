@@ -48,6 +48,7 @@ class FigmaToolbar extends StatelessWidget {
   final VoidCallback? onOpenPlayConsole;
   final VoidCallback? onOpenFigJam;
   final VoidCallback? onOpen3DStudio;
+  final VoidCallback? onOpen3DMapEditor;
   final VoidCallback? onOpenMotionStudio;
 
   const FigmaToolbar({
@@ -88,6 +89,7 @@ class FigmaToolbar extends StatelessWidget {
     this.onOpenPlayConsole,
     this.onOpenFigJam,
     this.onOpen3DStudio,
+    this.onOpen3DMapEditor,
     this.onOpenMotionStudio,
   });
 
@@ -242,6 +244,16 @@ class FigmaToolbar extends StatelessWidget {
               tooltip: '3D Engine Studio (Unity / Unreal / Blender / Godot)',
               accentColor: const Color(0xFF38BDF8),
               onPressed: onOpen3DStudio!,
+            ),
+          ],
+          if (onOpen3DMapEditor != null) ...[
+            const SizedBox(width: 4),
+            _buildActionChip(
+              icon: Icons.terrain_rounded,
+              label: '3D Map',
+              tooltip: '3D Map Editor (chapters.json 웨이포인트 · 고도 · 도로 폭 직접 편집)',
+              accentColor: const Color(0xFF34D399),
+              onPressed: onOpen3DMapEditor!,
             ),
           ],
           if (onOpenMotionStudio != null) ...[
