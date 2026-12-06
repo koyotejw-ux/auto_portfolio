@@ -9,11 +9,11 @@ OUT_DIR = os.path.join(BASE_DIR, "behance_slides")
 HUB_ASSETS = os.path.join(ROOT, "assets")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# Hero30 Interactive Web Palette (Imperial Gold + Spirit Cyan)
-BG_DARK = (7, 11, 20)
-CARD_DARK = (14, 22, 37)
-SURFACE_DARK = (20, 31, 52)
-BORDER_DARK = (32, 49, 78)
+# Hero30 Bespoke Theme Palette — Oriental Wuxia Ink-Obsidian & Imperial Bronze
+BG_DARK = (18, 13, 11)          # #120D0B Wuxia Ink Dark
+CARD_DARK = (31, 22, 18)        # #1F1612 Bronze Lacquer Card
+SURFACE_DARK = (44, 32, 25)     # #2C2019 Elevated Bronze
+BORDER_DARK = (78, 56, 42)      # #4E382A Antique Bronze Border
 GOLD = (245, 166, 35)           # #F5A623
 CYAN = (0, 210, 255)            # #00D2FF
 CRIMSON = (239, 68, 68)
@@ -67,8 +67,8 @@ def new_dark_canvas():
     base = Image.new("RGBA", (W, H), (*BG_DARK, 255))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([1080, -180, 2100, 660], fill=(245, 166, 35, 24))
-    gd.ellipse([-240, 620, 560, 1280], fill=(0, 210, 255, 20))
+    gd.ellipse([1060, -180, 2120, 680], fill=(245, 166, 35, 36))
+    gd.ellipse([-240, 600, 620, 1280], fill=(220, 72, 52, 22))
     glow = glow.filter(ImageFilter.GaussianBlur(95))
     img = Image.alpha_composite(base, glow).convert("RGB")
     return img, ImageDraw.Draw(img)
@@ -87,19 +87,31 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(46, 34, 
 def draw_standard_header(draw, pill_text, title_w, title_accent, subtitle):
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'), pad_x=12, height=26)
-    draw.text((1820, 78), "영웅시대30 인터랙티브 웹", font=get_font(10.5, 'medium'), fill=TEXT_MUTED, anchor='rm')
-    f_t = get_font(25.6, 'bold')
-    wl = draw.textlength(title_w, font=f_t)
-    draw.text((100, 118), title_w, font=f_t, fill=TEXT_MAIN)
-    draw.text((100 + wl, 118), title_accent, font=f_t, fill=GOLD)
-    draw.text((100, 166), subtitle, font=get_font(11.3, 'regular'), fill=TEXT_SUB)
+    draw.text((1820, 78), "HERO30 · INTERACTIVE WEB", font=get_font(11, 'bold'), fill=TEXT_MUTED, anchor='rm')
+    f_t = get_font(31, 'bold')
+    tw_clean = title_w.rstrip()
+    if tw_clean.endswith("|") or tw_clean.endswith("·") or tw_clean.endswith(":"):
+        left_part = tw_clean[:-1].rstrip()
+        wl = draw.textlength(left_part, font=f_t)
+        draw.text((100, 118), left_part, font=f_t, fill=TEXT_MAIN)
+        sep_x = int(round(100 + wl + 16))
+        draw.line([(sep_x, 124), (sep_x, 152)], fill=(120, 88, 64), width=2)
+        draw.text((sep_x + 16, 118), title_accent.lstrip(), font=f_t, fill=GOLD)
+    else:
+        wl = draw.textlength(title_w, font=f_t)
+        draw.text((100, 118), title_w, font=f_t, fill=TEXT_MAIN)
+        draw.text((100 + wl, 118), title_accent, font=f_t, fill=GOLD)
+    draw.text((100, 168), subtitle, font=get_font(14, 'regular'), fill=TEXT_SUB)
 
 
 def draw_standard_footer(draw, page_num):
     draw.line([(100, 995), (1820, 995)], fill=BORDER_DARK, width=1)
-    draw.text((100, 1018), "HERO30 INTERACTIVE WEB", font=get_font(11.5, 'bold'), fill=GOLD)
-    draw.text((314, 1018), "·   넥슨코리아 영웅시대30 공식 포털 · Data-Driven Flash AS3.0 Parallax Scroll", font=get_font(11, 'medium'), fill=TEXT_MUTED)
-    draw.text((1820, 1018), f"{page_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
+    f_b = get_font(11.5, 'bold')
+    brand = "HERO30 · INTERACTIVE WEB"
+    draw.text((100, 1018), brand, font=f_b, fill=GOLD)
+    wb = draw.textlength(brand, font=f_b)
+    draw.text((100 + wb + 16, 1018), "·   넥슨코리아 영웅시대30 공식 포털 · Data-Driven Flash AS3.0 Parallax Scroll", font=get_font(11, 'medium'), fill=TEXT_MUTED)
+    draw.text((1820, 1018), f"PAGE {page_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
 
 
 def paste_clean_screen(base_img, draw, img_name, x, y, w, h, radius=11, border_col=(56, 78, 110)):

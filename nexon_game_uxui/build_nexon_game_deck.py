@@ -9,11 +9,11 @@ OUT_DIR = os.path.join(BASE_DIR, "behance_slides")
 HUB_ASSETS = os.path.join(ROOT, "assets")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# Unified Obsidian Dark Palette (matches SOULARK & FortuneMatch standard)
-BG_DARK = (7, 11, 20)           # #070B14
-CARD_DARK = (14, 22, 37)        # #0E1625
-SURFACE_DARK = (20, 31, 52)     # #141F34
-BORDER_DARK = (32, 49, 78)      # #20314E
+# NEXON & NDOORS Bespoke Theme Palette — Midnight Cobalt Studio Slate
+BG_DARK = (9, 17, 28)           # #09111C Cobalt Midnight
+CARD_DARK = (16, 28, 46)        # #101C2E Cobalt Card
+SURFACE_DARK = (23, 39, 62)     # #17273E Elevated Cobalt
+BORDER_DARK = (40, 64, 96)      # #284060 Cobalt Border
 BORDER_GLOW = (0, 168, 255)
 BLUE = (0, 168, 255)            # #00A8FF (Nexon Electric Blue)
 LIME = (149, 201, 61)           # #95C93D (Nexon Accent Lime)
@@ -76,8 +76,8 @@ def new_dark_canvas(ambient=True):
     if ambient:
         glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         gd = ImageDraw.Draw(glow)
-        gd.ellipse([1080, -180, 2100, 660], fill=(0, 168, 255, 22))
-        gd.ellipse([-240, 620, 560, 1280], fill=(149, 201, 61, 14))
+        gd.ellipse([1080, -180, 2120, 680], fill=(0, 168, 255, 32))
+        gd.ellipse([-240, 600, 620, 1280], fill=(149, 201, 61, 20))
         glow = glow.filter(ImageFilter.GaussianBlur(95))
         base = Image.alpha_composite(base, glow)
     img = base.convert("RGB")
@@ -101,22 +101,34 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(10, 36, 
 def draw_standard_header(draw, pill_text, title_white, title_accent, subtitle, accent_col=BLUE):
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'),
-              bg=(10, 36, 62), border=BLUE, text_col=BLUE, pad_x=12, height=26)
-    draw.text((1820, 78), "넥슨 & 엔도어즈 게임 UX/UI", font=get_font(10.5, 'medium'), fill=TEXT_MUTED, anchor='rm')
+              bg=(10, 38, 66), border=BLUE, text_col=BLUE, pad_x=12, height=26)
+    draw.text((1820, 78), "NEXON & NDOORS · GAME UX/UI", font=get_font(11, 'bold'), fill=TEXT_MUTED, anchor='rm')
 
-    f_t = get_font(25.6, 'bold')
-    w_l = draw.textlength(title_white, font=f_t)
-    draw.text((100, 118), title_white, font=f_t, fill=TEXT_MAIN)
-    draw.text((100 + w_l, 118), title_accent, font=f_t, fill=accent_col)
-    draw.text((100, 166), subtitle, font=get_font(11.3, 'regular'), fill=TEXT_SUB)
+    f_t = get_font(31, 'bold')
+    tw_clean = title_white.rstrip()
+    if tw_clean.endswith("|") or tw_clean.endswith("·") or tw_clean.endswith(":"):
+        left_part = tw_clean[:-1].rstrip()
+        w_l = draw.textlength(left_part, font=f_t)
+        draw.text((100, 118), left_part, font=f_t, fill=TEXT_MAIN)
+        sep_x = int(round(100 + w_l + 16))
+        draw.line([(sep_x, 124), (sep_x, 152)], fill=(71, 95, 130), width=2)
+        draw.text((sep_x + 16, 118), title_accent.lstrip(), font=f_t, fill=accent_col)
+    else:
+        w_l = draw.textlength(title_white, font=f_t)
+        draw.text((100, 118), title_white, font=f_t, fill=TEXT_MAIN)
+        draw.text((100 + w_l, 118), title_accent, font=f_t, fill=accent_col)
+    draw.text((100, 168), subtitle, font=get_font(14, 'regular'), fill=TEXT_SUB)
 
 
 def draw_standard_footer(draw, page_num, total=TOTAL_SLIDES):
     draw.line([(100, 995), (1820, 995)], fill=BORDER_DARK, width=1)
-    draw.text((100, 1018), "NEXON & NDOORS GAME UX/UI/3D", font=get_font(11.5, 'bold'), fill=BLUE)
-    draw.text((380, 1018), "·   영웅시대30 · OX? OX! · B Project 3D · 신규 SRPG & 프로야구 2K BI",
+    f_b = get_font(11.5, 'bold')
+    brand = "NEXON & NDOORS · GAME UX/UI/3D"
+    draw.text((100, 1018), brand, font=f_b, fill=BLUE)
+    wb = draw.textlength(brand, font=f_b)
+    draw.text((100 + wb + 16, 1018), "·   영웅시대30 · OX? OX! · B Project 3D · 신규 SRPG & 프로야구 2K BI",
               font=get_font(11, 'medium'), fill=TEXT_MUTED)
-    draw.text((1820, 1018), f"{page_num:02d} / {total:02d}",
+    draw.text((1820, 1018), f"PAGE {page_num:02d} / {total:02d}",
               font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
 
 

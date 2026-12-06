@@ -9,11 +9,11 @@ OUT_DIR = os.path.join(BASE_DIR, "behance_slides")
 HUB_ASSETS = os.path.join(ROOT, "assets")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# FIFA Online 3 Signature Dark Pitch Palette
-BG_DARK = (7, 12, 20)
-CARD_DARK = (14, 23, 38)
-SURFACE_DARK = (20, 32, 52)
-BORDER_DARK = (32, 50, 78)
+# FIFA Online 3 Bespoke Theme Palette — Night Stadium Pitch Emerald-Navy
+BG_DARK = (6, 22, 24)           # #061618 Stadium Pitch Dark
+CARD_DARK = (12, 34, 38)        # #0C2226 Pitch Card
+SURFACE_DARK = (18, 48, 54)     # #123036 Elevated Pitch Surface
+BORDER_DARK = (30, 76, 82)      # #1E4C52 Stadium Teal Border
 TEAL = (20, 184, 166)           # #14B8A6 (Pitch Emerald)
 BLUE = (29, 143, 225)           # #1D8FE1 (FIFA Blue)
 GOLD = (245, 183, 39)
@@ -66,8 +66,8 @@ def new_dark_canvas():
     base = Image.new("RGBA", (W, H), (*BG_DARK, 255))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([1080, -180, 2100, 680], fill=(20, 184, 166, 26))
-    gd.ellipse([-240, 620, 560, 1280], fill=(29, 143, 225, 22))
+    gd.ellipse([1060, -180, 2120, 700], fill=(20, 184, 166, 40))
+    gd.ellipse([-240, 600, 620, 1280], fill=(132, 204, 22, 24))
     glow = glow.filter(ImageFilter.GaussianBlur(95))
     img = Image.alpha_composite(base, glow).convert("RGB")
     return img, ImageDraw.Draw(img)
@@ -86,19 +86,31 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(12, 42, 
 def draw_standard_header(draw, pill_text, title_w, title_accent, subtitle):
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'), pad_x=12, height=26)
-    draw.text((1820, 78), "피파온라인3 모바일 앱", font=get_font(10.5, 'medium'), fill=TEXT_MUTED, anchor='rm')
-    f_t = get_font(25.6, 'bold')
-    wl = draw.textlength(title_w, font=f_t)
-    draw.text((100, 118), title_w, font=f_t, fill=TEXT_MAIN)
-    draw.text((100 + wl, 118), title_accent, font=f_t, fill=TEAL)
-    draw.text((100, 166), subtitle, font=get_font(11.3, 'regular'), fill=TEXT_SUB)
+    draw.text((1820, 78), "FIFA ONLINE 3 · COMPANION APP", font=get_font(11, 'bold'), fill=TEXT_MUTED, anchor='rm')
+    f_t = get_font(31, 'bold')
+    tw_clean = title_w.rstrip()
+    if tw_clean.endswith("|") or tw_clean.endswith("·") or tw_clean.endswith(":"):
+        left_part = tw_clean[:-1].rstrip()
+        wl = draw.textlength(left_part, font=f_t)
+        draw.text((100, 118), left_part, font=f_t, fill=TEXT_MAIN)
+        sep_x = int(round(100 + wl + 16))
+        draw.line([(sep_x, 124), (sep_x, 152)], fill=(56, 112, 118), width=2)
+        draw.text((sep_x + 16, 118), title_accent.lstrip(), font=f_t, fill=TEAL)
+    else:
+        wl = draw.textlength(title_w, font=f_t)
+        draw.text((100, 118), title_w, font=f_t, fill=TEXT_MAIN)
+        draw.text((100 + wl, 118), title_accent, font=f_t, fill=TEAL)
+    draw.text((100, 168), subtitle, font=get_font(14, 'regular'), fill=TEXT_SUB)
 
 
 def draw_standard_footer(draw, page_num):
     draw.line([(100, 995), (1820, 995)], fill=BORDER_DARK, width=1)
-    draw.text((100, 1018), "FIFA ONLINE 3 COMPANION APP", font=get_font(11.5, 'bold'), fill=TEAL)
-    draw.text((348, 1018), "·   넥슨코리아 피파온라인3 모바일 컴패니언 앱 UX/UI · Android / iOS", font=get_font(11, 'medium'), fill=TEXT_MUTED)
-    draw.text((1820, 1018), f"{page_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
+    f_b = get_font(11.5, 'bold')
+    brand = "FIFA ONLINE 3 · COMPANION APP"
+    draw.text((100, 1018), brand, font=f_b, fill=TEAL)
+    wb = draw.textlength(brand, font=f_b)
+    draw.text((100 + wb + 16, 1018), "·   넥슨코리아 피파온라인3 모바일 컴패니언 앱 UX/UI · Android / iOS", font=get_font(11, 'medium'), fill=TEXT_MUTED)
+    draw.text((1820, 1018), f"PAGE {page_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
 
 
 def make_portrait_phone_mockup(img_name, screen_w, screen_h):

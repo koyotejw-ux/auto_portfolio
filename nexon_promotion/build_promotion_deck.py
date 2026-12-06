@@ -14,10 +14,10 @@ NX_BLUE_DARK = (3, 105, 161)   # #0369A1 Deep Sky
 NX_LIME = (132, 204, 22)       # #84CC16 Nexon Lime
 NX_LIME_DARK = (77, 124, 15)   # #4D7C0F Deep Lime
 NX_ORANGE = (249, 115, 22)     # #F97316 Event Accent
-BG_LIGHT = (248, 250, 252)
-BG_HERO = (250, 252, 255)
+BG_LIGHT = (243, 248, 253)     # #F3F8FD Crisp Nexon Sky-Ice Editorial BG
+BG_HERO = (245, 250, 255)      # #F5FAFF Nexon Sky Hero BG
 CARD_LIGHT = (255, 255, 255)
-BORDER_LIGHT = (226, 232, 240)
+BORDER_LIGHT = (218, 230, 242) # Cool Sky Border
 TEXT_MAIN = (15, 23, 42)
 TEXT_SUB = (100, 116, 139)
 

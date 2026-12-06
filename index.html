@@ -1,17 +1,21 @@
 <!DOCTYPE html>
 <html lang="ko" data-theme="dark">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>JAEWOONG JUNG | Product Planner &amp; Designer</title>
   <meta name="description" content="기획·UX/UI·디자인 시스템·AI 프로토타이핑까지 직접 실행하는 실무형 프로덕트 디자이너 정재웅의 포트폴리오 아카이브입니다.">
-  
+
   <!-- Google Fonts: Outfit & JetBrains Mono + Pretendard Variable Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+
   <!-- Portfolio Hub Stylesheet -->
   <link rel="stylesheet" href="style.css?v=20261108_craft_delight_v1">
   <!-- Admin Custom PDF Builder Studio -->
@@ -19,7 +23,7 @@
 
   <!-- Immediate Theme Initialization (Default: Dark Mode) -->
   <script>
-    (function() {
+    (function () {
       try {
         const savedTheme = localStorage.getItem('cjw_hub_theme_v2') || 'dark';
         document.documentElement.setAttribute('data-theme', savedTheme);
@@ -29,63 +33,84 @@
     })();
   </script>
 </head>
+
 <body>
 
   <!-- Ambient Radial Glows -->
   <div class="ambient-mesh" aria-hidden="true"></div>
 
   <!-- Geometric Network + Magical Pixel Rain + Floating Pixel Dots Background Canvas -->
-  <canvas id="particleCanvas" aria-hidden="true" style="position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></canvas>
+  <canvas id="particleCanvas" aria-hidden="true"
+    style="position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1;"></canvas>
 
   <!-- Sticky Minimal Navbar with Official CJW Geometric Logo Only -->
   <header class="gate-navbar">
     <a href="#" class="nav-brand" id="navBrandLogo" title="맨 위로 이동" aria-label="맨 위로 이동">
-      <svg class="cjw-logo-svg" aria-label="CJW 로고" width="411" height="129" viewBox="0 0 411 129" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M0 25.6872C0 11.5005 11.5005 0 25.6872 0V0V25.6872H0V25.6872Z" class="cjw-logo-primary"/>
-<rect x="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="51.3828" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="51.3828" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M77.0547 0V0C91.2413 0 102.742 11.5005 102.742 25.6872V25.6872H77.0547V0Z" fill="#0068B3"/>
-<rect y="25.6865" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect y="51.375" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M0 102.749H25.6872V128.436V128.436C11.5005 128.436 0 116.936 0 102.749V102.749Z" class="cjw-logo-primary"/>
-<rect x="25.6875" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="51.3828" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M77.0547 102.749H102.742V102.749C102.742 116.936 91.2413 128.436 77.0547 128.436V128.436V102.749Z" fill="#0068B3"/>
-<rect x="51.375" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="179.812" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="154.125" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M128.438 102.749H154.125V128.436V128.436C139.938 128.436 128.438 116.936 128.438 102.749V102.749Z" class="cjw-logo-primary"/>
-<path d="M128.438 77.0615V77.0615C142.624 77.0615 154.125 88.5621 154.125 102.749V102.749H128.438V77.0615Z" fill="#009DDC"/>
-<rect x="205.492" y="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M205.492 25.6872C205.492 11.5005 216.993 0 231.179 0V0V25.6872H205.492V25.6872Z" class="cjw-logo-primary"/>
-<path d="M231.188 0H256.875V0C256.875 14.1866 245.374 25.6872 231.188 25.6872V25.6872V0Z" fill="#009DDC"/>
-<rect x="205.492" y="51.375" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="205.492" y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M205.492 102.749H231.179V102.749C231.179 116.936 219.679 128.436 205.492 128.436V128.436V102.749Z" class="cjw-logo-primary"/>
-<path d="M385.312 25.6872C385.312 11.5005 396.813 0 411 0V0V25.6872H385.312V25.6872Z" class="cjw-logo-primary"/>
-<rect x="385.312" y="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M282.562 0V0C296.749 0 308.25 11.5005 308.25 25.6872V25.6872H282.562V0Z" class="cjw-logo-primary"/>
-<rect x="282.562" y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="282.562" y="51.374" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="282.562" y="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="385.312" y="51.375" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<rect x="385.312" y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary"/>
-<path d="M282.562 102.749H308.25V128.436V128.436C294.063 128.436 282.562 116.936 282.562 102.749V102.749Z" class="cjw-logo-primary"/>
-<path d="M385.312 102.749H411V102.749C411 116.936 399.499 128.436 385.312 128.436V128.436V102.749Z" class="cjw-logo-primary"/>
-<path d="M308.25 102.749V102.749C322.437 102.749 333.937 114.25 333.937 128.436V128.436H308.25V102.749Z" class="cjw-logo-primary"/>
-<path d="M359.625 128.436C359.625 114.25 371.126 102.749 385.312 102.749V102.749V128.436H359.625V128.436Z" class="cjw-logo-primary"/>
-<path d="M333.945 64.2186C333.945 57.1253 339.696 51.375 346.789 51.375V51.375C353.882 51.375 359.632 57.1253 359.632 64.2186V64.2186C359.632 71.3119 353.882 77.0622 346.789 77.0622V77.0622C339.696 77.0622 333.945 71.3119 333.945 64.2186V64.2186Z" fill="#C1D72E"/>
-</svg>
+      <svg class="cjw-logo-svg" aria-label="CJW 로고" width="411" height="129" viewBox="0 0 411 129" fill="none"
+        xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 25.6872C0 11.5005 11.5005 0 25.6872 0V0V25.6872H0V25.6872Z" class="cjw-logo-primary" />
+        <rect x="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="51.3828" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="51.3828" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M77.0547 0V0C91.2413 0 102.742 11.5005 102.742 25.6872V25.6872H77.0547V0Z" fill="#0068B3" />
+        <rect y="25.6865" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect y="51.375" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M0 102.749H25.6872V128.436V128.436C11.5005 128.436 0 116.936 0 102.749V102.749Z"
+          class="cjw-logo-primary" />
+        <rect x="25.6875" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="51.3828" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M77.0547 102.749H102.742V102.749C102.742 116.936 91.2413 128.436 77.0547 128.436V128.436V102.749Z"
+          fill="#0068B3" />
+        <rect x="51.375" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="179.812" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="154.125" y="102.749" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M128.438 102.749H154.125V128.436V128.436C139.938 128.436 128.438 116.936 128.438 102.749V102.749Z"
+          class="cjw-logo-primary" />
+        <path d="M128.438 77.0615V77.0615C142.624 77.0615 154.125 88.5621 154.125 102.749V102.749H128.438V77.0615Z"
+          fill="#009DDC" />
+        <rect x="205.492" y="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M205.492 25.6872C205.492 11.5005 216.993 0 231.179 0V0V25.6872H205.492V25.6872Z"
+          class="cjw-logo-primary" />
+        <path d="M231.188 0H256.875V0C256.875 14.1866 245.374 25.6872 231.188 25.6872V25.6872V0Z" fill="#009DDC" />
+        <rect x="205.492" y="51.375" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="205.492" y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M205.492 102.749H231.179V102.749C231.179 116.936 219.679 128.436 205.492 128.436V128.436V102.749Z"
+          class="cjw-logo-primary" />
+        <path d="M385.312 25.6872C385.312 11.5005 396.813 0 411 0V0V25.6872H385.312V25.6872Z"
+          class="cjw-logo-primary" />
+        <rect x="385.312" y="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M282.562 0V0C296.749 0 308.25 11.5005 308.25 25.6872V25.6872H282.562V0Z" class="cjw-logo-primary" />
+        <rect x="282.562" y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="282.562" y="51.374" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="282.562" y="25.6875" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="385.312" y="51.375" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <rect x="385.312" y="77.0615" width="25.6872" height="25.6872" class="cjw-logo-primary" />
+        <path d="M282.562 102.749H308.25V128.436V128.436C294.063 128.436 282.562 116.936 282.562 102.749V102.749Z"
+          class="cjw-logo-primary" />
+        <path d="M385.312 102.749H411V102.749C411 116.936 399.499 128.436 385.312 128.436V128.436V102.749Z"
+          class="cjw-logo-primary" />
+        <path d="M308.25 102.749V102.749C322.437 102.749 333.937 114.25 333.937 128.436V128.436H308.25V102.749Z"
+          class="cjw-logo-primary" />
+        <path d="M359.625 128.436C359.625 114.25 371.126 102.749 385.312 102.749V102.749V128.436H359.625V128.436Z"
+          class="cjw-logo-primary" />
+        <path
+          d="M333.945 64.2186C333.945 57.1253 339.696 51.375 346.789 51.375V51.375C353.882 51.375 359.632 57.1253 359.632 64.2186V64.2186C359.632 71.3119 353.882 77.0622 346.789 77.0622V77.0622C339.696 77.0622 333.945 71.3119 333.945 64.2186V64.2186Z"
+          fill="#C1D72E" />
+      </svg>
     </a>
 
     <div class="nav-status-group">
       <a href="#portfolioSection" class="nav-quick-link">Projects</a>
       <a href="#philosophySection" class="nav-quick-link">Philosophy</a>
-      <button type="button" id="openPdfBuilderBtn" class="nav-quick-link" style="background:none;border:none;cursor:pointer;font-family:inherit;" title="관리자 PDF 빌더 (PIN 필요)" aria-label="관리자 모드">Admin</button>
+      <button type="button" id="openPdfBuilderBtn" class="nav-quick-link"
+        style="background:none;border:none;cursor:pointer;font-family:inherit;" title="관리자 PDF 빌더 (PIN 필요)"
+        aria-label="관리자 모드">Admin</button>
       <button class="theme-toggle-btn" id="themeToggleBtn" aria-label="라이트/다크 모드 전환" title="다크/라이트 테마 전환">
-        <span class="theme-icon" id="themeIcon"><svg class="theme-svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></span>
+        <span class="theme-icon" id="themeIcon"><svg class="theme-svg-icon" width="16" height="16" viewBox="0 0 24 24"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg></span>
         <span id="themeText">다크</span>
       </button>
     </div>
@@ -118,13 +143,24 @@
 
         <!-- Direct Contact Minimal Action Strip (No redundant labels, icon + value only) -->
         <div class="hero-contact-strip">
-          <a href="mailto:coyotejw@naver.com" class="contact-pill-item contact-pill-link" title="이메일 문의: coyotejw@naver.com" aria-label="이메일: coyotejw@naver.com">
-            <span class="contact-pill-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg></span>
+          <a href="mailto:coyotejw@naver.com" class="contact-pill-item contact-pill-link"
+            title="이메일 문의: coyotejw@naver.com" aria-label="이메일: coyotejw@naver.com">
+            <span class="contact-pill-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+              </svg></span>
             <span class="contact-pill-val">coyotejw@naver.com</span>
           </a>
 
-          <a href="tel:010-4375-3599" class="contact-pill-item contact-pill-link" title="전화/문자 연결: 010-4375-3599" aria-label="연락처: 010-4375-3599">
-            <span class="contact-pill-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg></span>
+          <a href="tel:010-4375-3599" class="contact-pill-item contact-pill-link" title="전화/문자 연결: 010-4375-3599"
+            aria-label="연락처: 010-4375-3599">
+            <span class="contact-pill-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path
+                  d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z">
+                </path>
+              </svg></span>
             <span class="contact-pill-val">010-4375-3599</span>
           </a>
         </div>
@@ -134,7 +170,8 @@
       <div class="hero-right-col">
         <div class="hero-3d-stage">
           <div class="hero-3d-glow" aria-hidden="true"></div>
-          <canvas id="cubeVertexCanvas" width="520" height="520" class="hero-cube-canvas" aria-label="인터랙티브 3D 정사각형 큐브 네트워크 오브젝트"></canvas>
+          <canvas id="cubeVertexCanvas" width="520" height="520" class="hero-cube-canvas"
+            aria-label="인터랙티브 3D 정사각형 큐브 네트워크 오브젝트"></canvas>
         </div>
       </div>
     </section>
@@ -160,11 +197,13 @@
       </div>
 
       <div class="search-box-wrap">
-        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" id="searchInput" class="search-input" placeholder="프로젝트명, 키워드, 도메인 검색..." aria-label="포트폴리오 검색" />
+        <input type="text" id="searchInput" class="search-input" placeholder="프로젝트명, 키워드, 도메인 검색..."
+          aria-label="포트폴리오 검색" />
         <kbd class="search-kbd-hint" title="단축키: / 키를 누르면 검색창으로 이동">/</kbd>
       </div>
     </section>
@@ -178,25 +217,42 @@
     <section id="philosophySection" class="philosophy-banner-wrap">
       <h2 class="section-head-title">프로덕트 디자인 설계 원칙 및 아키텍처 철학</h2>
       <p class="section-head-sub">데이터 중심의 논리적 기획과 디테일한 인터랙션을 동시에 구현하는 4대 설계 원칙</p>
-      
+
       <div class="philosophy-4col-grid">
         <div class="phil-col-card">
-          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg></div>
+          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path>
+            </svg></div>
           <h3 class="phil-col-title">01. 인지 부하 제로화 (최소한의 마찰)</h3>
-          <p class="phil-col-desc">도메인 지식이 아무리 복잡하더라도 점진적 정보 노출(Progressive Disclosure) 원칙을 통해 3초 이내에 핵심 인사이트를 도출합니다.</p>
+          <p class="phil-col-desc">도메인 지식이 아무리 복잡하더라도 점진적 정보 노출(Progressive Disclosure) 원칙을 통해 3초 이내에 핵심 인사이트를 도출합니다.
+          </p>
         </div>
         <div class="phil-col-card">
-          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg></div>
+          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect>
+              <path d="M12 18h.01"></path>
+            </svg></div>
           <h3 class="phil-col-title">02. 직관적 인터랙션 &amp; 사용성</h3>
           <p class="phil-col-desc">사용자의 시선 흐름과 한 손 조작 동선(Thumb-Zone)을 정밀하게 설계하여 별도의 학습 없이도 자연스럽게 완결되는 사용자 경험을 구현합니다.</p>
         </div>
         <div class="phil-col-card">
-          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" x2="12" y1="20" y2="10"></line><line x1="18" x2="18" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="16"></line></svg></div>
+          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" x2="12" y1="20" y2="10"></line>
+              <line x1="18" x2="18" y1="20" y2="4"></line>
+              <line x1="6" x2="6" y1="20" y2="16"></line>
+            </svg></div>
           <h3 class="phil-col-title">03. 데이터 기반 성과 검증</h3>
           <p class="phil-col-desc">STAR 기법 기반의 문제 해결 과정과 D1/D7 리텐션, 과업 소요 시간 단축 등 측정 가능한 정량 지표를 통해 비즈니스 임팩트를 증명합니다.</p>
         </div>
         <div class="phil-col-card">
-          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"></path><circle cx="12" cy="12" r="10"></circle></svg></div>
+          <div class="phil-icon-pill"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"></path>
+              <circle cx="12" cy="12" r="10"></circle>
+            </svg></div>
           <h3 class="phil-col-title">04. 체계적인 디자인 시스템</h3>
           <p class="phil-col-desc">디자인 토큰(색상, 타이포그래피, 고도)과 실제 UI 컴포넌트 간 1:1 매핑 표준을 수립하여 기획·디자인·개발 간의 일관성을 극대화합니다.</p>
         </div>
@@ -207,7 +263,8 @@
 
   <!-- Floating Action Button (FAB) for Scroll-to-Top -->
   <button class="fab-scroll-top" id="fabScrollTop" aria-label="페이지 맨 위로 이동" title="맨 위로 스크롤">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+      stroke-linecap="round" stroke-linejoin="round">
       <path d="m18 15-6-6-6 6"></path>
     </svg>
   </button>
@@ -243,11 +300,11 @@
     themeToggleBtn.addEventListener('click', () => {
       const currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
       const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-      
+
       document.documentElement.setAttribute('data-theme', newTheme);
       localStorage.setItem('cjw_hub_theme_v2', newTheme);
       updateThemeUI(newTheme);
-      
+
       if (window.onThemeChanged) {
         window.onThemeChanged(newTheme);
       }
@@ -721,7 +778,7 @@
       });
 
       let currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
-      window.onThemeChanged = function(theme) {
+      window.onThemeChanged = function (theme) {
         currentTheme = theme;
       };
 
@@ -903,13 +960,13 @@
 
       const cubeVertices = [
         [-1, -1, -1],
-        [ 1, -1, -1],
-        [ 1,  1, -1],
-        [-1,  1, -1],
-        [-1, -1,  1],
-        [ 1, -1,  1],
-        [ 1,  1,  1],
-        [-1,  1,  1]
+        [1, -1, -1],
+        [1, 1, -1],
+        [-1, 1, -1],
+        [-1, -1, 1],
+        [1, -1, 1],
+        [1, 1, 1],
+        [-1, 1, 1]
       ];
 
       const cubeEdges = [
@@ -1272,8 +1329,8 @@
       requestAnimationFrame(render);
     })();
 
-    
-        /* Toast Notification Controller */
+
+    /* Toast Notification Controller */
     function showToast(message) {
       let toast = document.getElementById('hubToast');
       if (!toast) return;
@@ -1328,7 +1385,7 @@
           if (navigator.clipboard) {
             navigator.clipboard.writeText('coyotejw@naver.com').then(() => {
               showToast('이메일 주소(coyotejw@naver.com)가 복사되었습니다');
-            }).catch(() => {});
+            }).catch(() => { });
           }
         });
       }
@@ -1341,7 +1398,7 @@
             e.preventDefault();
             navigator.clipboard.writeText('010-4375-3599').then(() => {
               showToast('연락처(010-4375-3599)가 복사되었습니다');
-            }).catch(() => {});
+            }).catch(() => { });
           }
         });
       }
@@ -1361,7 +1418,7 @@
       const fabBtn = document.getElementById('fabScrollTop');
       const handleScroll = () => {
         const scrollPos = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-        
+
         // Header background toggle: transparent at top, frosted glass when scrolled
         if (headerEl) {
           if (scrollPos > 20) {
@@ -1398,11 +1455,12 @@
       initCraftDetails();
     });
   </script>
-<div id="hubToast" class="hub-toast-notification" aria-live="polite"></div>
+  <div id="hubToast" class="hub-toast-notification" aria-live="polite"></div>
 
   <!-- Admin Custom PDF Portfolio, Resume & Career Builder (100% Client-Side) -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
   <script src="doc_builder.js?v=20261204_formal" defer></script>
   <script src="pdf_builder.js?v=20261204_doc" defer></script>
 </body>
+
 </html>

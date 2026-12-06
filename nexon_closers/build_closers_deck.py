@@ -13,10 +13,10 @@ CL_GOLD_BRIGHT = (255, 196, 0) # #FFC400 Signature Closers Yellow
 CL_GOLD_DARK = (180, 83, 9)    # #B45309 Deep Amber
 CL_CYAN = (0, 174, 239)        # #00AEEF Cyber Cyan
 CL_ORANGE = (255, 85, 0)       # #FF5500 Blaze Orange
-BG_LIGHT = (255, 255, 255)
-BG_HERO = (250, 252, 255)
+BG_LIGHT = (250, 248, 243)     # #FAF8F3 Warm Cyber Ivory-Gold Theme BG
+BG_HERO = (252, 249, 242)      # #FCF9F2 Warm Hero Studio BG
 CARD_LIGHT = (255, 255, 255)
-BORDER_LIGHT = (226, 232, 240)
+BORDER_LIGHT = (232, 224, 210) # Warm Studio Border
 TEXT_MAIN = (15, 23, 42)
 TEXT_SUB = (100, 116, 139)
 
@@ -112,11 +112,19 @@ def draw_header(draw, slide_num, cat, title_dark, title_accent, subtitle, right_
         txt, th = right_badge
         bw = draw.textlength(txt, font=get_font(10.5, 'bold')) + 28
         draw_pill(draw, left_x=1820 - bw, cy=78, text=txt, font=get_font(10.5, 'bold'), theme=th, solid=True, pad_x=14, height=28)
-    f_t = get_font(32, 'bold')
-    w_d = draw.textlength(title_dark, font=f_t)
-    draw.text((100, 116), title_dark, font=f_t, fill=TEXT_MAIN)
-    draw.text((100 + w_d, 116), title_accent, font=f_t, fill=CL_GOLD_DARK)
-    draw.text((100, 166), subtitle, font=get_font(14, 'regular'), fill=TEXT_SUB)
+    f_t = get_font(33, 'bold')
+    if "|" in title_dark:
+        left_part = title_dark.split("|")[0].rstrip()
+        w_left = draw.textlength(left_part, font=f_t)
+        draw.text((100, 118), left_part, font=f_t, fill=TEXT_MAIN)
+        sep_x = int(round(100 + w_left + 16))
+        draw.line([(sep_x, 124), (sep_x, 150)], fill=(203, 213, 225), width=2)
+        draw.text((sep_x + 16, 118), title_accent, font=f_t, fill=CL_GOLD_DARK)
+    else:
+        w_d = draw.textlength(title_dark, font=f_t)
+        draw.text((100, 118), title_dark, font=f_t, fill=TEXT_MAIN)
+        draw.text((100 + w_d, 118), title_accent, font=f_t, fill=CL_GOLD_DARK)
+    draw.text((100, 166), subtitle, font=get_font(14.5, 'regular'), fill=TEXT_SUB)
 
 def draw_footer(draw, slide_num):
     draw.line([(100, 995), (1820, 995)], fill=BORDER_LIGHT, width=1)

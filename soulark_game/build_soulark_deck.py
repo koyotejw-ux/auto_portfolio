@@ -8,11 +8,11 @@ SLICE_DIR = os.path.join(BASE_DIR, "assets", "sliced")
 OUT_DIR = os.path.join(BASE_DIR, "behance_slides")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# Unified SOULARK Obsidian Glass Dark Palette (matches ftmt dark standard)
-BG_DARK = (7, 11, 20)           # #070B14
-CARD_DARK = (14, 22, 37)        # #0E1625
-SURFACE_DARK = (20, 31, 52)     # #141F34
-BORDER_DARK = (32, 49, 78)      # #20314E
+# SOULARK Bespoke Theme Palette — Deep Cosmic Sapphire-Indigo (Sci-Fi Oriental RPG)
+BG_DARK = (10, 14, 30)          # #0A0E1E Cosmic Sapphire
+CARD_DARK = (17, 24, 48)        # #111830 Deep Indigo Card
+SURFACE_DARK = (24, 34, 66)     # #182242 Elevated Surface
+BORDER_DARK = (42, 60, 104)     # #2A3C68 Sapphire Border
 BORDER_GLOW = (0, 160, 220)
 CYAN = (0, 198, 255)            # #00C6FF
 GOLD = (245, 183, 39)           # #F5B727
@@ -74,8 +74,8 @@ def new_dark_canvas(ambient=True):
     if ambient:
         glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         gd = ImageDraw.Draw(glow)
-        gd.ellipse([1100, -180, 2100, 660], fill=(0, 198, 255, 22))
-        gd.ellipse([-240, 620, 560, 1280], fill=(139, 61, 255, 16))
+        gd.ellipse([1080, -180, 2120, 680], fill=(0, 198, 255, 32))
+        gd.ellipse([-240, 600, 620, 1280], fill=(139, 61, 255, 24))
         glow = glow.filter(ImageFilter.GaussianBlur(95))
         base = Image.alpha_composite(base, glow)
     img = base.convert("RGB")
@@ -97,26 +97,38 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(10, 36, 
 
 
 def draw_standard_header(draw, pill_text, title_white, title_accent, subtitle, accent_col=CYAN):
-    """Exact portfolio-wide standard header (matches ftmt & mes_solution pixel-for-pixel)."""
+    """Unified AIA / Wallpad standard header adapted for SOULARK Cosmic Sapphire theme."""
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'),
-              bg=(10, 36, 62), border=CYAN, text_col=CYAN, pad_x=12, height=26)
-    draw.text((1820, 78), "소울아크", font=get_font(10.5, 'medium'), fill=TEXT_MUTED, anchor='rm')
+              bg=(12, 36, 68), border=CYAN, text_col=CYAN, pad_x=12, height=26)
+    draw.text((1820, 78), "SOULARK · GAME UX/UI", font=get_font(11, 'bold'), fill=TEXT_MUTED, anchor='rm')
 
-    f_t = get_font(25.6, 'bold')  # exact 34px rendered
-    w_l = draw.textlength(title_white, font=f_t)
-    draw.text((100, 118), title_white, font=f_t, fill=TEXT_MAIN)
-    draw.text((100 + w_l, 118), title_accent, font=f_t, fill=accent_col)
-    draw.text((100, 166), subtitle, font=get_font(11.3, 'regular'), fill=TEXT_SUB)
+    f_t = get_font(31, 'bold')
+    tw_clean = title_white.rstrip()
+    if tw_clean.endswith("|") or tw_clean.endswith("·") or tw_clean.endswith(":"):
+        left_part = tw_clean[:-1].rstrip()
+        w_l = draw.textlength(left_part, font=f_t)
+        draw.text((100, 118), left_part, font=f_t, fill=TEXT_MAIN)
+        sep_x = int(round(100 + w_l + 16))
+        draw.line([(sep_x, 124), (sep_x, 152)], fill=(71, 95, 140), width=2)
+        draw.text((sep_x + 16, 118), title_accent.lstrip(), font=f_t, fill=accent_col)
+    else:
+        w_l = draw.textlength(title_white, font=f_t)
+        draw.text((100, 118), title_white, font=f_t, fill=TEXT_MAIN)
+        draw.text((100 + w_l, 118), title_accent, font=f_t, fill=accent_col)
+    draw.text((100, 168), subtitle, font=get_font(14, 'regular'), fill=TEXT_SUB)
 
 
 def draw_standard_footer(draw, page_num, total=TOTAL_SLIDES):
-    """Exact portfolio-wide standard footer (matches ftmt & mes_solution)."""
+    """Unified AIA / Wallpad standard footer."""
     draw.line([(100, 995), (1820, 995)], fill=BORDER_DARK, width=1)
-    draw.text((100, 1018), "소울아크 (SOULARK)", font=get_font(11.5, 'bold'), fill=CYAN)
-    draw.text((272, 1018), "·   이명진 원작 수집형 모바일 RPG 게임 UX/UI · Android / iOS / Unity3D UGUI",
+    f_b = get_font(11.5, 'bold')
+    brand = "SOULARK · GAME UX/UI"
+    draw.text((100, 1018), brand, font=f_b, fill=CYAN)
+    wb = draw.textlength(brand, font=f_b)
+    draw.text((100 + wb + 16, 1018), "·   이명진 원작 수집형 모바일 RPG 게임 UX/UI · Android / iOS / Unity3D UGUI",
               font=get_font(11, 'medium'), fill=TEXT_MUTED)
-    draw.text((1820, 1018), f"{page_num:02d} / {total:02d}",
+    draw.text((1820, 1018), f"PAGE {page_num:02d} / {total:02d}",
               font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
 
 
