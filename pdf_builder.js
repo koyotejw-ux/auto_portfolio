@@ -235,6 +235,25 @@
       pillBg: '#F5F3FF',
       defaultSlides: [1, 4, 7],
       slides: Array.from({ length: 8 }, (_, i) => [i + 1, `슬라이드 ${String(i + 1).padStart(2, '0')}`])
+    },
+    {
+      id: 'ynk_korea',
+      name: 'YNK 코리아 서비스 UX/UI',
+      domain: '게임 · 웹게임 · 포털',
+      desc: '로한 시공의 탑(AS3.0·3D), 4대 게임 포털 리뉴얼, 스팅 플래시 미니게임 & 프로모션',
+      accent: '#10B981',
+      accentLight: '#34D399',
+      pillBg: '#ECFDF5',
+      defaultSlides: [1, 2, 3, 4, 5, 6],
+      slides: [
+        [1, '01. 히어로 커버 (4대 라이브 게임)'],
+        [2, '02. 로한 시공의 탑 UI 시스템 정의'],
+        [3, '03. AS3.0 인터랙션 & 3D 주사위 모션'],
+        [4, '04. 로한 AS-IS→TO-BE & 4대 게임 포털'],
+        [5, '05. 마이크로 티저 & 플래시 미니게임'],
+        [6, '06. 전면 & 컨텐츠 프로모션 5종'],
+        [7, '07. 성과 & STAR 회고']
+      ]
     }
   ];
 
