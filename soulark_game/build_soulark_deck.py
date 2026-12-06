@@ -149,18 +149,86 @@ def draw_arrow(draw, x1, y1, x2, y2, col=CYAN, width=2):
         draw.polygon([(x2, y2), (x2 - 5, y2 - d * 9), (x2 + 5, y2 - d * 9)], fill=col)
 
 
+def make_landscape_phone_mockup(img_name, screen_w, screen_h, angle=0, crop_left=0):
+    """Render a realistic landscape gaming smartphone mockup (titanium dark chassis, hardware buttons, speaker/camera, soft shadow)."""
+    im = Image.open(os.path.join(SLICE_DIR, img_name)).convert("RGB")
+    if crop_left > 0:
+        im = im.crop((crop_left, 0, im.width, im.height))
+    screen = im.resize((screen_w, screen_h), Image.Resampling.LANCZOS)
+
+    bezel_x = 26
+    bezel_y = 14
+    pw = screen_w + bezel_x * 2
+    ph = screen_h + bezel_y * 2
+    pad = 48  # room for shadow & hardware buttons
+
+    # Build at 2x for ultra-crisp anti-aliased edges
+    ss = 2
+    cw, ch = (pw + pad * 2) * ss, (ph + pad * 2) * ss
+    canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    d = ImageDraw.Draw(canvas)
+
+    ox, oy = pad * ss, pad * ss
+    bw_s, bh_s = pw * ss, ph * ss
+    r_outer = 34 * ss
+    r_inner = 20 * ss
+
+    # Soft multi-layer drop shadow
+    sh = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sh)
+    sd.rounded_rectangle([ox + 6 * ss, oy + 18 * ss, ox + bw_s + 6 * ss, oy + bh_s + 18 * ss],
+                         radius=r_outer, fill=(0, 0, 0, 155))
+    sh = sh.filter(ImageFilter.GaussianBlur(18 * ss))
+    canvas = Image.alpha_composite(canvas, sh)
+    d = ImageDraw.Draw(canvas)
+
+    # Top hardware buttons (volume & power on landscape top edge)
+    d.rounded_rectangle([ox + 110 * ss, oy - 4 * ss, ox + 172 * ss, oy + 4 * ss], radius=3 * ss, fill=(70, 88, 114, 255))
+    d.rounded_rectangle([ox + 186 * ss, oy - 4 * ss, ox + 248 * ss, oy + 4 * ss], radius=3 * ss, fill=(70, 88, 114, 255))
+    d.rounded_rectangle([ox + bw_s - 180 * ss, oy - 4 * ss, ox + bw_s - 115 * ss, oy + 4 * ss], radius=3 * ss, fill=(70, 88, 114, 255))
+
+    # Outer titanium metallic frame
+    d.rounded_rectangle([ox, oy, ox + bw_s, oy + bh_s], radius=r_outer,
+                        fill=(22, 30, 44, 255), outline=(92, 116, 150, 255), width=2 * ss)
+    # Inner obsidian glass bezel
+    d.rounded_rectangle([ox + 4 * ss, oy + 4 * ss, ox + bw_s - 4 * ss, oy + bh_s - 4 * ss], radius=r_outer - 4 * ss,
+                        fill=(8, 12, 20, 255), outline=(38, 52, 74, 255), width=1 * ss)
+
+    # Left-side landscape front camera & earpiece pill
+    cam_x = ox + 13 * ss
+    cam_y = oy + bh_s // 2
+    d.rounded_rectangle([cam_x - 3 * ss, cam_y - 24 * ss, cam_x + 3 * ss, cam_y + 10 * ss], radius=3 * ss, fill=(32, 44, 62, 255))
+    d.ellipse([cam_x - 5 * ss, cam_y + 18 * ss, cam_x + 5 * ss, cam_y + 28 * ss], fill=(18, 36, 58, 255), outline=(64, 96, 136, 255), width=1 * ss)
+
+    # Right-side subtle home indicator pill
+    ind_x = ox + bw_s - 13 * ss
+    d.rounded_rectangle([ind_x - 2 * ss, cam_y - 26 * ss, ind_x + 2 * ss, cam_y + 26 * ss], radius=2 * ss, fill=(58, 76, 102, 160))
+
+    # Paste supersampled rounded screen
+    sc_2x = screen.resize((screen_w * ss, screen_h * ss), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (screen_w * ss, screen_h * ss), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, screen_w * ss - 1, screen_h * ss - 1], radius=r_inner, fill=255)
+    canvas.paste(sc_2x, (ox + bezel_x * ss, oy + bezel_y * ss), mask)
+
+    # Downsample to 1x crisp RGBA
+    out = canvas.resize((pw + pad * 2, ph + pad * 2), Image.Resampling.LANCZOS)
+    if angle != 0:
+        out = out.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+    return out
+
+
 # =========================================================
-# SLIDE 01: Hero Cover (Exact ftmt Flagship Structure!)
+# SLIDE 01: Hero Cover (Exact ftmt Flagship + 2 Mobile Gaming Mockups!)
 # =========================================================
 def make_slide_01():
     img = Image.new("RGBA", (W, H), (*BG_DARK, 255))
     glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([980, -140, 2060, 860], fill=(0, 198, 255, 34))
-    gd.ellipse([1280, 440, 2040, 1140], fill=(245, 183, 39, 24))
+    gd.ellipse([980, -140, 2060, 860], fill=(0, 198, 255, 36))
+    gd.ellipse([1240, 420, 2040, 1140], fill=(245, 183, 39, 26))
     gd.ellipse([-160, 520, 560, 1180], fill=(139, 61, 255, 20))
     glow = glow.filter(ImageFilter.GaussianBlur(95))
-    img = Image.alpha_composite(img, glow).convert("RGB")
+    img = Image.alpha_composite(img, glow)
     draw = ImageDraw.Draw(img)
 
     # Top hairline + pill + right meta (exact ftmt slide_01 spec)
@@ -170,7 +238,7 @@ def make_slide_01():
     draw.text((1820, 78), "게임 UX/UI 디자인 · Android / iOS · Unity3D UGUI",
               font=get_font(10.5, 'medium'), fill=TEXT_SUB, anchor='rm')
 
-    # Eyebrow + Giant Two-Tone Korean Hero Headline (fits cleanly left of x=905 showcase)
+    # Eyebrow + Giant Two-Tone Korean Hero Headline
     draw.text((100, 146), "SOULARK · GAME UX/UI", font=get_font(12, 'bold'), fill=GOLD)
     f_hero = get_font(30, 'black')
     h1 = "웹툰을 빛으로 잇다, "
@@ -206,10 +274,17 @@ def make_slide_01():
         draw.line([(100, fy + 76), (860, fy + 76)], fill=(22, 34, 56), width=1)
         fy += 96
 
-    # Right Hero Visual Showcase (x=905..1820, y=148..792)
-    paste_clean_screen(img, draw, "hero_combat.png", 905, 160, 915, 420, radius=16, border_col=BORDER_GLOW)
-    paste_clean_screen(img, draw, "title_screen.png", 905, 598, 448, 200, radius=13, border_col=(66, 94, 130), crop_left=12)
-    paste_clean_screen(img, draw, "world_03_map.png", 1372, 598, 448, 200, radius=13, border_col=(66, 94, 130))
+    # Right Hero: 2 Sleek Landscape Mobile Gaming Mockups (Title + In-Game Combat ONLY!)
+    # Back-Top Phone: SOUL ARK Title Screen (slight -4° tilt)
+    phone_title = make_landscape_phone_mockup("title_screen.png", 610, 316, angle=-4, crop_left=12)
+    img.alpha_composite(phone_title, (1120, 108))
+
+    # Front-Bottom Phone: In-Game Combat HUD ("달기의 비밀", slight +2.5° tilt, larger hero focus)
+    phone_combat = make_landscape_phone_mockup("hero_combat.png", 670, 376, angle=2.5)
+    img.alpha_composite(phone_combat, (895, 365))
+
+    img = img.convert("RGB")
+    draw = ImageDraw.Draw(img)
 
     # Bottom Full-Width 4-Column Summary Strip (exact ftmt slide_01 bottom bar!)
     by1, by2 = 824, 948
@@ -231,7 +306,17 @@ def make_slide_01():
 
     draw_standard_footer(draw, 1)
     img.save(os.path.join(OUT_DIR, "slide_01.png"), quality=95)
-    print("Generated slide_01.png (Standard Hero)")
+    print("Generated slide_01.png (2-Phone Landscape Gaming Hero)")
+
+    # Also update Hub Thumbnail (assets/soulark_clean_devices.png) with the exact same 2-Phone Landscape Mockup!
+    hub_canvas = Image.new("RGBA", (1200, 760), (0, 0, 0, 0))
+    h_title = make_landscape_phone_mockup("title_screen.png", 640, 330, angle=-4, crop_left=12)
+    h_combat = make_landscape_phone_mockup("hero_combat.png", 700, 392, angle=2.5)
+    hub_canvas.alpha_composite(h_title, (395, 16))
+    hub_canvas.alpha_composite(h_combat, (18, 250))
+    hub_out = os.path.join(ROOT, "assets", "soulark_clean_devices.png")
+    hub_canvas.save(hub_out, "PNG")
+    print(f"Updated Hub Thumbnail -> {hub_out}")
 
 
 # =========================================================
