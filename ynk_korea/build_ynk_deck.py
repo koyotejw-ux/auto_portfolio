@@ -225,25 +225,21 @@ def make_slide_01():
             ly += 20
         py += 130
 
-    # Right Hero Stage: Layered Glass Showcase (x=905..1820, y=140..792)
+    # Right Hero Stage: Single Flagship Project Showcase (ROHAN HERO Portal) (x=905..1820, y=136..792)
     sx, sy, sw, sh = 905, 136, 915, 656
     draw.rounded_rectangle([sx, sy, sx + sw, sy + sh], radius=22, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    draw_pill(draw, left_x=sx + 24, cy=sy + 30, text="LIVE SERVICE SHOWCASE", font=get_font(10, 'bold'), theme='emerald', solid=True, pad_x=12, height=24)
-    draw.text((sx + sw - 24, sy + 30), "WEB · FLASH AS 2.0/3.0 · 3D", font=get_font(10.5, 'bold'), fill=TEXT_DIM, anchor='rm')
+    draw_pill(draw, left_x=sx + 28, cy=sy + 32, text="YNK KOREA · FLAGSHIP PROJECT", font=get_font(10, 'bold'), theme='emerald', solid=True, pad_x=12, height=24)
+    draw.text((sx + sw - 28, sy + 32), "ROHAN (로한) 공식 포털 리뉴얼", font=get_font(11, 'bold'), fill=TEXT_DIM, anchor='rm')
 
-    # Main Desktop Frame: ROHAN HERO Portal (top-left of stage)
-    paste_framed(base, os.path.join(SLICED_DIR, "web_rohan_tobe.png"), sx + 28, sy + 64, 580, 396, radius=12, border=YNK_EMERALD)
-    # Floating Secondary Card 1: Rohan Webgame Battle (bottom-right overlap)
-    paste_framed(base, os.path.join(SLICED_DIR, "rohan_ui_battle.png"), sx + 455, sy + 300, 430, 326, radius=12, border=GOLD_ACCENT)
-    # Floating Secondary Card 2: Sting Flash Minigame (top-right)
-    paste_framed(base, os.path.join(SLICED_DIR, "flash_sting_minigame.png"), sx + 598, sy + 72, 286, 214, radius=10, border=ROHAN_ROSE)
-    # Bottom-left caption chip inside stage
+    # Single Large Crisp Desktop Showcase
+    paste_framed(base, os.path.join(SLICED_DIR, "web_rohan_tobe.png"), sx + 34, sy + 66, sw - 68, 476, radius=14, shadow=True, border=YNK_EMERALD)
+
+    # Clean Bottom Flagship Caption Bar inside stage
     draw = ImageDraw.Draw(base)
-    draw.rounded_rectangle([sx + 28, sy + 482, sx + 432, sy + 624], radius=14, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
-    draw_pill(draw, left_x=sx + 46, cy=sy + 510, text="4 FLAGSHIP GAME IPS", font=get_font(9.5, 'bold'), theme='gold', pad_x=10, height=22)
-    draw.text((sx + 46, sy + 534), "로한 · 씰온라인 · 스팅 · 크레파스", font=get_font(14, 'bold'), fill=TEXT_WHITE)
-    draw.text((sx + 46, sy + 566), "포털 리뉴얼 · 웹게임 · 플래시 미니게임 · 프로모션", font=get_font(11, 'regular'), fill=TEXT_MUTED)
-    draw.text((sx + 46, sy + 588), "사용자 경험 시나리오 수립부터 3D·AS3.0 구현까지", font=get_font(10.5, 'regular'), fill=TEXT_DIM)
+    draw.rounded_rectangle([sx + 34, sy + 558, sx + sw - 34, sy + sh - 22], radius=14, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
+    bw_c = draw_pill(draw, left_x=sx + 54, cy=sy + 596, text="REPRESENTATIVE WORK", font=get_font(9.5, 'bold'), theme='gold', pad_x=10, height=22)
+    draw.text((sx + 54 + bw_c + 14, sy + 584), "로한(ROHAN) HERO 챕터 공식 포털 전면 리뉴얼", font=get_font(13.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
+    draw.text((sx + 54 + bw_c + 14, sy + 608), "와이드 히어로 비주얼 · 직관적 Game Start · R-Tong 퀵링크 및 모션 UI 구축", font=get_font(10.5, 'regular'), fill=TEXT_MUTED, anchor='lm')
 
     # Bottom Spec Bar (y=830..954)
     bar_y, bar_h = 830, 124

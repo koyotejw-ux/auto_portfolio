@@ -219,30 +219,41 @@ def make_slide_01():
             ly += 20
         py += 130
 
-    # Right Hero Stage: 2x2 Clean Glass Showcase (x=905..1820, y=136..792)
+    # Right Hero Stage: 1 Flagship Project per Company (BM소프트 + CND) (x=905..1820, y=136..792)
     sx, sy, sw, sh = 905, 136, 915, 656
     draw.rounded_rectangle([sx, sy, sx + sw, sy + sh], radius=22, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    draw_pill(draw, left_x=sx + 24, cy=sy + 30, text="MULTI-DOMAIN ARCHIVE SHOWCASE", font=get_font(10, 'bold'), theme='indigo', solid=True, pad_x=12, height=24)
-    draw.text((sx + sw - 24, sy + 30), "WEB · C# · 3D · OFFLINE", font=get_font(10.5, 'bold'), fill=TEXT_DIM, anchor='rm')
+    draw_pill(draw, left_x=sx + 28, cy=sy + 32, text="FLAGSHIP BY COMPANY (2)", font=get_font(10, 'bold'), theme='indigo', solid=True, pad_x=12, height=24)
+    draw.text((sx + sw - 28, sy + 32), "BM소프트 · CND 각 사 대표 프로젝트", font=get_font(11, 'bold'), fill=TEXT_DIM, anchor='rm')
 
-    # 2x2 Showcase Cards inside stage
-    hero_cards = [
-        ("BM소프트 · WAPL 스타크래프트 대회", "bm_wapl_main.png", ACC_INDIGO),
-        ("CND · 인테리어 사업부 공식 웹", "cnd_interior_main.png", ACC_EMERALD),
-        ("CND · 비츠로테크 기업 포털", "cnd_vitzro_main.png", ACC_CYAN),
-        ("CND · 상업/건축 공간 3D 투시도", "int3d_2_exterior.png", ACC_AMBER),
+    # 2 Clean Stacked Flagship Cards (1 for BM소프트, 1 for CND)
+    flagships = [
+        ("BM소프트 대표작", "WAPL 스타크래프트 대회 공식 웹사이트", "e-Sports 대회 포털 & 실시간 토너먼트 대진표 UX/GUI", "bm_wapl_main.png", "indigo", ACC_INDIGO),
+        ("CND 대표작", "CND 인테리어 사업부 공식 웹사이트", "프리미엄 건축·인테리어 브랜드 포털 & 사업안내 UX/GUI", "cnd_interior_main.png", "emerald", ACC_EMERALD),
     ]
-    cw = (sw - 48 - 20) // 2
-    ch_c = (sh - 80 - 20) // 2
-    for idx, (ht, hfn, hb) in enumerate(hero_cards):
-        col, row = idx % 2, idx // 2
-        hx = sx + 24 + col * (cw + 20)
-        hy = sy + 60 + row * (ch_c + 20)
+    card_h = 274
+    for idx, (ctag, ctitle, cdesc, cfn, cth, cborder) in enumerate(flagships):
+        cy_f = sy + 64 + idx * (card_h + 22)
         draw = ImageDraw.Draw(base)
-        draw.rounded_rectangle([hx, hy, hx + cw, hy + ch_c], radius=14, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
-        paste_framed(base, os.path.join(SLICED_DIR, hfn), hx + 12, hy + 12, cw - 24, ch_c - 48, radius=10, shadow=True, border=hb)
+        draw.rounded_rectangle([sx + 26, cy_f, sx + sw - 26, cy_f + card_h], radius=16, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
+        # Left: Large crisp screenshot
+        paste_framed(base, os.path.join(SLICED_DIR, cfn), sx + 44, cy_f + 18, 430, card_h - 36, radius=10, shadow=True, border=cborder)
+        # Right: Clean Company Flagship Metadata
         draw = ImageDraw.Draw(base)
-        draw.text((hx + cw // 2, hy + ch_c - 18), ht, font=get_font(11, 'bold'), fill=TEXT_WHITE, anchor='mm')
+        tx = sx + 498
+        draw_pill(draw, left_x=tx, cy=cy_f + 46, text=ctag, font=get_font(10, 'bold'), theme=cth, solid=True, pad_x=12, height=24)
+        lines_t = wrap_text(ctitle, get_font(16, 'bold'), sx + sw - 46 - tx, draw)
+        ty_t = cy_f + 78
+        for lt in lines_t[:2]:
+            draw.text((tx, ty_t), lt, font=get_font(16, 'bold'), fill=TEXT_WHITE)
+            ty_t += 28
+        lines_d = wrap_text(cdesc, get_font(11.5, 'regular'), sx + sw - 46 - tx, draw)
+        dy_d = ty_t + 10
+        for ld in lines_d[:3]:
+            draw.text((tx, dy_d), ld, font=get_font(11.5, 'regular'), fill=TEXT_MUTED)
+            dy_d += 21
+        draw.line([(tx, cy_f + card_h - 46), (sx + sw - 48, cy_f + card_h - 46)], fill=BORDER_SUBTLE, width=1)
+        meta_ft = "PC WEB · C# · 기여도 100%" if idx == 0 else "PC WEB · BRAND UX/GUI · 기여도 100%"
+        draw.text((tx, cy_f + card_h - 26), meta_ft, font=get_font(10, 'bold'), fill=ACC_CYAN if idx == 0 else ACC_EMERALD, anchor='lm')
 
     # Bottom Spec Bar
     bar_y, bar_h = 830, 124
