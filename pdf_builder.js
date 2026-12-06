@@ -140,7 +140,7 @@
       id: 'soulark_game',
       name: '소울아크 (SOULARK) 게임 UX/UI',
       domain: '게임 UX/UI · Unity3D',
-      desc: '수집형 모바일 RPG 인게임 UX/UI 및 Unity3D UGUI 프리팹 구축',
+      desc: '수집형 모바일 RPG 인게임 GUI·UX/UI 전담 및 Unity3D UGUI 프리팹 구축',
       accent: '#00C6FF',
       accentLight: '#38BDF8',
       pillBg: '#E0F2FE',

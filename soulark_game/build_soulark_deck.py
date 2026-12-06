@@ -247,19 +247,19 @@ def make_slide_01():
     draw.text((100, 184), h1, font=f_hero, fill=TEXT_MAIN)
     draw.text((100 + w_h1, 184), h2, font=f_hero, fill=CYAN)
 
-    draw.text((100, 252), "이명진 작가 원작 웹툰 'SOUL ARK' 기반 수집형 모바일 RPG의 UX/UI 총괄 설계,", font=get_font(12.5, 'regular'), fill=TEXT_SUB)
-    draw.text((100, 280), "Glass·Light·Digital 디자인 시스템과 Unity3D UGUI 프리팹 모듈화로 몰입감과 제작 효율을 동시에 완성", font=get_font(12.5, 'regular'), fill=TEXT_SUB)
+    draw.text((100, 252), "이명진 작가 원작 웹툰 'SOUL ARK' 기반 수집형 모바일 RPG의 인게임 GUI · UX/UI 전담,", font=get_font(12.5, 'regular'), fill=TEXT_SUB)
+    draw.text((100, 280), "기획서 미비 화면의 선제적 UX 제안부터 Glass·Light·Digital GUI 시스템 및 Unity3D UGUI 프리팹까지 완결", font=get_font(12.5, 'regular'), fill=TEXT_SUB)
 
     # Left 4 Numbered Key Innovation Rows (exact ftmt slide_01 01..04 structure!)
     features = [
-        ("01", "디자인 컨셉", "Glass · Light · Digital 비주얼 시스템", "Visual Identity",
-         "반투명 유리 질감 위 디지털 빛을 투영하는 고대비 HUD와 6대 시맨틱 컬러·고딕 타이포 체계를 정립했습니다."),
-        ("02", "화면 분산 UX", "제로 로딩 체감 · 3축 정보 구조", "Information Architecture",
-         "방대한 RPG 세계관을 전투·월드·컨텐츠 3축으로 분산 전개해 모바일 화면 제약과 구간별 로딩 피로를 해소했습니다."),
-        ("03", "엔진 직접 구현", "Unity3D UGUI 씬 · 프리팹 모듈화", "UGUI Prefab Pipeline",
-         "단순 시안을 넘어 Unity3D UGUI 씬·RectTransform 앵커·인터랙션 애니메이션과 공통 프리팹을 직접 구축했습니다."),
-        ("04", "풀스택 양산", "전투 · 월드 · 메타 20+ 핵심 화면", "Production Outcomes",
-         "스토리·보스 레이드·만화방·보패 등 핵심 화면을 총괄해 마일스톤 3·4·5단계 100% 달성 및 제작 효율 20%를 높였습니다."),
+        ("01", "GUI 시스템", "Glass · Light · Digital 비주얼 아이덴티티", "Visual Identity",
+         "반투명 유리 질감 위 디지털 빛을 투영하는 고대비 HUD와 6대 시맨틱 컬러·고딕 타이포 GUI 체계를 정립했습니다."),
+        ("02", "선제 UX 제안", "미기획 화면 구조화 · 3축 화면 분산", "Proactive UX Flow",
+         "기획서가 없는 신규 화면은 먼저 UX 화면안을 설계해 역제안·보완하며 전투·월드·컨텐츠 3축 동선을 정돈했습니다."),
+        ("03", "UGUI 구현", "Unity3D UGUI 씬 · 프리팹 리소스화", "UGUI Prefab Pipeline",
+         "GUI 시안을 넘어 Unity3D UGUI 씬·RectTransform 앵커·인터랙션 애니메이션과 공통 프리팹을 직접 구축했습니다."),
+        ("04", "파트 리딩", "전투 · 월드 · 메타 20+ 인게임 GUI 양산", "Production Outcomes",
+         "스토리·보스 레이드·만화방·보패 등 핵심 GUI를 총괄해 마일스톤 3·4·5단계 100% 달성 및 제작 효율 20%를 높였습니다."),
     ]
     fy = 342
     for num, badge, title, eng, desc in features:
@@ -290,9 +290,9 @@ def make_slide_01():
     by1, by2 = 824, 948
     draw.rounded_rectangle([100, by1, 1820, by2], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
     summary_cols = [
-        ("담당 역할", "아트실 GUI파트장 (차장) · UX/UI 100%", "기획 시나리오 · IA · 디자인 시스템 · UGUI 프리팹 총괄"),
+        ("담당 역할", "아트실 GUI파트장 (차장) · GUI/UX·UI 100%", "인게임 GUI 전담 · 미기획 화면 UX 선제안 · UGUI 프리팹"),
         ("진행 기간", "2016.05 – 2017.06 (1년 2개월)", "(주)블루스톤소프트 · 모바일 수집형 RPG 프로젝트"),
-        ("디자인 시스템", "Glass · Light · Digital 규격", "6대 시맨틱 컬러 · GODO/RAJDHANI · 7종 아이콘 · HUD 킷"),
+        ("디자인 시스템", "Glass · Light · Digital GUI 규격", "6대 시맨틱 컬러 · GODO/RAJDHANI · 7종 아이콘 · HUD 킷"),
         ("출시 및 성과", "마일스톤 3·4·5단계 100% 달성", "공통 프리팹·아틀라스 표준화로 제작 효율 20% 향상"),
     ]
     col_w = 1720 // 4
@@ -325,20 +325,20 @@ def make_slide_01():
 def make_slide_02():
     img, draw = new_dark_canvas()
     draw_standard_header(
-        draw, "02  프로젝트 개요 & 문제 정의",
-        "방대한 원작 웹툰 세계관, ", "모바일 최적 UX 전략으로 재설계",
-        "이명진 작가의 'SOUL ARK' 웹툰 IP를 수집형 모바일 RPG로 전환하며 직면한 3대 UX 과제와 핵심 디자인 전략을 수립했습니다."
+        draw, "02  프로젝트 개요 & GUI 전략",
+        "방대한 원작 웹툰 세계관, ", "주도적 UX 제안과 고대비 GUI로 완성",
+        "인게임 UX/UI·GUI 전담 및 파트장으로서 기획서가 미비한 화면은 먼저 UX 안을 설계·제안하며 모바일 최적 GUI 체계를 구축했습니다."
     )
 
     # Top 3 Problem / Challenge Cards (matches ftmt slide_02 3-column top structure)
     challenges = [
-        ("UX FRICTION 01", "모바일 화면 제약 & 정보 과부하",
-         "원작 웹툰의 방대한 세계관과 전투·월드·레이드·만화방·보패 등 다층 RPG 시스템을 작은 모바일 화면에 담을 때 인지 부하가 급증합니다.",
-         "20+ 모듈", "3축 화면 분산 전개로 해소", CRIMSON),
-        ("UX FRICTION 02", "구간별 로딩 단절 & 몰입 이탈",
-         "수집형 RPG 특성상 스테이지·로비·월드 이동이 잦아 로딩 구간이 반복되면 플레이 템포와 IP 스토리 몰입도가 급격히 떨어집니다.",
-         "ZERO 체감", "연속 전환 연출 & 볼거리 배치", GOLD),
-        ("ENGINEERING GAP 03", "시안 ↔ Unity 엔진 구현 병목",
+        ("WORKFLOW GAP 01", "기획서 부재 구간 & 빠른 시각화 필요",
+         "신규 컨텐츠가 동시 개발되면서 기획서가 확정되지 않은 화면이 빈번히 발생해, 디자인 착수 전 화면 구조를 먼저 잡아야 했습니다.",
+         "선제 UX 제안", "화면안 먼저 설계 후 기획 보완", CRIMSON),
+        ("GUI FRICTION 02", "화려한 3D 전투 위 HUD 시인성 확보",
+         "수집형 RPG 특유의 화려한 스킬 이펙트와 다층 정보(전투·월드·레이드·보패)를 작은 모바일 화면에서 직관적으로 구분해야 했습니다.",
+         "Glass · Light", "고대비 다크 글래스 GUI 정립", GOLD),
+        ("ENGINEERING GAP 03", "GUI 시안 ↔ Unity 엔진 구현 병목",
          "디자인 시안과 Unity3D 클라이언트 구현이 분리될 경우 다수 팝업·상점·던전 UI의 수정 라운드가 누적되어 마일스톤 일정이 지연됩니다.",
          "+20% 효율", "UGUI 프리팹 직접 리소스화", CYAN),
     ]
@@ -366,7 +366,7 @@ def make_slide_02():
         ("원작 IP 기반 세계관", "이명진 작가('어쩐지 저녁', '라그나로크') 신작 웹툰 'SOUL ARK' 원작", EMERALD),
         ("타깃 플랫폼 & 엔진", "Android · iOS 멀티 해상도 대응 및 Unity3D UGUI 직접 구현", CYAN),
         ("비주얼 컨셉", "Glass(투명 유리) + Light(발광 피드백) + Digital(고대비 HUD)", GOLD),
-        ("수행 역할 & 기여도", "아트실 GUI파트장(차장) · UX/UI 100% 총괄 및 파트 리딩", VIOLET),
+        ("수행 역할 & 기여도", "아트실 GUI파트장(차장) · GUI/UX·UI 100% 전담 & 미기획 화면 UX 선제안", VIOLET),
     ]
     sw_c, sh_c = 382, 160
     for idx, (st, sd, sc) in enumerate(sub_cards):
@@ -417,9 +417,9 @@ def make_slide_02():
 def make_slide_03():
     img, draw = new_dark_canvas()
     draw_standard_header(
-        draw, "03  정보 구조(IA) & 핵심 게임 루프",
-        "수집형 RPG 3축 정보 구조와 ", "전투·월드·성장 핵심 유저 플로우",
-        "타이틀 진입부터 월드 광장 허브, 3대 핵심 루프(전투·월드·컨텐츠), 영웅 성장 및 보상 순환까지 마찰 없는 게임 정보 구조와 플로우를 설계했습니다."
+        draw, "03  화면 구조(IA) & 핵심 게임 루프",
+        "기획팀 협업과 선제 UX 제안으로 정돈한 ", "3축 화면 구조 & 게임 루프",
+        "기획팀의 핵심 시스템을 기반으로, 기획서가 미비한 화면 동선은 먼저 UX 안을 그려 역제안·보완하며 일관된 GUI 화면 구조를 완성했습니다."
     )
 
     # LEFT CARD: 3-Pillar Game IA Tree (x=100..844, y=214..962)
@@ -780,12 +780,12 @@ def make_slide_09():
             ty += 20
 
     stars = [
-        ("STAR RETROSPECTIVE 01", "모바일 화면 제약 속 방대한 RPG 정보 구조 정제",
+        ("STAR RETROSPECTIVE 01", "기획서 부재 구간을 UX 선제안으로 돌파한 GUI 총괄",
          [
-             ("S · Situation", "원작 웹툰의 방대한 세계관과 수집형 RPG 특유의 다층 컨텐츠(전투·월드·레이드·만화방·보패)를 작은 모바일 화면에 담아야 하는 과제."),
-             ("T · Task", "초보 유저도 이탈 없이 적응하는 화면 분산 구조와 구간별 로딩 체감을 줄이는 시각적 연속성 설계."),
-             ("A · Action", "Glass·Light·Digital 컨셉을 기반으로 핵심 전투 HUD 정보 위계를 재정립하고, 월드 광장·월드맵·컨텐츠 3축 동선을 직관적으로 통합."),
-             ("R · Result", "테스트 단계에서 높은 화면 가독성과 IP 몰입도를 확보하며 마일스톤 3·4·5단계 심사 100% 통과."),
+             ("S · Situation", "신규 수집형 RPG의 20+ 컨텐츠(전투·월드·레이드·만화방·보패)가 동시 개발되면서 기획서가 미비하거나 모호한 화면이 다수 발생."),
+             ("T · Task", "GUI 디자인 대기 시간을 없애고, 기획·개발팀이 즉시 합의할 수 있는 직관적인 화면 구조와 일관된 비주얼 톤앤매너 정립 필요."),
+             ("A · Action", "기획서가 없는 화면은 먼저 UX 화면안과 동선을 설계해 기획서를 보완·역제안하고, Glass·Light·Digital GUI 규격으로 전 화면을 통일."),
+             ("R · Result", "기획·클라이언트 간 커뮤니케이션 병목을 해소하고 높은 GUI 완성도로 마일스톤 3·4·5단계 심사 100% 통과."),
          ]),
         ("STAR RETROSPECTIVE 02", "Unity3D UGUI 프리팹 모듈화로 개발 협업 효율 20% 향상",
          [
