@@ -274,14 +274,15 @@ def make_slide_01():
         draw.line([(100, fy + 76), (860, fy + 76)], fill=(22, 34, 56), width=1)
         fy += 96
 
-    # Right Hero: 2 Sleek Landscape Mobile Gaming Mockups (Title + In-Game Combat ONLY!)
-    # Back-Top Phone: SOUL ARK Title Screen (slight -4° tilt)
-    phone_title = make_landscape_phone_mockup("title_screen.png", 610, 316, angle=-4, crop_left=12)
-    img.alpha_composite(phone_title, (1120, 108))
+    # Right Hero: 2 Perfectly Aligned Landscape Mobile Gaming Mockups (angle=0, exact same width, crisp vertical stack!)
+    # Screen: 640x294 -> Phone body: 692x322 (pad=48 -> canvas 788x418)
+    # Right edge aligned cleanly to x=1820 -> phone_x = 1820 - 692 = 1128 -> paste_x = 1128 - 48 = 1080
+    # Top phone y=132 (paste_y=84), Bottom phone y=476 (paste_y=428) -> exact 22px vertical gap, bottom at y=798 above summary bar (y=824)!
+    phone_title = make_landscape_phone_mockup("title_screen.png", 640, 294, angle=0, crop_left=12)
+    img.alpha_composite(phone_title, (1080, 84))
 
-    # Front-Bottom Phone: In-Game Combat HUD ("달기의 비밀", slight +2.5° tilt, larger hero focus)
-    phone_combat = make_landscape_phone_mockup("hero_combat.png", 670, 376, angle=2.5)
-    img.alpha_composite(phone_combat, (895, 365))
+    phone_combat = make_landscape_phone_mockup("hero_combat.png", 640, 294, angle=0)
+    img.alpha_composite(phone_combat, (1080, 428))
 
     img = img.convert("RGB")
     draw = ImageDraw.Draw(img)
@@ -306,14 +307,14 @@ def make_slide_01():
 
     draw_standard_footer(draw, 1)
     img.save(os.path.join(OUT_DIR, "slide_01.png"), quality=95)
-    print("Generated slide_01.png (2-Phone Landscape Gaming Hero)")
+    print("Generated slide_01.png (Aligned 2-Phone Landscape Gaming Hero)")
 
-    # Also update Hub Thumbnail (assets/soulark_clean_devices.png) with the exact same 2-Phone Landscape Mockup!
+    # Also update Hub Thumbnail (assets/soulark_clean_devices.png) cleanly aligned (angle=0)
     hub_canvas = Image.new("RGBA", (1200, 760), (0, 0, 0, 0))
-    h_title = make_landscape_phone_mockup("title_screen.png", 640, 330, angle=-4, crop_left=12)
-    h_combat = make_landscape_phone_mockup("hero_combat.png", 700, 392, angle=2.5)
-    hub_canvas.alpha_composite(h_title, (395, 16))
-    hub_canvas.alpha_composite(h_combat, (18, 250))
+    h_title = make_landscape_phone_mockup("title_screen.png", 680, 316, angle=0, crop_left=12)
+    h_combat = make_landscape_phone_mockup("hero_combat.png", 720, 344, angle=0)
+    hub_canvas.alpha_composite(h_title, (380, 12))
+    hub_canvas.alpha_composite(h_combat, (20, 316))
     hub_out = os.path.join(ROOT, "assets", "soulark_clean_devices.png")
     hub_canvas.save(hub_out, "PNG")
     print(f"Updated Hub Thumbnail -> {hub_out}")
