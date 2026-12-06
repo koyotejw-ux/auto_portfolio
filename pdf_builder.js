@@ -171,6 +171,34 @@
       ]
     },
     {
+      id: 'fifa_online3_app',
+      name: '피파온라인3 모바일 컴패니언 앱',
+      domain: '모바일 앱 · 게임 소셜',
+      desc: '피파온라인3 원형 레이더 소셜 허브 및 5대 핵심 모바일 UX/UI',
+      accent: '#14B8A6',
+      accentLight: '#2DD4BF',
+      pillBg: '#F0FDFA',
+      defaultSlides: [1, 3, 4],
+      slides: [
+        [1, '프로젝트 개요 (Hero Cover)'], [2, '프로젝트 개요 & UX 아키텍처'],
+        [3, '모바일 디자인 시스템'], [4, '핵심 5대 모바일 화면'], [5, '성과 지표 & STAR 회고']
+      ]
+    },
+    {
+      id: 'hero30_web',
+      name: '영웅시대30 공식 포털 (Parallax 웹)',
+      domain: '인터랙티브 웹 · 모션',
+      desc: 'DATA 기반 Flash AS3.0 3-Layer Z축 Parallax Scroll 인터랙티브 웹',
+      accent: '#F5A623',
+      accentLight: '#FBBF24',
+      pillBg: '#FFFBEB',
+      defaultSlides: [1, 3],
+      slides: [
+        [1, '프로젝트 개요 (Hero Cover)'], [2, '인터랙티브 UX 전략 & 아키텍처'],
+        [3, '3-Layer Parallax 레이어 분해'], [4, '성과 지표 & STAR 회고']
+      ]
+    },
+    {
       id: 'nexon_promotion',
       name: '넥슨 글로벌 프로모션',
       domain: '게임 · 웹 프로모션',
