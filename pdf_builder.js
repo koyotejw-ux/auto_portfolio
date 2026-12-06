@@ -154,6 +154,23 @@
       ]
     },
     {
+      id: 'nexon_game_uxui',
+      name: '넥슨 & 엔도어즈 게임 UX/UI · 3D',
+      domain: '게임 UX/UI · 3D · BI',
+      desc: '영웅시대30 리브랜딩 · OX? OX! UGUI 모션 · B Project 3D · SRPG/BI',
+      accent: '#00A8FF',
+      accentLight: '#38BDF8',
+      pillBg: '#E0F2FE',
+      defaultSlides: [1, 3, 4, 6, 7, 9],
+      slides: [
+        [1, '프로젝트 개요 (Hero Cover)'], [2, '프로젝트 개요 & 멀티 장르 전략'],
+        [3, '영웅시대30 디자인 시스템'], [4, '영웅시대30 리브랜딩 (Before → After)'],
+        [5, '영웅시대30 리브랜딩 6대 화면'], [6, 'OX? OX! 디자인 시스템'],
+        [7, 'OX? OX! 인터랙션 애니메이션 & UGUI'], [8, 'OX? OX! 6대 핵심 개발 화면'],
+        [9, 'B Project 3D · 신규 SRPG · 프로야구 2K BI'], [10, '성과 지표 & STAR 회고']
+      ]
+    },
+    {
       id: 'nexon_promotion',
       name: '넥슨 글로벌 프로모션',
       domain: '게임 · 웹 프로모션',
