@@ -254,6 +254,23 @@
         [6, '06. 전면 & 컨텐츠 프로모션 5종'],
         [7, '07. 성과 & STAR 회고']
       ]
+    },
+    {
+      id: 'agency_web_3d',
+      name: 'BM소프트 / CND UX/UI · 3D',
+      domain: '에이전시 · 기업 웹 · 3D 인테리어',
+      desc: 'WAPL e-Sports, 기업·브랜드 웹 12종, 인테리어 3D 투시도 4종 & 간판/WALL 광고',
+      accent: '#6366F1',
+      accentLight: '#38BDF8',
+      pillBg: '#EEF2FF',
+      defaultSlides: [1, 2, 3, 4],
+      slides: [
+        [1, '01. 히어로 커버 (BM소프트 / CND)'],
+        [2, '02. e-Sports & 사업부 포털 6종'],
+        [3, '03. 기업 · 브랜드 · 웹진 6종'],
+        [4, '04. 3D 인테리어 4종 & 간판·WALL 광고'],
+        [5, '05. 성과 & STAR 회고']
+      ]
     }
   ];
 
