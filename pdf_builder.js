@@ -137,6 +137,22 @@
       slides: Array.from({ length: 12 }, (_, i) => [i + 1, `슬라이드 ${String(i + 1).padStart(2, '0')}`])
     },
     {
+      id: 'soulark_game',
+      name: '소울아크 (SOULARK) 게임 UX/UI',
+      domain: '게임 UX/UI · Unity3D',
+      desc: '수집형 모바일 RPG 인게임 UX/UI 및 Unity3D UGUI 프리팹 구축',
+      accent: '#00C6FF',
+      accentLight: '#38BDF8',
+      pillBg: '#E0F2FE',
+      defaultSlides: [1, 3, 4, 5, 6, 7],
+      slides: [
+        [1, '프로젝트 개요 (Hero Cover)'], [2, '프로젝트 개요 & UX 전략'],
+        [3, '디자인 컨셉 & 비주얼 시스템'], [4, 'Unity3D UGUI & 프리팹 파이프라인'],
+        [5, '전투 UX/UI (6대 화면)'], [6, '월드 & 보스 레이드 UX/UI (6대 화면)'],
+        [7, '핵심 메타 컨텐츠 UX/UI (6대 화면)'], [8, '성과 지표 & STAR 회고']
+      ]
+    },
+    {
       id: 'nexon_promotion',
       name: '넥슨 글로벌 프로모션',
       domain: '게임 · 웹 프로모션',
