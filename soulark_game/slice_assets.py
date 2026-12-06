@@ -46,17 +46,27 @@ def main():
     # Phone frame is roughly x=42..308, y=365..505; inner screen inside bezel
     save_crop(im4, (51, 376, 297, 496), "title_screen.png", inset=0)
 
-    # 2. Page 05: Large Combat Hero Screen + Icon Strip
+    # 2. Page 05: Large Combat Hero Screen + Individual Sliced Icons
     im5 = load("p5_sys")
     b_hero = find_box(im5, 420, 62, 910, 345)
     save_crop(im5, b_hero, "hero_combat.png", inset=9)
-    # Icon strip on left (y=266..318, x=45..258)
     save_crop(im5, (48, 270, 254, 314), "icon_strip.png", inset=0)
+    ic_strip = im5.crop((48, 270, 254, 314))
+    icon_bands = [(6, 35), (39, 72), (76, 109), (114, 138), (140, 158), (160, 177), (178, 199)]
+    for idx, (ix1, ix2) in enumerate(icon_bands, 1):
+        sub_ic = ic_strip.crop((ix1, 2, ix2, 42))
+        sub_ic.save(os.path.join(OUT_DIR, f"icon_{idx:02d}.png"), "PNG")
+    print(f"Saved 7 individual game icons (icon_01..07.png)")
 
-    # 3. Page 06: Unity3D UGUI Editor + Prefab Resource Tree (exclude bottom captions cleanly)
+    # 3. Page 06: Unity3D UGUI Editor + Sub-panels (Gacha Canvas & Inspector) + Prefab Tree
     im6 = load("p6_ugui")
     b_ugui = find_box(im6, 40, 130, 620, 434)
     save_crop(im6, b_ugui, "unity_ugui.png", inset=1)
+    ug_im = Image.open(os.path.join(OUT_DIR, "unity_ugui.png"))
+    # Clean inner Gacha/Shop 3-card UGUI viewport & RectTransform Inspector (zero tab bar bleed)
+    ug_im.crop((39, 54, 393, 183)).save(os.path.join(OUT_DIR, "ugui_canvas_gacha.png"), "PNG")
+    ug_im.crop((422, 23, 546, 279)).save(os.path.join(OUT_DIR, "ugui_inspector.png"), "PNG")
+    print("Saved ugui_canvas_gacha.png & ugui_inspector.png")
     b_pref = find_box(im6, 630, 130, 965, 338)
     save_crop(im6, b_pref, "unity_prefab.png", inset=1)
 
