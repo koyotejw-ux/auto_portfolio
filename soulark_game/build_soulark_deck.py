@@ -274,15 +274,14 @@ def make_slide_01():
         draw.line([(100, fy + 76), (860, fy + 76)], fill=(22, 34, 56), width=1)
         fy += 96
 
-    # Right Hero: 2 Perfectly Aligned Landscape Mobile Gaming Mockups (angle=0, exact same width, crisp vertical stack!)
-    # Screen: 640x294 -> Phone body: 692x322 (pad=48 -> canvas 788x418)
-    # Right edge aligned cleanly to x=1820 -> phone_x = 1820 - 692 = 1128 -> paste_x = 1128 - 48 = 1080
-    # Top phone y=132 (paste_y=84), Bottom phone y=476 (paste_y=428) -> exact 22px vertical gap, bottom at y=798 above summary bar (y=824)!
-    phone_title = make_landscape_phone_mockup("title_screen.png", 640, 294, angle=0, crop_left=12)
-    img.alpha_composite(phone_title, (1080, 84))
+    # Right Hero: 2 Aligned (angle=0) Landscape Mobile Mockups with Balanced Natural Staggered Overlap (x=924..1820)
+    # Back-Top-Right Phone (Title): 650x308 -> phone 702x336, right edge at x=1820 (phone_x=1118, phone_y=154 -> paste 1070, 106)
+    phone_title = make_landscape_phone_mockup("title_screen.png", 650, 308, angle=0, crop_left=12)
+    img.alpha_composite(phone_title, (1070, 106))
 
-    phone_combat = make_landscape_phone_mockup("hero_combat.png", 640, 294, angle=0)
-    img.alpha_composite(phone_combat, (1080, 428))
+    # Front-Bottom-Left Phone (In-Game Combat): 670x324 -> phone 722x352, fills left gap cleanly (phone_x=924, phone_y=430 -> paste 876, 382)
+    phone_combat = make_landscape_phone_mockup("hero_combat.png", 670, 324, angle=0)
+    img.alpha_composite(phone_combat, (876, 382))
 
     img = img.convert("RGB")
     draw = ImageDraw.Draw(img)
