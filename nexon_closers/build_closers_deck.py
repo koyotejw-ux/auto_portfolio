@@ -4,6 +4,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 W, H = 1920, 1080
 BASE_DIR = r"d:\097.flutter_project\auto_portfolio\nexon_closers"
 ASSETS_DIR = os.path.join(BASE_DIR, "assets")
+SLICED_DIR = os.path.join(ASSETS_DIR, "sliced")
 OUT_DIR = os.path.join(BASE_DIR, "behance_slides")
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -369,12 +370,32 @@ def make_slide_03():
     img.save(os.path.join(OUT_DIR, "slide_03.png"), quality=95)
     print("Generated slide_03.png")
 
+def paste_framed(base_rgba, img_path, x, y, max_w, max_h, radius=10, shadow=True, border=(215, 206, 192)):
+    im = Image.open(img_path).convert('RGBA')
+    sc = min(max_w / im.width, max_h / im.height)
+    tw, th = max(1, int(round(im.width * sc))), max(1, int(round(im.height * sc)))
+    res = im.resize((tw, th), Image.Resampling.LANCZOS)
+    px = x + (max_w - tw) // 2
+    py = y + (max_h - th) // 2
+    if shadow:
+        pad = 22
+        sh = Image.new('RGBA', (tw + pad * 2, th + pad * 2), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle([pad, pad + 5, pad + tw, pad + th + 5], radius=radius, fill=(15, 23, 42, 46))
+        sh = sh.filter(ImageFilter.GaussianBlur(10))
+        base_rgba.alpha_composite(sh, (px - pad, py - pad))
+    mask = Image.new('L', (tw, th), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, tw, th], radius=radius, fill=255)
+    base_rgba.paste(res, (px, py), mask)
+    if border is not None:
+        ImageDraw.Draw(base_rgba).rounded_rectangle([px, py, px + tw, py + th], radius=radius, outline=border, width=1)
+    return px, py, tw, th
+
 # -------------------------------------------------------------
-# SLIDE 04: 6-STAGE BREAKPOINT SYSTEM (1920px -> 543px)
+# SLIDE 04: 6-STAGE BREAKPOINT SYSTEM (1920px -> 543px) — SLICED 6 CARDS
 # -------------------------------------------------------------
 def make_slide_04():
-    img = Image.new('RGB', (W, H), BG_LIGHT)
-    draw = ImageDraw.Draw(img)
+    base = Image.new('RGBA', (W, H), (*BG_LIGHT, 255))
+    draw = ImageDraw.Draw(base)
     draw_header(
         draw, 4, "6-STAGE BREAKPOINT FLOW",
         "Fluid Breakpoints | ", "1920px 데스크톱부터 543px 모바일까지 6단계 반응형 전환",
@@ -382,46 +403,59 @@ def make_slide_04():
         right_badge=("6 BREAKPOINTS", "gold")
     )
 
-    # Main Full-Width Showcase Card (y=215..855, h=640)
-    my, mh = 215, 640
-    draw.rounded_rectangle([100, my, 1820, my + mh], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bp_src = Image.open(os.path.join(ASSETS_DIR, "04_breakpoints_6step.png")).convert('RGBA')
-    inner_w, inner_h = 1660, 596
-    sc = min(inner_w / bp_src.width, inner_h / bp_src.height)
-    tw, th = int(bp_src.width * sc), int(bp_src.height * sc)
-    px = 100 + (1720 - tw) // 2
-    py = my + (mh - th) // 2
-    img.paste(bp_src.resize((tw, th), Image.Resampling.LANCZOS), (px, py), bp_src.resize((tw, th), Image.Resampling.LANCZOS))
+    # 3x2 Individually Sliced Responsive Breakpoint Grid (y=215..855, h=640)
+    bps = [
+        ("@1661–1920px+", "3층 계단식 · 좌측 GNB", "좌측 메뉴를 접었다 펼 수 있는 풀 데스크톱 3층 계단식 블록 UI", "bp1_1920.png", "gold"),
+        ("@1361–1660px", "상단 헤더 · 가로 6-Col", "상단으로 헤더가 이동하며 메뉴와 START 버튼이 6컬럼으로 정렬", "bp2_1660.png", "cyan"),
+        ("@1089–1360px", "가로 5-Col 애니메이션", "우측 1개 블록이 하단 Row로 매끄럽게 애니메이션 이동", "bp3_1360.png", "cyan"),
+        ("@817–1088px", "가로 4-Col 태블릿 가로", "태블릿 가로 뷰포트에 맞춰 4컬럼 정사각형 타일로 재배치", "bp4_1088.png", "orange"),
+        ("@544–816px", "가로 3-Col 태블릿 세로", "태블릿 세로 환경에서 3컬럼 구조로 가독성과 터치 영역 최적화", "bp5_816.png", "orange"),
+        ("@543px 이하", "가로 2-Col · 모바일", "모바일 2컬럼 전환 및 프로모션 Key Image 숨김으로 로딩 경량화", "bp6_543.png", "gold"),
+    ]
+    cw = (1720 - 48) // 3
+    ch = (640 - 20) // 2
+    for idx, (bp_tag, bp_sub, bp_desc, fn, th) in enumerate(bps):
+        col, row = idx % 3, idx // 3
+        cx = 100 + col * (cw + 24)
+        cy_c = 215 + row * (ch + 20)
+        draw = ImageDraw.Draw(base)
+        draw.rounded_rectangle([cx, cy_c, cx + cw, cy_c + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        # Left: Sliced Device Screen (w=250, h=ch-28)
+        paste_framed(base, os.path.join(SLICED_DIR, fn), cx + 18, cy_c + 16, 250, ch - 32, radius=10, shadow=True, border=None)
+        # Right: Clean Vector Metadata
+        draw = ImageDraw.Draw(base)
+        tx = cx + 286
+        draw_pill(draw, left_x=tx, cy=cy_c + 44, text=f"0{idx+1}  {bp_tag}", font=get_font(9.5, 'bold'), theme=th, solid=(idx in [0, 5]), pad_x=10, height=22)
+        draw.text((tx, cy_c + 72), bp_sub, font=get_font(13, 'bold'), fill=TEXT_MAIN)
+        draw.line([(tx, cy_c + 104), (cx + cw - 24, cy_c + 104)], fill=BORDER_LIGHT, width=1)
+        lines = wrap_text(bp_desc, get_font(11, 'regular'), cx + cw - 24 - tx, draw)
+        ly = cy_c + 120
+        for l in lines[:4]:
+            draw.text((tx, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
+            ly += 21
 
     # Bottom 6-Stage Summary Strip (y=874..960, h=86)
+    draw = ImageDraw.Draw(base)
     by, bh = 874, 86
     draw.rounded_rectangle([100, by, 1820, by + bh], radius=14, fill=(15, 23, 42))
-    stages = [
-        ("@1661-1920+", "3층 계단식 · 좌측 GNB"),
-        ("@1361-1660", "상단 헤더 · 가로 6-Col"),
-        ("@1089-1360", "가로 5-Col 애니메이션"),
-        ("@817-1088", "가로 4-Col 태블릿 가로"),
-        ("@544-816", "가로 3-Col 태블릿 세로"),
-        ("@543 이하", "가로 2-Col · 키비주얼 숨김")
-    ]
     sw = 1720 // 6
-    for idx, (bp, desc) in enumerate(stages):
+    for idx, (bp_tag, bp_sub, _, _, _) in enumerate(bps):
         sx = 100 + idx * sw
         if idx > 0:
             draw.line([(sx, by + 18), (sx, by + bh - 18)], fill=(51, 65, 85), width=1)
-        draw.text((sx + sw // 2, by + 28), bp, font=get_font(12, 'black'), fill=CL_GOLD_BRIGHT if idx in [0, 5] else CL_CYAN, anchor='mm')
-        draw.text((sx + sw // 2, by + 56), desc, font=get_font(10.5, 'medium'), fill=(226, 232, 240), anchor='mm')
+        draw.text((sx + sw // 2, by + 28), bp_tag, font=get_font(12, 'black'), fill=CL_GOLD_BRIGHT if idx in [0, 5] else CL_CYAN, anchor='mm')
+        draw.text((sx + sw // 2, by + 56), bp_sub, font=get_font(10.5, 'medium'), fill=(226, 232, 240), anchor='mm')
 
     draw_footer(draw, 4)
-    img.save(os.path.join(OUT_DIR, "slide_04.png"), quality=95)
+    base.convert('RGB').save(os.path.join(OUT_DIR, "slide_04.png"), quality=95)
     print("Generated slide_04.png")
 
 # -------------------------------------------------------------
-# SLIDE 05: DYNAMIC GNB REFLOW INTERACTION
+# SLIDE 05: DYNAMIC GNB REFLOW INTERACTION — SLICED 2-CARD COMPARISON
 # -------------------------------------------------------------
 def make_slide_05():
-    img = Image.new('RGB', (W, H), BG_LIGHT)
-    draw = ImageDraw.Draw(img)
+    base = Image.new('RGBA', (W, H), (*BG_LIGHT, 255))
+    draw = ImageDraw.Draw(base)
     draw_header(
         draw, 5, "INTERACTION 01 · DYNAMIC GNB",
         "GNB Reflow Interaction | ", "GNB 개폐에 연동되는 블록 자동 감산 및 하단 Row 애니메이션",
@@ -429,22 +463,24 @@ def make_slide_05():
         right_badge=("LIVE GNB MOTION", "gold")
     )
 
-    cy, ch = 215, 745
-    # Main 2-Screen Visual Card (y=215..780, h=565)
-    draw.rounded_rectangle([100, cy, 1820, cy + 565], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    gnb_src = Image.open(os.path.join(ASSETS_DIR, "05_gnb_interaction.jpg")).convert('RGB')
-    # Crop just the 2 side-by-side monitors (y=190..480, x=50..974)
-    gnb_crop = gnb_src.crop((45, 188, 978, 482))
-    inner_w, inner_h = 1660, 485
-    sc = min(inner_w / gnb_crop.width, inner_h / gnb_crop.height)
-    tw, th = int(gnb_crop.width * sc), int(gnb_crop.height * sc)
-    px = 100 + (1720 - tw) // 2
-    py = cy + 28
-    img.paste(gnb_crop.resize((tw, th), Image.Resampling.LANCZOS), (px, py))
+    cy, ch = 215, 565
+    # 2 Separate Clean Cards with Flow Arrow between them
+    cw = 836
+    cards = [
+        (100, "STATE A · 좌측 GNB 펼침 (메뉴 1-Col + 아티클 5-Col)", "gnb_open.png", "gold"),
+        (984, "STATE B · 상단 GNB 접힘 (전체 6-Col 풀와이드 확장)", "gnb_closed.png", "cyan"),
+    ]
+    for cx, ctag, cfn, cth in cards:
+        draw = ImageDraw.Draw(base)
+        draw.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        draw_pill(draw, left_x=cx + 24, cy=cy + 32, text=ctag, font=get_font(10.5, 'bold'), theme=cth, solid=True, pad_x=12, height=26)
+        paste_framed(base, os.path.join(SLICED_DIR, cfn), cx + 24, cy + 60, cw - 48, ch - 82, radius=10, shadow=True, border=None)
 
-    # Labels right under the 2 monitors
-    draw_pill(draw, cx=530, cy=cy + 530, text="STATE A · 좌측 GNB 펼침 (메뉴 1-Col + 아티클 5-Col)", font=get_font(11, 'bold'), theme='gold', solid=True, pad_x=14, height=26)
-    draw_pill(draw, cx=1390, cy=cy + 530, text="STATE B · 상단 GNB 접힘 (전체 6-Col 풀와이드 확장)", font=get_font(11, 'bold'), theme='cyan', solid=True, pad_x=14, height=26)
+    # Center Toggle Arrow
+    draw = ImageDraw.Draw(base)
+    ay = cy + ch // 2
+    draw.polygon([(944, ay - 12), (964, ay), (944, ay + 12)], fill=CL_GOLD)
+    draw.polygon([(976, ay - 12), (956, ay), (976, ay + 12)], fill=CL_CYAN)
 
     # Bottom 3 Interaction Spec Cards (y=800..960, h=160)
     by, bh = 800, 160
@@ -456,7 +492,7 @@ def make_slide_05():
     ]
     for idx, (st, sd, th_c) in enumerate(specs):
         sx = 100 + idx * (sw + 24)
-        draw.rounded_rectangle([sx, by, sx + sw, by + bh], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw.rounded_rectangle([sx, by, sx + sw, by + bh], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
         draw_pill(draw, left_x=sx + 22, cy=by + 28, text=st, font=get_font(10.5, 'bold'), theme=th_c, pad_x=10, height=22)
         lines = wrap_text(sd, get_font(11.5, 'regular'), sw - 44, draw)
         dy = by + 56
@@ -465,15 +501,15 @@ def make_slide_05():
             dy += 21
 
     draw_footer(draw, 5)
-    img.save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
+    base.convert('RGB').save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
     print("Generated slide_05.png")
 
 # -------------------------------------------------------------
-# SLIDE 06: CONTENTS ARTICLE & HOVER INTERACTION
+# SLIDE 06: CONTENTS ARTICLE & HOVER INTERACTION — SLICED 2-CARD COMPARISON
 # -------------------------------------------------------------
 def make_slide_06():
-    img = Image.new('RGB', (W, H), BG_LIGHT)
-    draw = ImageDraw.Draw(img)
+    base = Image.new('RGBA', (W, H), (*BG_LIGHT, 255))
+    draw = ImageDraw.Draw(base)
     draw_header(
         draw, 6, "INTERACTION 02 · CONTENTS ARTICLE",
         "Contents & Hover UX | ", "유저 참여를 유도하는 아티클 카드 기본 vs 롤오버 인터랙션",
@@ -481,22 +517,23 @@ def make_slide_06():
         right_badge=("HOVER ENGAGEMENT", "gold")
     )
 
-    cy = 215
-    draw.rounded_rectangle([100, cy, 1820, cy + 565], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    ct_src = Image.open(os.path.join(ASSETS_DIR, "06_contents_hover.jpg")).convert('RGB')
-    # Crop the 2 side-by-side monitors (y=176..464, x=50..974)
-    ct_crop = ct_src.crop((48, 176, 976, 464))
-    inner_w, inner_h = 1660, 485
-    sc = min(inner_w / ct_crop.width, inner_h / ct_crop.height)
-    tw, th = int(ct_crop.width * sc), int(ct_crop.height * sc)
-    px = 100 + (1720 - tw) // 2
-    py = cy + 28
-    img.paste(ct_crop.resize((tw, th), Image.Resampling.LANCZOS), (px, py))
+    cy, ch = 215, 565
+    cw = 836
+    cards = [
+        (100, "DEFAULT · 메인 아티클 기본 상태 (대표 이미지 & 바로가기 제목)", "hover_default.png", "dark"),
+        (984, "HOVER · 아티클 롤오버 상태 (최신 데이터 & 골드/시안 피드백)", "hover_active.png", "gold"),
+    ]
+    for cx, ctag, cfn, cth in cards:
+        draw = ImageDraw.Draw(base)
+        draw.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        draw_pill(draw, left_x=cx + 24, cy=cy + 32, text=ctag, font=get_font(10.5, 'bold'), theme=cth, solid=True, pad_x=12, height=26)
+        paste_framed(base, os.path.join(SLICED_DIR, cfn), cx + 24, cy + 60, cw - 48, ch - 82, radius=10, shadow=True, border=None)
 
-    draw_pill(draw, cx=530, cy=cy + 530, text="DEFAULT · 메인 아티클 기본 상태 (대표 이미지 & 바로가기 제목)", font=get_font(11, 'bold'), theme='dark', solid=True, pad_x=14, height=26)
-    draw_pill(draw, cx=1390, cy=cy + 530, text="HOVER · 아티클 롤오버 상태 (최신 데이터 & 골드/시안 컬러 피드백)", font=get_font(11, 'bold'), theme='gold', solid=True, pad_x=14, height=26)
+    draw = ImageDraw.Draw(base)
+    ay = cy + ch // 2
+    for off, col in [(-8, BORDER_LIGHT), (0, CL_GOLD), (8, CL_GOLD_DARK)]:
+        draw.polygon([(958 + off - 6, ay - 11), (958 + off + 6, ay), (958 + off - 6, ay + 11)], fill=col)
 
-    # Bottom 3 Engagement Specs (y=800..960)
     by, bh = 800, 160
     sw = (1720 - 48) // 3
     specs = [
@@ -506,7 +543,7 @@ def make_slide_06():
     ]
     for idx, (st, sd, th_c) in enumerate(specs):
         sx = 100 + idx * (sw + 24)
-        draw.rounded_rectangle([sx, by, sx + sw, by + bh], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw.rounded_rectangle([sx, by, sx + sw, by + bh], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
         draw_pill(draw, left_x=sx + 22, cy=by + 28, text=st, font=get_font(10.5, 'bold'), theme=th_c, pad_x=10, height=22)
         lines = wrap_text(sd, get_font(11.5, 'regular'), sw - 44, draw)
         dy = by + 56
@@ -515,15 +552,15 @@ def make_slide_06():
             dy += 21
 
     draw_footer(draw, 6)
-    img.save(os.path.join(OUT_DIR, "slide_06.png"), quality=95)
+    base.convert('RGB').save(os.path.join(OUT_DIR, "slide_06.png"), quality=95)
     print("Generated slide_06.png")
 
 # -------------------------------------------------------------
-# SLIDE 07: 6 CORE SUB-PAGES MULTI-SCREEN GALLERY
+# SLIDE 07: 6 CORE SUB-PAGES MULTI-SCREEN GALLERY — SLICED 3x2 CARDS
 # -------------------------------------------------------------
 def make_slide_07():
-    img = Image.new('RGB', (W, H), BG_LIGHT)
-    draw = ImageDraw.Draw(img)
+    base = Image.new('RGBA', (W, H), (*BG_LIGHT, 255))
+    draw = ImageDraw.Draw(base)
     draw_header(
         draw, 7, "PRODUCTION SUB-PAGES GALLERY",
         "6 Core Sub-Pages | ", "로그인부터 다운로드까지 일관된 게임 세계관 6대 상용 화면",
@@ -531,19 +568,33 @@ def make_slide_07():
         right_badge=("6-SCREEN GALLERY", "gold")
     )
 
-    cy, ch = 215, 745
-    draw.rounded_rectangle([100, cy, 1820, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-
-    sub_src = Image.open(os.path.join(ASSETS_DIR, "07_subpages_6screens.png")).convert('RGBA')
-    inner_w, inner_h = 1640, 685
-    sc = min(inner_w / sub_src.width, inner_h / sub_src.height)
-    tw, th = int(sub_src.width * sc), int(sub_src.height * sc)
-    px = 100 + (1720 - tw) // 2
-    py = cy + (ch - th) // 2
-    img.paste(sub_src.resize((tw, th), Image.Resampling.LANCZOS), (px, py), sub_src.resize((tw, th), Image.Resampling.LANCZOS))
+    subs = [
+        ("01. 로그인", "넥슨 계정 연동 오버레이 로그인 팝업으로 페이지 이탈 없이 즉시 인증", "sub1_login.png", "dark"),
+        ("02. 무비 플레이어", "영상 아티클 클릭 시 배경을 유지한 채 즉시 재생되는 인페이지 플레이어", "sub2_movie.png", "gold"),
+        ("03. 게임소개", "클로저스 세계관과 캐릭터 프로필을 일러스트 중심으로 전달하는 스토리 뷰", "sub3_intro.png", "cyan"),
+        ("04. GM노트", "운영진이 유저에게 개발 소식과 이벤트를 전하는 매거진형 커뮤니케이션 보드", "sub4_gmnote.png", "orange"),
+        ("05. 자유게시판", "고밀도 커뮤니티 리스트와 우측 캐릭터 비주얼을 조화시킨 게시판 UI", "sub5_board.png", "cyan"),
+        ("06. 다운로드", "클라이언트 설치 버튼·권장사양·그래픽 드라이버를 한눈에 정리한 설치 페이지", "sub6_download.png", "gold"),
+    ]
+    cw = (1720 - 48) // 3
+    ch = (745 - 24) // 2
+    for idx, (stitle, sdesc, sfn, sth) in enumerate(subs):
+        col, row = idx % 3, idx // 3
+        cx = 100 + col * (cw + 24)
+        cy_c = 215 + row * (ch + 24)
+        draw = ImageDraw.Draw(base)
+        draw.rounded_rectangle([cx, cy_c, cx + cw, cy_c + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        paste_framed(base, os.path.join(SLICED_DIR, sfn), cx + 18, cy_c + 16, cw - 36, 252, radius=10, shadow=True, border=None)
+        draw = ImageDraw.Draw(base)
+        bw = draw_pill(draw, left_x=cx + 22, cy=cy_c + 294, text=stitle, font=get_font(10, 'bold'), theme=sth, solid=True, pad_x=10, height=22)
+        lines = wrap_text(sdesc, get_font(10.5, 'regular'), cw - 44, draw)
+        ly = cy_c + 314
+        for l in lines[:2]:
+            draw.text((cx + 22, ly), l, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
+            ly += 19
 
     draw_footer(draw, 7)
-    img.save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
+    base.convert('RGB').save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
     print("Generated slide_07.png")
 
 # -------------------------------------------------------------
