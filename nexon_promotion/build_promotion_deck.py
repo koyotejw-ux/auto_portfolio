@@ -353,13 +353,13 @@ def make_slide_03():
     # Col 1: Landing Promotion (x=100, w=770)
     c1x, c1w = 100, 770
     draw.rounded_rectangle([c1x, cy, c1x + c1w, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw1 = draw_pill(draw, left_x=c1x + 22, cy=cy + 30, text="01. LANDING PROMOTION", font=get_font(9.5, 'bold'), theme='orange', solid=True, pad_x=10, height=22)
-    draw.text((c1x + 22 + bw1 + 10, cy + 30), "단독 이벤트 랜딩 · 선물이 땅땅땅 빵!", font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    bw1 = draw_pill(draw, left_x=c1x + 22, cy=cy + 30, text="01. GATE PROMOTION", font=get_font(9.5, 'bold'), theme='orange', solid=True, pad_x=10, height=22)
+    draw.text((c1x + 22 + bw1 + 10, cy + 30), "가로형 전면 게이트 · 선물이 땅땅땅 빵!", font=get_font(12.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
     paste_framed(base, os.path.join(SLICED_DIR, "p25_cl_landing.png"), c1x + 22, cy + 56, c1w - 44, 415, radius=10)
     draw = ImageDraw.Draw(base)
     draw.rounded_rectangle([c1x + 22, cy + 486, c1x + c1w - 22, cy + ch - 18], radius=10, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw.text((c1x + 38, cy + 506), "대형 단독 랜딩페이지 : 강렬한 캐릭터 키비주얼 + 4단계 참여 가이드로 공식친구 전환 극대화", font=get_font(11, 'semibold'), fill=TEXT_MAIN)
-    draw.text((c1x + 38, cy + 528), "외부 광고·메인 배너 유입 트래픽이 최종 도달하는 전환(Conversion) 거점 페이지", font=get_font(10.5, 'regular'), fill=TEXT_SUB)
+    draw.text((c1x + 38, cy + 504), "전면 게이트 프로모션 : 강렬한 키비주얼 + 4단계 참여 보드로 즉각 전환 유도", font=get_font(11.5, 'bold'), fill=TEXT_MAIN)
+    draw.text((c1x + 38, cy + 528), "유저 접속·광고 유입 시 가장 먼저 마주하는 가로형 전면(Gate) 거점 페이지", font=get_font(10.5, 'regular'), fill=TEXT_SUB)
 
     # Col 2: In-Site Promotion (x=894, w=320)
     c2x, c2w = 894, 320
@@ -445,11 +445,11 @@ def make_slide_04():
     paste_framed(base, tmp_main, rx + 22, cy + 20, 620, r1h - 40, radius=10, shadow=True)
     draw = ImageDraw.Draw(base)
     tx1 = rx + 664
-    draw_pill(draw, left_x=tx1, cy=cy + 44, text="01. MAIN PROMOTION & PARALLAX", font=get_font(9.5, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
-    draw.text((tx1, cy + 72), "오픈기념 BIG 이벤트 & 3단 레이어 합성", font=get_font(15, 'bold'), fill=TEXT_MAIN)
-    d_r1 = "배경(신비로운 숲) · 광원 파티클 · 캐릭터(전경)를 3개 레이어로 분리 설계해 역동적인 깊이감을 구현했습니다.\n\n하단 3분할 슬라이더(검성회·빅3이벤트·지목문)로 주요 캠페인 탐색과 GAME START 전환 동선을 직관화했습니다."
+    draw_pill(draw, left_x=tx1, cy=cy + 44, text="GATE PROMOTION 01 · PARALLAX", font=get_font(9.5, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
+    draw.text((tx1, cy + 72), "오픈기념 BIG 이벤트 게이트 프로모션", font=get_font(16, 'bold'), fill=TEXT_MAIN)
+    d_r1 = "배경·광원 파티클·캐릭터를 3단 패럴랙스로 분리해 압도적 입체감을 구현한 가로형 전면 게이트 페이지입니다.\n\n하단 3분할 슬라이더로 핵심 캠페인과 GAME START 전환 동선을 직관화했습니다."
     lines_r1 = wrap_text(d_r1, get_font(11.5, 'regular'), rx + rw - 28 - tx1, draw)
-    ly = cy + 114
+    ly = cy + 116
     for l in lines_r1[:7]:
         if l == "":
             ly += 10
@@ -461,8 +461,8 @@ def make_slide_04():
     r2y, r2h = 598, 362
     cw2 = (rw - 20) // 2
     row2_items = [
-        ("02. LEVEL WARP PROJECT", "만렙해제 레벨워프 프로젝트", "메탈릭 사이버 타이포그래피와 직관적 보상 단계 UI로 고속 성장 이벤트의 기대감을 극대화했습니다.", "hero_levelwarp.png", "blue"),
-        ("03. SPRING ROULETTE", "영웅의 봄 참여형 룰렛 이벤트", "화사한 봄 톤과 직접 돌려 보상을 획득하는 룰렛 보드 게이미피케이션으로 일일 접속을 유도했습니다.", "hero_spring_roulette.png", "lime"),
+        ("GATE PROMO 02", "만렙해제 레벨워프 프로젝트", "메탈릭 사이버 타이포와 보상 단계 UI로 고속 성장 기대감 극대화", "hero_levelwarp.png", "blue"),
+        ("GATE PROMO 03", "영웅의 봄 참여형 룰렛", "봄 톤과 룰렛 보드 게이미피케이션으로 일일 접속 유도", "hero_spring_roulette.png", "lime"),
     ]
     for i, (ptag, ptitle, pdesc, pfn, pth) in enumerate(row2_items):
         cx2 = rx + i * (cw2 + 20)
@@ -470,12 +470,12 @@ def make_slide_04():
         draw.rounded_rectangle([cx2, r2y, cx2 + cw2, r2y + r2h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
         paste_framed(base, os.path.join(SLICED_ALL, pfn), cx2 + 18, r2y + 16, cw2 - 36, 224, radius=10, shadow=True)
         draw = ImageDraw.Draw(base)
-        bw_p = draw_pill(draw, left_x=cx2 + 20, cy=r2y + 266, text=ptag, font=get_font(9, 'bold'), theme=pth, pad_x=9, height=20)
-        draw.text((cx2 + 20 + bw_p + 10, r2y + 266), ptitle, font=get_font(11.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
-        lines2 = wrap_text(pdesc, get_font(10.5, 'regular'), cw2 - 40, draw)
-        ly = r2y + 292
+        bw_p = draw_pill(draw, left_x=cx2 + 20, cy=r2y + 266, text=ptag, font=get_font(9, 'bold'), theme=pth, solid=True, pad_x=9, height=20)
+        draw.text((cx2 + 20 + bw_p + 10, r2y + 266), ptitle, font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        lines2 = wrap_text(pdesc, get_font(11, 'regular'), cw2 - 40, draw)
+        ly = r2y + 294
         for l in lines2[:2]:
-            draw.text((cx2 + 20, ly), l, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
+            draw.text((cx2 + 20, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 19
 
     draw_footer(draw, 4)
@@ -502,11 +502,11 @@ def make_vertical_2row_slide(slide_num, cat, title_dark, title_accent, subtitle,
         paste_framed(base, os.path.join(SLICED_ALL, rfn), lx + 18, ry + 16, lw - 36, 224, radius=10, shadow=True)
         draw = ImageDraw.Draw(base)
         bw = draw_pill(draw, left_x=lx + 20, cy=ry + 266, text=rtag, font=get_font(9.5, 'bold'), theme=rth, solid=True, pad_x=10, height=22)
-        draw.text((lx + 20 + bw + 12, ry + 266), rtitle, font=get_font(12, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        draw.text((lx + 20 + bw + 12, ry + 266), rtitle, font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
         lines = wrap_text(rdesc, get_font(11, 'regular'), lw - 40, draw)
-        ly = ry + 292
+        ly = ry + 294
         for l in lines[:2]:
-            draw.text((lx + 20, ly), l, font=get_font(11, 'regular'), fill=(51, 65, 85))
+            draw.text((lx + 20, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 20
 
     # CENTER ZONE: 2 Full-Height Vertical Cards (x=800..1516, h=745 — 세로로 끝까지 배치!)
@@ -561,8 +561,8 @@ def make_slide_06_elsword():
     # Left 2 Horizontal Rows with Descriptions (x=100..772, w=672)
     lx, lw = 100, 672
     rows = [
-        (cy, 363, ("01. NEW JOB UPDATE", "전문직업 대규모 업데이트 메인", "네온 퍼플·스포트라이트 대비와 3종 전문직업 아이콘 셀렉터로 신규 시스템의 기대감을 극대화했습니다.", "el_wide1_job.png", "blue")),
-        (cy + 383, 362, ("02. PVP SEASON III", "엘소드 대전 시즌 III 키비주얼", "화염 이펙트와 캐릭터 9인 라인업 구도를 결합해 대규모 PVP 시즌 개막의 긴장감과 액션을 전달했습니다.", "el_wide2_pvp.png", "orange")),
+        (cy, 363, ("GATE PROMO 01", "전문직업 대규모 업데이트", "네온 퍼플·스포트라이트 대비와 3종 전문직업 셀렉터로 신규 시스템 몰입감 극대화", "el_wide1_job.png", "blue")),
+        (cy + 383, 362, ("GATE PROMO 02", "엘소드 대전 시즌 III 게이트", "화염 이펙트와 캐릭터 9인 라인업 구도로 대규모 PVP 시즌 개막 임팩트 전달", "el_wide2_pvp.png", "orange")),
     ]
     for ry, rh, (rtag, rtitle, rdesc, rfn, rth) in rows:
         draw = ImageDraw.Draw(base)
@@ -570,11 +570,11 @@ def make_slide_06_elsword():
         paste_framed(base, os.path.join(SLICED_ALL, rfn), lx + 18, ry + 16, lw - 36, 224, radius=10, shadow=True)
         draw = ImageDraw.Draw(base)
         bw = draw_pill(draw, left_x=lx + 20, cy=ry + 266, text=rtag, font=get_font(9.5, 'bold'), theme=rth, solid=True, pad_x=10, height=22)
-        draw.text((lx + 20 + bw + 12, ry + 266), rtitle, font=get_font(12, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        draw.text((lx + 20 + bw + 12, ry + 266), rtitle, font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
         lines = wrap_text(rdesc, get_font(11, 'regular'), lw - 40, draw)
-        ly = ry + 292
+        ly = ry + 294
         for l in lines[:2]:
-            draw.text((lx + 20, ly), l, font=get_font(11, 'regular'), fill=(51, 65, 85))
+            draw.text((lx + 20, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 20
 
     # Center Full-Height Vertical (x=792..1168, w=376, h=745)
@@ -629,8 +629,8 @@ def make_slide_11_fifa3():
     # Left 2 Horizontal Rows with Descriptions (x=100..776, w=676)
     lx, lw = 100, 676
     rows = [
-        (cy, 363, ("01. GP REWARD EVENT", "GP 경품 교환 스타디움 이벤트", "잔디 구장과 3D 스포트라이트 포디움 연출로 실제 경품의 가치를 높이고 직관적 교환 동선을 설계했습니다.", "ff_wide1_gp.png", "lime")),
-        (cy + 383, 362, ("02. OFFICIAL PORTAL", "메시·박지성 키비주얼 공식 포털 개편", "깔끔한 화이트·블루 포털 그리드 위에 스타 선수 키비주얼과 경기·커뮤니티 퀵메뉴를 직관적으로 배치했습니다.", "ff_wide2_maint.png", "blue")),
+        (cy, 363, ("GATE PROMO 01", "GP 경품 교환 게이트 프로모션", "잔디 구장과 3D 스포트라이트 포디움 연출로 실물 경품 가치와 교환 참여율 강화", "ff_wide1_gp.png", "lime")),
+        (cy + 383, 362, ("OFFICIAL PORTAL", "메시·박지성 공식 포털 개편", "화이트·블루 포털 그리드 위에 스타 선수 키비주얼과 핵심 퀵메뉴 직관 배치", "ff_wide2_maint.png", "blue")),
     ]
     for ry, rh, (rtag, rtitle, rdesc, rfn, rth) in rows:
         draw = ImageDraw.Draw(base)
@@ -638,25 +638,25 @@ def make_slide_11_fifa3():
         paste_framed(base, os.path.join(SLICED_ALL, rfn), lx + 18, ry + 16, lw - 36, 224, radius=10, shadow=True)
         draw = ImageDraw.Draw(base)
         bw = draw_pill(draw, left_x=lx + 20, cy=ry + 266, text=rtag, font=get_font(9.5, 'bold'), theme=rth, solid=True, pad_x=10, height=22)
-        draw.text((lx + 20 + bw + 12, ry + 266), rtitle, font=get_font(12, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        draw.text((lx + 20 + bw + 12, ry + 266), rtitle, font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
         lines = wrap_text(rdesc, get_font(11, 'regular'), lw - 40, draw)
-        ly = ry + 292
+        ly = ry + 294
         for l in lines[:2]:
-            draw.text((lx + 20, ly), l, font=get_font(11, 'regular'), fill=(51, 65, 85))
+            draw.text((lx + 20, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
             ly += 20
 
-    # Center 2 Horizontal Rows: Main Portal + 2 Vertical Events (x=796..1464, w=668)
+    # Center 2 Horizontal Rows: Maintenance Gate + 2 Vertical Events (x=796..1464, w=668)
     mx, mw = 796, 668
     draw = ImageDraw.Draw(base)
     draw.rounded_rectangle([mx, cy, mx + mw, cy + 363], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
     paste_framed(base, os.path.join(SLICED_ALL, "ff_portal_main.png"), mx + 18, cy + 16, mw - 36, 224, radius=10, shadow=True)
     draw = ImageDraw.Draw(base)
-    bw_m = draw_pill(draw, left_x=mx + 20, cy=cy + 266, text="03. MAINTENANCE UX", font=get_font(9.5, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
-    draw.text((mx + 20 + bw_m + 12, cy + 266), "서비스 점검 플립 카운트다운", font=get_font(12, 'bold'), fill=TEXT_MAIN, anchor='lm')
-    lines_m = wrap_text("플립 시계 모티브의 실시간 점검 카운트다운과 명료한 안내 카드로 유저의 대기 피로도를 낮췄습니다.", get_font(11, 'regular'), mw - 40, draw)
-    ly = cy + 292
+    bw_m = draw_pill(draw, left_x=mx + 20, cy=cy + 266, text="GATE · MAINTENANCE", font=get_font(9.5, 'bold'), theme='blue', solid=True, pad_x=10, height=22)
+    draw.text((mx + 20 + bw_m + 12, cy + 266), "서비스 점검 플립 카운트다운", font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    lines_m = wrap_text("플립 시계 모티브 실시간 카운트다운과 명료한 점검 안내로 유저 대기 피로도 최소화", get_font(11, 'regular'), mw - 40, draw)
+    ly = cy + 294
     for l in lines_m[:2]:
-        draw.text((mx + 20, ly), l, font=get_font(11, 'regular'), fill=(51, 65, 85))
+        draw.text((mx + 20, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
         ly += 20
 
     # Center Row 2: 2 Side-by-Side Event Pages (y=598..960, h=362)
@@ -855,82 +855,87 @@ def make_slide_14():
     print("Generated slide_14.png")
 
 # -------------------------------------------------------------
-# SLIDE 15: OUTCOMES & STAR RETROSPECTIVE
+# SLIDE 15: OUTCOMES & STAR RETROSPECTIVE (RECALIBRATED HIERARCHY)
 # -------------------------------------------------------------
 def make_slide_15():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
         draw, 15, "OUTCOMES & RETROSPECTIVE",
-        "Outcomes & STAR | ", "넥슨 11대 대표 IP 온·오프라인 프로모션 아카이브 성과 및 회고",
-        "운영 웹·배너 프로세스부터 11개 핵심 게임 타이틀과 오프라인 랩핑 버스까지 아우른 프로모션 아트 디렉션 전략과 STAR 회고",
+        "Outcomes & STAR | ", "넥슨 11대 대표 IP 온·오프라인 프로모션 성과 및 회고",
+        "게이트 프로모션·세로형 이벤트·운영 포털·오프라인 랩핑까지 멀티 장르 아카이브 핵심 성과 요약",
         right_badge=("ARCHIVE SUMMARY", "blue")
     )
 
-    # TIER 1: 4-GENRE ART DIRECTION MATRIX (y=215..475)
-    t1_y, t1_h = 215, 260
-    gw = 412
+    # TIER 1: 4 HIGH-IMPACT KPI HERO CARDS (y=215..385, h=170)
+    t1_y, t1_h, kw = 215, 170, 412
+    kpis = [
+        ("FLAGSHIP IP", "11 Titles", "넥슨코리아 대표 11대 게임", "RPG · 액션 · 캐주얼 · 스포츠 전 장르", "blue"),
+        ("CAMPAIGNS", "50+ Live", "게이트 · 세로형 · 배너 완수", "전면 게이트 · 참여형 이벤트 · 운영 포털", "lime"),
+        ("OMNI-CHANNEL", "Web + OOH", "온·오프라인 통합 브랜딩", "5단 채널 배너 · 삼국지를 품다 랩핑 버스", "orange"),
+        ("CONTRIBUTION", "100%", "아트 디렉션 · UX/UI 전담", "컨셉 도출부터 키비주얼·최종 구현 총괄", "blue")
+    ]
+    for idx, (kb, kv, kt, kd, kth) in enumerate(kpis):
+        mx = 100 + idx * (kw + 24)
+        draw.rounded_rectangle([mx, t1_y, mx + kw, t1_y + t1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        draw_pill(draw, left_x=mx + 24, cy=t1_y + 30, text=kb, font=get_font(9.5, 'bold'), theme=kth, pad_x=10, height=22)
+        vc = NX_BLUE if kth == 'blue' else (NX_LIME_DARK if kth == 'lime' else NX_ORANGE)
+        draw.text((mx + 24, t1_y + 52), kv, font=get_font(34, 'black'), fill=vc)
+        draw.text((mx + 24, t1_y + 110), kt, font=get_font(13.5, 'bold'), fill=TEXT_MAIN)
+        draw.text((mx + 24, t1_y + 136), kd, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
+
+    # TIER 2: 4-GENRE COMPACT ART DIRECTION STRIP (y=405..575, h=170)
+    t2_y, t2_h, gw = 405, 170, 412
     genres = [
-        ("ACTION & MARTIAL RPG", "영웅시대 · 클로저스 · 엘소드", "blue",
-         "패럴랙스 레이어 합성, 강렬한 화염·네온 이펙트, 5단 채널 배너 계층화로 신규 업데이트 몰입감과 전환율 극대화"),
-        ("CASUAL & ARCADE", "크아 · 카트라이더 · 에버플래닛", "lime",
-         "오락실 캐비닛·칠판 능력시험·퍼즐·현상수배 등 위트 있는 게이미피케이션 인터랙션으로 폭넓은 유저 참여 유도"),
-        ("CLASSIC & CROSS-PLATFORM", "바람 · 테일즈위버 · 삼국지를 품다 · 군주", "orange",
-         "챕터별 메인 교체 시스템, 수묵·서사적 일러스트, 오프라인 랩핑 버스까지 온·오프라인 통합 브랜딩 구현"),
+        ("ACTION & MARTIAL", "영웅시대 · 클로저스 · 엘소드", "blue",
+         "패럴랙스 게이트 프로모션 & 5단 채널 배너 계층화로 업데이트 전환율 극대화"),
+        ("CASUAL & ARCADE", "크아 · 카트 · 에버플래닛", "lime",
+         "오락실·능력시험·퍼즐 등 참여형 게이미피케이션으로 폭넓은 유저 유입"),
+        ("CLASSIC & OOH", "바람 · 테일즈위버 · 삼국지 · 군주", "orange",
+         "챕터별 메인 교체, 수묵 캘리그래피, 오프라인 랩핑 버스까지 통합 확장"),
         ("REALISTIC SPORTS", "EA SPORTS FIFA ONLINE 3", "dark",
-         "스타디움 3D 공간감, 실시간 점검 카운트다운, 직관적 GP 경품·넥슨캐시 충전 UX로 신뢰감과 기대감 동시 확보")
+         "스타디움 3D 공간감, 점검 카운트다운, 넥슨캐시 결제 UI로 신뢰감 확보")
     ]
     for idx, (gb, gt, gth, gd) in enumerate(genres):
         gx = 100 + idx * (gw + 24)
-        draw.rounded_rectangle([gx, t1_y, gx + gw, t1_y + t1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=gx + 24, cy=t1_y + 34, text=gb, font=get_font(9.5, 'bold'), theme=gth, solid=(idx == 0), pad_x=10, height=22)
-        draw.text((gx + 24, t1_y + 66), gt, font=get_font(14, 'bold'), fill=TEXT_MAIN)
-        draw.line([(gx + 24, t1_y + 100), (gx + gw - 24, t1_y + 100)], fill=BORDER_LIGHT, width=1)
-        lines = wrap_text(gd, get_font(11.5, 'regular'), gw - 48, draw)
-        dy = t1_y + 118
-        for l in lines[:5]:
-            draw.text((gx + 24, dy), l, font=get_font(11.5, 'regular'), fill=TEXT_SUB)
-            dy += 22
+        draw.rounded_rectangle([gx, t2_y, gx + gw, t2_y + t2_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        draw_pill(draw, left_x=gx + 24, cy=t2_y + 30, text=gb, font=get_font(9, 'bold'), theme=gth, solid=(idx == 0), pad_x=10, height=22)
+        draw.text((gx + 24, t2_y + 58), gt, font=get_font(14.5, 'bold'), fill=TEXT_MAIN)
+        draw.line([(gx + 24, t2_y + 92), (gx + gw - 24, t2_y + 92)], fill=BORDER_LIGHT, width=1)
+        lines = wrap_text(gd, get_font(11, 'regular'), gw - 48, draw)
+        dy = t2_y + 108
+        for l in lines[:2]:
+            draw.text((gx + 24, dy), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
+            dy += 21
 
-    # TIER 2: 4 QUANTITATIVE KPI CARDS (y=495..620)
-    t2_y, t2_h, mw = 495, 125, 412
-    kpis = [
-        ("FLAGSHIP IP", "11 Titles", "넥슨코리아 대표 11대 게임", "무협·이능·캐주얼·클래식 RPG·스포츠 전 장르", "blue"),
-        ("DELIVERABLES", "50+ Live", "대형 업데이트 & 이벤트 완수", "운영 웹 · 랜딩 · 참여형 이벤트 · 배너 · 랩핑 버스", "lime"),
-        ("CONTRIBUTION", "100%", "아트 디렉션 & 디자인 전담", "운영 프로세스 정립부터 키비주얼·UI 마무리 총괄", "blue"),
-        ("OMNI-CHANNEL", "Web + OOH", "온·오프라인 통합 캠페인", "인게임/메인/컨텐츠 배너 · 랩핑 버스 4면 전개도", "orange")
-    ]
-    for idx, (kb, kv, kt, kd, kth) in enumerate(kpis):
-        mx = 100 + idx * (mw + 24)
-        draw.rounded_rectangle([mx, t2_y, mx + mw, t2_y + t2_h], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=mx + 22, cy=t2_y + 24, text=kb, font=get_font(9, 'bold'), theme=kth, pad_x=8, height=18)
-        vc = NX_BLUE if kth == 'blue' else (NX_LIME_DARK if kth == 'lime' else NX_ORANGE)
-        draw.text((mx + 22, t2_y + 42), kv, font=get_font(26, 'black'), fill=vc)
-        draw.text((mx + 22, t2_y + 82), kt, font=get_font(12, 'bold'), fill=TEXT_MAIN)
-        draw.text((mx + 22, t2_y + 102), kd, font=get_font(10, 'regular'), fill=TEXT_SUB)
-
-    # TIER 3: STAR RETROSPECTIVE (y=640..960)
-    sy, sw, sh = 640, 1720, 320
-    draw.rounded_rectangle([100, sy, 100 + sw, sy + sh], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    bw_s = draw_pill(draw, left_x=126, cy=sy + 32, text="SENIOR ART DIRECTION RETROSPECTIVE (STAR)", font=get_font(10, 'bold'), theme='blue', solid=True, pad_x=12, height=24)
-    draw.text((126 + bw_s + 16, sy + 32), "장르별 브랜드 톤앤매너와 온·오프라인 프로모션 시스템을 결합한 넥슨 아카이브 회고", font=get_font(15, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    # TIER 3: RECALIBRATED STAR RETROSPECTIVE (y=595..960, h=365)
+    sy, sw, sh = 595, 1720, 365
+    draw.rounded_rectangle([100, sy, 100 + sw, sy + sh], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_s = draw_pill(draw, left_x=126, cy=sy + 34, text="SENIOR RETROSPECTIVE (STAR)", font=get_font(10, 'bold'), theme='blue', solid=True, pad_x=12, height=24)
+    draw.text((126 + bw_s + 16, sy + 34), "핵심만 정리한 넥슨 멀티 장르 프로모션 아트 디렉션 회고", font=get_font(16, 'bold'), fill=TEXT_MAIN, anchor='lm')
 
     stars = [
-        ("S · Situation (상황)", "넥슨코리아의 다양한 라이브 게임(RPG·캐주얼·스포츠)들은 매 시즌 대규모 업데이트와 이벤트마다 유저의 시선을 즉각 사로잡고 실제 게임 접속과 참여로 이어지는 차별화된 비주얼이 필요했습니다."),
-        ("T · Task (과제)", "빠른 라이브 서비스 일정 속에서도 각 게임 IP 고유의 세계관을 해치지 않으면서, 공식 웹사이트 챕터 교체부터 랜딩·배너·오프라인 매체까지 일관된 프로모션 UX/UI를 구축해야 했습니다."),
-        ("A · Action (실행)", "챕터별 모듈형 메인 교체와 5단 채널 배너 계층을 정립하고, 장르별 키비주얼(레이어 합성·커스텀 타이포)과 게이미피케이션 UI, 오프라인 랩핑 버스까지 통합 아트 디렉션을 수행했습니다."),
-        ("R · Result (성과)", "영웅시대·클로저스·피파3·에버플래닛·삼국지를 품다·군주 등 11대 핵심 타이틀의 50건 이상 대형 캠페인을 성공적으로 론칭하며 멀티 장르 프로모션 디자인 역량을 입증했습니다.")
+        ("S · Situation", "시즌별 즉각 주목도 확보 필요",
+         "11대 라이브 게임의 대규모 업데이트마다 유저 시선을 단번에 사로잡는 차별화된 게이트·이벤트 비주얼이 필수였습니다.", "blue"),
+        ("T · Task", "빠른 일정 속 IP 톤앤매너 수호",
+         "짧은 라이브 주기 안에서도 각 게임 세계관을 유지하며 복잡한 보상·참여 조건을 직관적 UX로 구조화해야 했습니다.", "lime"),
+        ("A · Action", "게이트·세로형·배너 체계화",
+         "모듈형 챕터 교체와 5단 채널 배너 계층을 정립하고, 전면 게이트·참여형 UX·오프라인 랩핑 버스까지 통합 디렉션했습니다.", "orange"),
+        ("R · Result", "11대 IP · 50+ 캠페인 완수",
+         "전 장르를 아우르는 50건 이상의 대형 프로모션을 100% 전담 완수하며 실전 프로모션 UX/UI 역량을 입증했습니다.", "blue")
     ]
     sc_w = (sw - 52 - 60) // 4
-    for idx, (st, sdesc) in enumerate(stars):
+    for idx, (st, shead, sdesc, sth) in enumerate(stars):
         sx = 126 + idx * (sc_w + 20)
-        draw.rounded_rectangle([sx, sy + 66, sx + sc_w, sy + sh - 22], radius=12, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=sx + 18, cy=sy + 92, text=st, font=get_font(10, 'bold'), theme='blue' if idx in [0, 3] else 'lime', pad_x=10, height=22)
-        lines = wrap_text(sdesc, get_font(11, 'regular'), sc_w - 36, draw)
-        ly = sy + 120
-        for l in lines:
-            draw.text((sx + 18, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
-            ly += 21
+        draw.rounded_rectangle([sx, sy + 72, sx + sc_w, sy + sh - 24], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw_pill(draw, left_x=sx + 20, cy=sy + 100, text=st, font=get_font(10, 'bold'), theme=sth, pad_x=10, height=22)
+        draw.text((sx + 20, sy + 128), shead, font=get_font(14, 'bold'), fill=TEXT_MAIN)
+        draw.line([(sx + 20, sy + 160), (sx + sc_w - 20, sy + 160)], fill=BORDER_LIGHT, width=1)
+        lines = wrap_text(sdesc, get_font(11.5, 'regular'), sc_w - 40, draw)
+        ly = sy + 178
+        for l in lines[:4]:
+            draw.text((sx + 20, ly), l, font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+            ly += 22
 
     draw_footer(draw, 15)
     img.save(os.path.join(OUT_DIR, "slide_15.png"), quality=95)
@@ -943,59 +948,59 @@ if __name__ == '__main__':
     make_slide_04()
     make_vertical_2row_slide(
         5, "TITLE 02 · CLOSERS (클로저스)", "클로저스 | ", "CBT 론칭 · 넥슨플레이 공식친구 · 신규 던전 프로모션",
-        "이능 액션 RPG '클로저스'의 론칭 CBT 테스터 모집부터 라이브 업데이트 훈련 프로그램, 코믹스·설맞이 배너까지 통합 제작했습니다.",
+        "가로형 전면 게이트 프로모션부터 세로형 던전 미션·코믹스·시즌 배너까지 통합 제작했습니다.",
         ("PSYCHIC ACTION", "orange"),
-        ("01. NEXON PLAY", "선물이 땅땅땅 빵! 공식친구", "강렬한 화염과 캐릭터 일러스트, 4단계 참여 보드로 넥슨플레이 공식친구 전환율을 극대화했습니다.", "cl_wide1_gift.png", "orange"),
-        ("02. CBT LAUNCH", "클로저스 CBT 테스터 모집", "육각형 헥사곤 UI와 역동적인 팀 키비주얼을 결합해 첫 비공개 테스트 신청 동선을 명료화했습니다.", "cl_wide2_cbt.png", "blue"),
+        ("GATE PROMO 01", "선물이 땅땅땅 빵! 게이트", "강렬한 화염 키비주얼과 4단계 참여 보드로 공식친구 전환율 극대화", "cl_wide1_gift.png", "orange"),
+        ("GATE PROMO 02", "CBT 테스터 모집 게이트", "육각형 헥사곤 UI와 팀 키비주얼로 비공개 테스트 신청 동선 명료화", "cl_wide2_cbt.png", "blue"),
         ("신규 던전 훈련 프로그램", "cl_vert1_train.png", "blue"),
         ("공식 코믹스 · 위상한 밥상", "cl_vert2_bapsang.png", "lime"),
         ["cl_bnr1.png", "cl_bnr2.png", "cl_bnr3.png", "cl_bnr4.png"],
-        "설맞이 핫타임·아이디 철통보안 등 시의성 높은 크로스 배너 4종과 세로형 미션 테이블을 일관되게 구축했습니다."
+        "설맞이 핫타임·아이디 철통보안 등 크로스 배너 4종과 세로형 미션 테이블 구축"
     )
     make_slide_06_elsword()
     make_vertical_2row_slide(
         7, "TITLE 04 · CRAZY ARCADE (크레이지아케이드)", "크레이지아케이드 | ", "12주년 오락실 전야제 · 능력시험 & 주말할인 이벤트",
-        "전 국민 캐주얼 게임 크레이지아케이드의 유쾌한 감성을 살린 오락실 캐비닛·칠판 퀴즈·할인 프로모션 아카이브",
+        "게이트 프로모션(오락실·틀린그림찾기)과 세로형 퀴즈·할인 이벤트, 시즌 배너 아카이브",
         ("CASUAL ARCADE", "lime"),
-        ("01. 12TH ARCADE", "크아 12주년 오락실 전야제", "레트로 아케이드 게임기 프레임 안에 이벤트 메뉴를 배치해 축제 분위기와 직관적 탐색을 구현했습니다.", "ca_wide1_12th_a.png", "blue"),
-        ("02. MINI-GAME", "12주년 틀린그림찾기 체험", "단순 공지를 넘어 유저가 화면에서 직접 틀린그림을 찾으며 머무는 인터랙티브 체험형 UI를 완성했습니다.", "ca_wide2_12th_b.png", "orange"),
+        ("GATE PROMO 01", "12주년 오락실 전야제 게이트", "레트로 아케이드 캐비닛 프레임으로 축제 분위기와 직관적 메뉴 탐색 구현", "ca_wide1_12th_a.png", "blue"),
+        ("GATE PROMO 02", "12주년 틀린그림찾기 게이트", "화면에서 직접 틀린그림을 찾는 인터랙티브 체험형 게이트 프로모션", "ca_wide2_12th_b.png", "orange"),
         ("완전 쉬운 크아 능력시험", "ca_vert1_exam.png", "lime"),
         ("모두의 주말할인 50%", "ca_vert2_sale.png", "orange"),
         ["ca_bnr1.png", "ca_bnr2.png", "ca_bnr3.png", "ca_bnr4.png"],
-        "칠판·OMR 모티브 퀴즈와 50% 빅 타이포 세로 랜딩, CP캡틴배찌 등 캐릭터 중심 배너 4종으로 클릭률을 극대화했습니다."
+        "칠판·OMR 퀴즈와 50% 빅 타이포 세로 랜딩, 캐릭터 중심 배너 4종 제작"
     )
     make_vertical_2row_slide(
         8, "TITLE 05 · KARTRIDER (카트라이더)", "카트라이더 | ", "여름 퍼즐 · 팬더 레인저 · 티끌모아 카트라이더 캠페인",
-        "스피드와 밝은 에너지가 돋보이는 카트라이더의 계절별 대형 이벤트(퀴즈·여름 퍼즐·팬더 레인저·GM 소통) 아카이브",
+        "청량한 여름 시즌 게이트 프로모션과 세로형 히어로·보상 이벤트, 공식 배너 아카이브",
         ("RACING CASUAL", "blue"),
-        ("01. SUMMER QUIZ", "QUIZ 풀고 아이스크림 받아가실게요", "청량한 비치·아이스크림 톤과 직관적인 퀴즈 보드로 여름 시즌 10~20대 유저의 즉각적 참여를 이끌었습니다.", "kt_wide1_quiz.png", "blue"),
-        ("02. PUZZLE TRACKER", "2013 여름 퍼즐 완성 이벤트", "4단계 퍼즐 조각 트래커와 단계별 보상 안내를 결합해 일일 출석 및 연속 플레이 동기를 부여했습니다.", "kt_wide2_puzzle.png", "orange"),
+        ("GATE PROMO 01", "QUIZ 아이스크림 게이트", "청량한 여름 비치 톤과 직관적 퀴즈 보드로 10~20대 즉각 참여 유도", "kt_wide1_quiz.png", "blue"),
+        ("GATE PROMO 02", "2013 여름 퍼즐 게이트", "4단계 퍼즐 조각 트래커와 보상 안내로 일일 출석 및 연속 플레이 유도", "kt_wide2_puzzle.png", "orange"),
         ("팬더 레인저 출동!", "kt_vert1_panda.png", "orange"),
         ("티끌모아 카트라이더", "kt_vert2_tikkeul.png", "lime"),
         ["kt_bnr1.png", "kt_bnr2.png", "kt_bnr3.png"],
-        "히어로 네온 엠블럼과 다오·배찌 중심 세로 랜딩, 2014 최고의 리뷰·넥슨플레이 공식친구 배너 3종을 통합 제작했습니다."
+        "히어로 네온 엠블럼 세로 랜딩 2종과 리뷰·공식친구 배너 3종 통합 제작"
     )
     make_vertical_2row_slide(
         9, "TITLE 06 · KINGDOM OF THE WINDS (바람의나라)", "바람의나라 | ", "서버통합 · 영웅의힘 업데이트 & 개천절 대격돌 이벤트",
-        "대한민국 최장수 클래식 MMORPG 바람의나라의 전통적 정체성을 붓글씨 캘리그래피와 강렬한 대비로 재해석한 아카이브",
+        "클래식 MMORPG 정체성을 살린 전면 게이트 프로모션과 붓글씨 세로형 이벤트 아카이브",
         ("CLASSIC MMORPG", "orange"),
-        ("01. SERVER MERGE", "바람의나라 대규모 서버통합", "황금 용 일러스트와 전통 문양 패턴을 조화시켜 서버통합의 웅장함과 안정적인 안내 위계를 담아냈습니다.", "br_wide1_merge.png", "orange"),
-        ("02. CHALLENGE", "도전한방 신규 이벤트 메인", "강렬한 붓글씨 타이틀과 명쾌한 단계별 혜택 카드로 복귀·신규 유저 모두의 참여 장벽을 낮췄습니다.", "br_wide2_onehit.png", "blue"),
+        ("GATE PROMO 01", "대규모 서버통합 게이트", "황금 용 일러스트와 전통 문양 패턴으로 서버통합의 웅장함과 안내 위계 구현", "br_wide1_merge.png", "orange"),
+        ("GATE PROMO 02", "도전한방 이벤트 게이트", "강렬한 붓글씨 타이틀과 혜택 카드로 신규·복귀 유저 참여 장벽 최소화", "br_wide2_onehit.png", "blue"),
         ("영웅의힘 대규모 업데이트", "br_vert1_hero.png", "orange"),
         ("개천절 대격돌 (호랑이 vs 곰)", "br_vert2_clash.png", "blue"),
         ["br_bnr1.png", "br_bnr2.png", "br_bnr3.png"],
-        "바위 균열 텍스처와 양진영 대결 구도 세로 랜딩, 문파부문주·강시대소동·눈싸움 캘리그래피 배너 3종을 제작했습니다."
+        "양진영 대결 구도 세로 랜딩 2종과 시즌 캘리그래피 배너 3종 제작"
     )
     make_vertical_2row_slide(
         10, "TITLE 07 · TALESWEAVER (테일즈위버)", "테일즈위버 | ", "혹한 · Ep.3 Benya & 10주년 감성 프로모션",
-        "서정적 일러스트와 깊은 스토리가 강점인 테일즈위버의 메인 개편, 에피소드 업데이트 및 10주년 감성 이벤트 아카이브",
+        "챕터별 공식 포털 개편과 수채화 감성 세로형 10주년 이벤트, 커뮤니티 배너 아카이브",
         ("STORY RPG", "blue"),
-        ("01. WINTER MAIN", "혹한 공식 포털 메인 개편", "겨울 빙결 이펙트와 선명한 캐릭터 키비주얼로 에피소드 몰입감을 높이면서 로그인·Game Start 동선을 유지했습니다.", "tw_wide1_hokan.png", "blue"),
-        ("02. EP.3 BENYA", "Episode 3 공명 Benya 메인", "몽환적 퍼플 톤의 신규 챕터 히어로와 불법 프로그램 방지 클린 캠페인 배너를 조화롭게 배치했습니다.", "tw_wide2_benya.png", "lime"),
+        ("GATE / PORTAL 01", "혹한 공식 포털 메인 개편", "겨울 빙결 이펙트로 챕터 몰입감을 높이면서 로그인·Game Start 동선 유지", "tw_wide1_hokan.png", "blue"),
+        ("GATE / PORTAL 02", "Ep.3 공명 Benya 메인 개편", "몽환적 퍼플 톤 히어로와 불법 프로그램 방지 클린 캠페인 배너 조화 배치", "tw_wide2_benya.png", "lime"),
         ("앤의 화분 감성 이벤트", "tw_vert1_anne.png", "lime"),
         ("10주년 새로운 시작 event", "tw_vert2_10th.png", "orange"),
         ["tw_bnr1.png", "tw_bnr2.png", "tw_bnr3.png"],
-        "파스텔 수채화 톤과 도트 아이콘·보상 테이블을 결합한 세로 랜딩 2종과 커뮤니티 소통 배너 3종을 일관되게 디자인했습니다."
+        "파스텔 수채화 톤 세로 랜딩 2종과 유저 소통 배너 3종 일관 디자인"
     )
     make_slide_11_fifa3()
     make_slide_12()

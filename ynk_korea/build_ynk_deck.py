@@ -144,7 +144,7 @@ def draw_footer(draw, slide_num):
     draw.text((100, 1018), brand, font=f_b, fill=YNK_MINT)
     wb = draw.textlength(brand, font=f_b)
     draw.text((100 + wb + 18, 1018), "·   로한(ROHAN) · 씰온라인 · 스팅온라인 · 크레파스온라인  |  2008.07 – 2010.10", font=get_font(10.5, 'medium'), fill=TEXT_DIM)
-    draw.text((1820, 1018), f"{slide_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(12, 'black'), fill=TEXT_MUTED, anchor='rt')
+    draw.text((1820, 1018), f"PAGE {slide_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_MUTED, anchor='rt')
 
 def paste_framed(base_rgba, img_path, x, y, max_w, max_h, radius=10, shadow=True, border=BORDER_DARK, center_x=True, center_y=True):
     im = Image.open(img_path).convert('RGBA')
@@ -608,23 +608,23 @@ def make_slide_06():
     )
 
     cy, ch = 215, 563
-    # Col 1: 2 Full-Page Takeover Promos (x=100, w=680)
+    # Col 1: 2 Gate Promotion Takeovers (x=100, w=680)
     c1x, c1w = 100, 680
     draw.rounded_rectangle([c1x, cy, c1x + c1w, cy + ch], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    bw1 = draw_pill(draw, left_x=c1x + 22, cy=cy + 28, text="FULL-PAGE TAKEOVER (2)", font=get_font(9.5, 'bold'), theme='gold', solid=True, pad_x=10, height=22)
-    draw.text((c1x + 22 + bw1 + 10, cy + 28), "대형 전면 프로모션", font=get_font(11.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
+    bw1 = draw_pill(draw, left_x=c1x + 22, cy=cy + 28, text="GATE PROMOTION (2)", font=get_font(9.5, 'bold'), theme='gold', solid=True, pad_x=10, height=22)
+    draw.text((c1x + 22 + bw1 + 10, cy + 28), "가로형 전면 게이트 프로모션", font=get_font(12.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
 
     # ROT
     draw.rounded_rectangle([c1x + 20, cy + 52, c1x + c1w - 20, cy + 292], radius=12, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
     paste_framed(base, os.path.join(SLICED_DIR, "promo_rot.png"), c1x + 32, cy + 62, c1w - 64, 198, radius=8, shadow=True)
     draw = ImageDraw.Draw(base)
-    draw.text((c1x + c1w // 2, cy + 276), "ROT (Rohan Guild Tournament) 전면 프로모션", font=get_font(10.5, 'bold'), fill=TEXT_WHITE, anchor='mm')
+    draw.text((c1x + c1w // 2, cy + 276), "ROT (Rohan Guild Tournament) 게이트 프로모션", font=get_font(11.5, 'bold'), fill=TEXT_WHITE, anchor='mm')
 
     # Seal Summer
     draw.rounded_rectangle([c1x + 20, cy + 306, c1x + c1w - 20, cy + ch - 18], radius=12, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
     paste_framed(base, os.path.join(SLICED_DIR, "promo_seal_summer.png"), c1x + 32, cy + 316, c1w - 64, 206, radius=8, shadow=True)
     draw = ImageDraw.Draw(base)
-    draw.text((c1x + c1w // 2, cy + ch - 34), "씰온라인 '씰(실)하게 놀자!!' 여름방학 성향 테스트 전면 프로모션", font=get_font(10.5, 'bold'), fill=TEXT_WHITE, anchor='mm')
+    draw.text((c1x + c1w // 2, cy + ch - 34), "씰온라인 '씰(실)하게 놀자!!' 여름방학 게이트 프로모션", font=get_font(11.5, 'bold'), fill=TEXT_WHITE, anchor='mm')
 
     # Col 2: Clan Match + GM Order (x=804, w=512)
     c2x, c2w = 804, 512
@@ -651,9 +651,9 @@ def make_slide_06():
     draw.text((c3x + c3w // 2, cy + ch - 34), "씰온라인 '바바라의 타로카드를 뽑아라!' 인터랙티브 가차", font=get_font(10.5, 'bold'), fill=TEXT_WHITE, anchor='mm')
 
     draw_bottom_insights(draw, [
-        ("01. 전면 프로모션 몰입 연출", "로한 길드 토너먼트(다크 골드 메탈릭)와 씰온라인 여름방학(청량한 비치·유형 테스트 보드) 등 접속 즉시 클릭을 유도하는 전면 비주얼을 설계했습니다.", "gold"),
-        ("02. 장르 맞춤 스토리 & 위트", "스팅온라인 CLAN MATCH의 거친 밀리터리 포스터 무드와 GM 스피어스 지령의 위트 있는 캐리커처 연출로 유저 커뮤니티 호응을 이끌었습니다.", "rose"),
-        ("03. 참여형 가차 인터랙션", "3장의 빛나는 타로카드를 직접 선택해 보상을 확인하는 직관적 가차 UI와 구슬 보유량 트래커로 이벤트 재방문율을 높였습니다.", "emerald")
+        ("01. 전면 게이트 프로모션", "로한 길드 토너먼트(다크 골드)와 씰온라인 여름방학(유형 테스트) 등 접속 즉시 클릭을 유도하는 게이트 비주얼 설계", "gold"),
+        ("02. 장르 맞춤 스토리 & 위트", "스팅온라인 CLAN MATCH의 밀리터리 포스터 무드와 GM 스피어스 지령의 유머러스 연출로 커뮤니티 호응 확보", "rose"),
+        ("03. 참여형 타로 가차 UX", "3장의 타로카드를 직접 선택해 보상을 확인하는 인터랙티브 가차 UI와 구슬 트래커로 재방문율 강화", "emerald")
     ])
 
     draw_footer(draw, 6)
@@ -661,7 +661,7 @@ def make_slide_06():
     print("Generated slide_06.png")
 
 # -------------------------------------------------------------
-# SLIDE 07: OUTCOMES & STAR RETROSPECTIVE
+# SLIDE 07: OUTCOMES & STAR RETROSPECTIVE (RECALIBRATED HIERARCHY)
 # -------------------------------------------------------------
 def make_slide_07():
     base = make_bg_with_glow((16, 185, 129, 28), (245, 158, 11, 20))
@@ -669,60 +669,58 @@ def make_slide_07():
     draw_header(
         draw, 7, "OUTCOMES & STAR RETROSPECTIVE",
         "Outcomes & STAR | ", "YNK 코리아 서비스·웹게임 UX/UI 성과 및 회고",
-        "2년 4개월간 4대 온라인 게임 포털, 플래시 웹게임, 3D 인터랙션, 마이크로 티저 및 프로모션을 전담한 시니어 회고"
+        "4대 라이브 게임 포털, 웹게임(AS 3.0 · 3D), 플래시 미니게임 및 게이트 프로모션 핵심 성과 요약"
     )
 
-    # TIER 1: 4 QUANTITATIVE KPI CARDS (y=215..395)
-    ky, kh = 215, 180
+    # TIER 1: 4 HIGH-IMPACT KPI CARDS (y=215..410, h=195)
+    ky, kh = 215, 195
     kw = (1720 - 72) // 4
     kpis = [
-        ("FLAGSHIP IPS", "4 Games", "YNK 대표 4대 라이브 게임", "로한 · 씰온라인 · 스팅온라인 · 크레파스온라인", "emerald"),
-        ("TECH STACK", "AS3.0 + 3D", "인터랙션 & 3D 직접 구현", "로한 시공의 탑 주사위 · 스팅 플래시 미니게임", "gold"),
-        ("SCOPE", "Full-Cycle", "포털·웹게임·티저·프로모션", "UX 시나리오 수립부터 UI·모션·운영 배포까지", "cyan"),
-        ("CONTRIBUTION", "100%", "Senior UX/UI 전담 수행", "2008.07 – 2010.10 (2년 4개월) 단독 책임 수행", "rose")
+        ("FLAGSHIP IPS", "4 Games", "YNK 대표 4대 라이브 게임", "로한 · 씰온라인 · 스팅 · 크레파스", "emerald"),
+        ("TECH STACK", "AS3.0 + 3D", "인터랙션 · 3D 직접 구현", "시공의 탑 3D 주사위 · 스팅 플래시 게임", "gold"),
+        ("DELIVERABLES", "Full-Cycle", "포털 · 웹게임 · 게이트 프로모션", "UX 시나리오부터 UI·모션·운영 총괄", "cyan"),
+        ("CONTRIBUTION", "100%", "Senior UX/UI 단독 전담", "2008.07 – 2010.10 (2년 4개월)", "rose")
     ]
     for i, (kb, kv, kt, kd, kth) in enumerate(kpis):
         kx = 100 + i * (kw + 24)
         draw.rounded_rectangle([kx, ky, kx + kw, ky + kh], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
         draw_pill(draw, left_x=kx + 24, cy=ky + 32, text=kb, font=get_font(9.5, 'bold'), theme=kth, pad_x=10, height=22)
         vc = YNK_MINT if kth == 'emerald' else (GOLD_ACCENT if kth == 'gold' else (CYAN_ACCENT if kth == 'cyan' else ROHAN_ROSE))
-        draw.text((kx + 24, ky + 56), kv, font=get_font(30, 'black'), fill=vc)
-        draw.text((kx + 24, ky + 108), kt, font=get_font(13, 'bold'), fill=TEXT_WHITE)
-        draw.text((kx + 24, ky + 136), kd, font=get_font(10.5, 'regular'), fill=TEXT_MUTED)
+        draw.text((kx + 24, ky + 56), kv, font=get_font(36, 'black'), fill=vc)
+        draw.text((kx + 24, ky + 122), kt, font=get_font(14, 'bold'), fill=TEXT_WHITE)
+        draw.text((kx + 24, ky + 150), kd, font=get_font(10.5, 'regular'), fill=TEXT_MUTED)
 
-    # TIER 2: STAR RETROSPECTIVE (y=420..960)
-    sy, sh = 420, 540
+    # TIER 2: RECALIBRATED 2x2 STAR RETROSPECTIVE (y=432..960, h=528)
+    sy, sh = 432, 528
     draw.rounded_rectangle([100, sy, 1820, sy + sh], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    bw_s = draw_pill(draw, left_x=128, cy=sy + 36, text="SENIOR UX/UI RETROSPECTIVE (STAR)", font=get_font(10.5, 'bold'), theme='emerald', solid=True, pad_x=14, height=26)
-    draw.text((128 + bw_s + 16, sy + 36), "디자인과 인터랙션 개발(AS 3.0 · 3D)의 경계를 넘어 완성한 게임 서비스 UX/UI", font=get_font(16, 'bold'), fill=TEXT_WHITE, anchor='lm')
+    bw_s = draw_pill(draw, left_x=128, cy=sy + 36, text="SENIOR RETROSPECTIVE (STAR)", font=get_font(10.5, 'bold'), theme='emerald', solid=True, pad_x=14, height=26)
+    draw.text((128 + bw_s + 16, sy + 36), "UX 기획과 3D·AS 3.0 인터랙션 구현을 결합한 핵심 회고", font=get_font(16, 'bold'), fill=TEXT_WHITE, anchor='lm')
 
     stars = [
-        ("S · Situation (상황)",
-         "YNK 코리아는 다크 판타지(로한), 밀리터리 FPS(스팅), 캐주얼 RPG(씰·크레파스) 등 성격이 전혀 다른 4대 온라인 게임을 동시 서비스하며, 포털 접근성 개선과 웹 기반 신규 게임 콘텐츠 확장이 절실한 상황이었습니다.",
-         "emerald"),
-        ("T · Task (과제)",
-         "각 게임 IP의 브랜드 연속성을 유지하면서도 유저가 프로모션과 정보를 직관적으로 탐색할 수 있는 포털 구조를 재설계하고, 웹게임('로한 시공의 탑')과 플래시 미니게임('스팅 EP.1')을 높은 인터랙션 완성도로 구현해야 했습니다.",
-         "cyan"),
-        ("A · Action (실행)",
-         "프로젝트별 리서치와 UX 시나리오를 선제 수립하고, 로한 시공의 탑 UI 시스템과 3D 주사위 모델링·ActionScript 3.0 모션을 직접 구현했습니다. 아울러 4대 포털 리뉴얼, 희노애락 마이크로 티저, 5종 대형 프로모션을 일관된 퀄리티로 구축했습니다.",
-         "gold"),
-        ("R · Result (성과)",
-         "2년 4개월간 4대 라이브 게임의 공식 포털·웹게임·마이크로 티저·프로모션을 참여율 100%로 성공 완수하며, UX 기획부터 3D·모션·인터랙션 구현까지 아우르는 멀티롤 시니어 UX/UI 디자이너로서의 탄탄한 기반을 확립했습니다.",
-         "rose")
+        ("S · Situation", "4대 이종 게임 포털 & 웹 콘텐츠 확장 필요",
+         "다크 MMORPG(로한)·FPS(스팅)·캐주얼(씰·크레파스) 4개 게임의 포털 접근성 개선과 신규 웹게임 확장이 필요한 상황이었습니다.", "emerald"),
+        ("T · Task", "브랜드 연속성 유지 + 고완성도 인터랙션 구현",
+         "각 IP 세계관을 지키며 탐색 구조를 최적화하고, 웹게임('시공의 탑')과 플래시 미니게임('스팅 EP.1')을 직접 구현해야 했습니다.", "cyan"),
+        ("A · Action", "UX 시나리오 수립 · 3D 모델링 · AS 3.0 직접 개발",
+         "로한 시공의 탑 UI와 3D 주사위·AS 3.0 모션을 직접 개발하고, 4대 포털 리뉴얼·희노애락 티저·게이트 프로모션 5종을 구축했습니다.", "gold"),
+        ("R · Result", "2년 4개월간 4대 IP 전 영역 100% 단독 완수",
+         "포털·웹게임·티저·프로모션을 성공 런칭하며 UX 기획부터 3D·모션 구현까지 아우르는 멀티롤 시니어 역량을 확립했습니다.", "rose")
     ]
     sw2 = (1720 - 56 - 24) // 2
     sh2 = (sh - 96 - 20) // 2
-    for idx, (st, sdesc, sth) in enumerate(stars):
+    for idx, (st, shead, sdesc, sth) in enumerate(stars):
         col, row = idx % 2, idx // 2
         sx = 128 + col * (sw2 + 24)
         sy_card = sy + 74 + row * (sh2 + 20)
         draw.rounded_rectangle([sx, sy_card, sx + sw2, sy_card + sh2], radius=14, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
-        draw_pill(draw, left_x=sx + 24, cy=sy_card + 32, text=st, font=get_font(10.5, 'bold'), theme=sth, pad_x=12, height=24)
+        bw_st = draw_pill(draw, left_x=sx + 24, cy=sy_card + 34, text=st, font=get_font(10, 'bold'), theme=sth, pad_x=12, height=24)
+        draw.text((sx + 24 + bw_st + 14, sy_card + 34), shead, font=get_font(15, 'bold'), fill=TEXT_WHITE, anchor='lm')
+        draw.line([(sx + 24, sy_card + 64), (sx + sw2 - 24, sy_card + 64)], fill=BORDER_SUBTLE, width=1)
         lines = wrap_text(sdesc, get_font(12, 'regular'), sw2 - 48, draw)
-        ly = sy_card + 64
-        for l in lines:
+        ly = sy_card + 86
+        for l in lines[:3]:
             draw.text((sx + 24, ly), l, font=get_font(12, 'regular'), fill=TEXT_MUTED)
-            ly += 24
+            ly += 26
 
     draw_footer(draw, 7)
     base.convert('RGB').save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)
