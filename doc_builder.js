@@ -273,6 +273,35 @@
 </div></div></body></html>`;
   }
 
+  const PROJECT_INDEX_ROWS = [
+    ['2026.01 – 현재', 'Independent Product (제로패스 · 포춘매치 · 스마트 적립식) 1인 기획·UX/UI·개발', 'Product Designer & Builder'],
+    ['2025.09 – 2026.01', '제조 SAM MES & ERP 통합 SaaS (PC·태블릿·모바일 반응형) UX/UI', 'Product Designer'],
+    ['2025.02 – 2025.06', 'AIA생명(AIA+) 앱 고령자 간편모드 (메인·보험료납입·약관대출 등 10대 서비스) UX/UI', 'Product Designer'],
+    ['2025.02 – 2025.05', '한국마사회 비즈온 앱 UX/UI 시안 개발', 'Product Designer'],
+    ['2025.01 – 2025.02', '토지개발 분석 솔루션 반응형 웹 UX/UI 개발', 'Product Designer'],
+    ['2023.07 – 2023.12', 'HT 범용 24인치 안드로이드 월패드 UX/UI 개발', 'Product Lead'],
+    ['2022.11 – 2023.10', '포스코건설 전용 10.1/13.3인치 월패드 UX/UI 개발', 'Product Lead'],
+    ['2022.03 – 2022.09', '대림산업(DL이앤씨) 전용 24인치 월패드 UX/UI 개발', 'Product Lead'],
+    ['2022.03 – 2023.08', '현대엔지니어링 전용 7인치 월패드 UX/UI 개발', 'Product Lead'],
+    ['2022.03 – 2023.08', '한화건설 전용 10.1/13.3인치 월패드 UX/UI 개발', 'Product Lead'],
+    ['2022.03 – 2023.08', '한양건설 전용 10.1인치 월패드 UX/UI 개발', 'Product Lead'],
+    ['2022.03 – 2023.08', '금호건설 전용 10.1/13.3인치 안드로이드 월패드 UX/UI 개발', 'Product Lead'],
+    ['2022.03 – 2023.08', '신세계건설 전용 10.1인치 안드로이드 월패드 UX/UI 개발', 'Product Lead'],
+    ['2018.05 – 2023.12', 'HT 범용 10.1/13.3인치 안드로이드 월패드 OS UX/UI 개발', 'Product Designer · Lead'],
+    ['2018.06 – 2023.12', 'HT HOME 스마트홈 모바일 앱 UX/UI 개발', 'Product Designer · Lead'],
+    ['2018.06 – 2023.08', 'HT IMAZU 스마트홈 모바일 앱 UX/UI 개발', 'Product Lead'],
+    ['2016.05 – 2017.06', 'SOULARK 모바일 수집형 RPG 게임 앱 UX/UI · Unity3D UGUI 개발', 'GUI파트장 (Lead)'],
+    ['2014.01 – 2015.12', '클로저스(CLOSERS) 사내 최초 6단계 풀 반응형 웹 & 인게임 GUI 개발', 'UX/UI Designer'],
+    ['2013.01 – 2015.12', '신규 OX? OX! 모바일 캐주얼 퀴즈 게임 UX/UI · Unity3D 프리팹 개발', 'UX/UI Designer'],
+    ['2012.08 – 2015.12', '피파온라인3 공식 포털 · 모바일 컴패니언 앱 · 넥슨 아레나 앱 UX/UI', 'UX/UI Designer'],
+    ['2011.01 – 2015.12', '넥슨 대표 11대 IP (카트·피파3·크아·바람·테일즈위버·에버플래닛·삼국지·군주 등) 프로모션', 'UX/UI Designer'],
+    ['2010.10 – 2013.06', '영웅시대30 게임 리브랜딩 GUI & Parallax 공식 포털 웹 UX/UI 개발', 'UX/UI Designer'],
+    ['2008.07 – 2010.10', '로한 시공의 탑 웹게임 UI · 3D 주사위 모델링 · ActionScript 3.0 인터랙션 개발', '웹팀 파트장 (UX/UI)'],
+    ['2008.07 – 2010.10', 'YNK코리아 4대 게임(로한·씰온라인·스팅·크레파스) 포털 리뉴얼 · 플래시 미니게임', '웹팀 파트장 (UX/UI)'],
+    ['2008.03 – 2008.07', '비엠소프트 WAPL 스타크래프트 e-Sports 대회 플랫폼 & 대진표 웹 UX/UI', 'UX/UI Designer'],
+    ['2005.12 – 2006.12', '씨앤디(CND) 기업/브랜드 웹사이트 10종 구축 · 인테리어 3D 투시도 4종 · 옥외 그래픽', '과장 (UX/UI · 3D)']
+  ];
+
   function buildCareerHtml(st) {
     const enabled = st.careers.filter(c => c.enabled);
     const renderBlock = (c, idx) => `<section class="career-sec">
@@ -307,6 +336,17 @@
   .bullet-list { list-style:none; font-size:10px; line-height:1.6; color:#18181b; }
   .bullet-list li { padding-left:12px; position:relative; margin-bottom:3.5px; }
   .bullet-list li::before { content:"▪"; position:absolute; left:0; color:#111111; font-size:8.5px; top:1px; }
+  .idx-sec { margin-top:14px; margin-bottom:12px; }
+  .idx-head { display:flex; justify-content:space-between; align-items:baseline; background:#f4f4f5; border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; padding:6px 10px; break-after:avoid; page-break-after:avoid; }
+  .idx-head .org { font-size:11.2px; font-weight:800; color:#111111; }
+  .idx-head .cnt { font-size:9.2px; font-weight:700; color:#52525b; }
+  .idx-tbl { width:100%; border-collapse:collapse; font-size:9.1px; line-height:1.45; }
+  .idx-tbl th { background:#fafafa; color:#3f3f46; font-weight:700; padding:4px 8px; border-bottom:1px solid #d4d4d8; text-align:left; }
+  .idx-tbl td { padding:3.5px 8px; border-bottom:1px solid #ececef; color:#18181b; }
+  .idx-tbl tr:nth-child(even) td { background:#fcfcfd; }
+  .idx-tbl .col-p { width:18%; color:#52525b; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .idx-tbl .col-n { width:61%; color:#111827; }
+  .idx-tbl .col-r { width:21%; color:#3f3f46; font-weight:600; text-align:right; white-space:nowrap; }
   .closing-box { border-top:1.5px solid #111111; border-bottom:1px solid #d4d4d8; background:#fafafa; padding:10px 12px; margin-top:12px; font-size:10px; line-height:1.64; color:#18181b; break-inside:avoid; page-break-inside:avoid; }
   .closing-box .c-title { font-size:10.6px; font-weight:800; color:#111111; margin-bottom:4px; }
   .doc-sign { margin-top:10px; padding-top:7px; border-top:1px solid #d4d4d8; display:flex; justify-content:space-between; font-size:9.4px; color:#52525b; break-inside:avoid; }
@@ -320,6 +360,16 @@
     </div>
   </div>
   ${enabled.map((c, i) => renderBlock(c, i)).join('')}
+  <section class="idx-sec">
+    <div class="idx-head">
+      <span class="org">전체 주요 프로젝트 요약 인덱스 (Project Index)</span>
+      <span class="cnt">총 ${PROJECT_INDEX_ROWS.length}개 대표 프로젝트 · 최신순</span>
+    </div>
+    <table class="idx-tbl">
+      <thead><tr><th class="col-p">수행 기간</th><th class="col-n">프로젝트명 및 주요 범위</th><th class="col-r">담당 역할</th></tr></thead>
+      <tbody>${PROJECT_INDEX_ROWS.map(([p, n, r]) => `<tr><td class="col-p">${esc(p)}</td><td class="col-n">${esc(n)}</td><td class="col-r">${esc(r)}</td></tr>`).join('')}</tbody>
+    </table>
+  </section>
   <div class="closing-box"><div class="c-title">협업 철학 및 입사 후 포부</div>${esc(st.aspiration)}</div>
   <div class="doc-sign">
     <span>위 경력기술서 기재 내용은 사실과 다름이 없음을 확인합니다.</span>
