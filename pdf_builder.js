@@ -51,14 +51,14 @@
       accent: '#0055FF',
       accentLight: '#60A5FA',
       pillBg: '#EFF6FF',
-      defaultSlides: [1, 3, 4, 6, 7, 11],
+      defaultSlides: [1, 3, 4, 6, 7, 10],
       slides: [
         [1, '프로젝트 개요'], [2, '시장 분석 및 문제 정의'], [3, '핵심 UX 기획 · 역할별 MES+ERP 통합'],
         [4, '역할별 권한 IA · 수주~출하 플로우'], [5, '제조 5단계 UX 플로우차트'], [6, 'UI 와이어프레임 · 4대 핵심 화면 검증'],
-        [7, 'B2B 멀티디바이스 디자인 시스템'], [8, '코드 기반 디자인 시스템 & 커스텀 위젯 빌더'],
-        [9, '핵심 기능 · 생산 공정 스케줄러'], [10, '핵심 기능 · 품질 검사 & LOT 추적'],
-        [11, 'PC·태블릿·모바일 상용 화면'], [12, '직무 권한별 4대 맞춤 대시보드'],
-        [13, '견적·BOM 자동 산출 & 문서·결재 자동화'], [14, '비즈니스 임팩트 및 회고'], [15, '라이브 프로토타입 허브']
+        [7, 'B2B 멀티디바이스 디자인 시스템'], [13, '코드 기반 디자인 시스템 & 커스텀 위젯 빌더'],
+        [8, '핵심 기능 · 생산 공정 스케줄러'], [9, '핵심 기능 · 품질 검사 & LOT 추적'],
+        [10, 'PC·태블릿·모바일 상용 화면'], [14, '직무 권한별 4대 맞춤 대시보드'],
+        [15, '견적·BOM 자동 산출 & 문서·결재 자동화'], [11, '비즈니스 임팩트 및 회고'], [12, '라이브 프로토타입 허브']
       ]
     },
     {
@@ -331,14 +331,14 @@
           return parsed;
         }
       }
-    } catch (_) {}
+    } catch (_) { }
     return buildStateFromPreset('lead');
   }
 
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function getCatalog(id) {
@@ -820,7 +820,7 @@
       if (state.includeCover || state.includeIndex) {
         try {
           coverImg = await loadImage('enterprise_portfolio/assets/cover_cjw.jpg');
-        } catch (_) {}
+        } catch (_) { }
       }
 
       const { jsPDF } = window.jspdf;
@@ -1015,7 +1015,7 @@
         openStudio();
         return;
       }
-    } catch (e) {}
+    } catch (e) { }
 
     let pinModal = document.getElementById('pdfAdminPinBackdrop');
     if (!pinModal) {
@@ -1058,7 +1058,7 @@
         const inp = document.getElementById('pdfPinInput');
         const err = document.getElementById('pdfPinError');
         if (inp.value.trim() === ADMIN_PIN) {
-          try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (ex) {}
+          try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (ex) { }
           closePin();
           openStudio();
         } else {
