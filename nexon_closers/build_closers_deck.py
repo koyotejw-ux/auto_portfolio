@@ -244,68 +244,164 @@ def make_slide_02():
     img = Image.new('RGB', (W, H), BG_LIGHT)
     draw = ImageDraw.Draw(img)
     draw_header(
-        draw, 2, "TYPOGRAPHY & COLORS",
-        "Design System | ", "미래적 이능 액션 세계관을 반영한 컬러 & 타이포그래피 시스템",
-        "클로저스 게임 세계관과 톤을 맞추어 미래적이면서도 이능적인(Psychic Action) 에너지가 느껴지는 비주얼 아이덴티티를 정의했습니다.",
-        right_badge=("VISUAL IDENTITY", "gold")
+        draw, 2, "DESIGN SYSTEM · VISUAL IDENTITY",
+        "Design System | ", "미래적 이능 액션 세계관을 반영한 컬러 · 타이포 · 컴포넌트 시스템",
+        "다크 캔버스 위 Cyber Gold(#FFC400)·Cyan(#00C6FF) 고대비 배색, 윤고딕·돋움체 이원화 타이포, 6+1 타일 UI 컴포넌트를 표준화했습니다.",
+        right_badge=("PORTAL COMPONENT KIT", "gold")
     )
 
-    cy, ch = 215, 745
-    # LEFT CARD: 6-COLOR SYSTEM (x=100, w=840)
-    lx, lw = 100, 840
-    draw.rounded_rectangle([lx, cy, lx + lw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=lx + 30, cy=cy + 36, text="BRAND COLOR PALETTE", font=get_font(10, 'bold'), theme='gold', pad_x=10, height=24)
-    draw.text((lx + 30, cy + 70), "미래적·이능 컨셉 6대 시맨틱 컬러", font=get_font(20, 'bold'), fill=TEXT_MAIN)
-    draw.text((lx + 30, cy + 100), "다크 옵시디언 배경 위에서 시선을 즉각 사로잡는 사이버 골드·시안·블레이즈 오렌지 배색", font=get_font(12, 'regular'), fill=TEXT_SUB)
+    # --- TOP ROW: 3 Equal Foundation Cards (Wallpad Slide 07 Exact Rhythm: y=212..536) ---
+    # 01 TYPOGRAPHY
+    draw.rounded_rectangle([100, 212, 650, 536], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw1 = draw_pill(draw, left_x=126, cy=246, text="01 · TYPOGRAPHY", font=get_font(10, 'bold'), theme='dark', pad_x=11, height=24)
+    draw.text((126 + bw1 + 12, 246), "윤고딕 · 돋움체 이원화", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='lm')
+
+    draw.text((128, 274), "Role", font=get_font(9.5, 'bold'), fill=(148, 163, 184))
+    draw.text((254, 274), "Font / Size", font=get_font(9.5, 'bold'), fill=(148, 163, 184))
+    draw.text((394, 274), "Usage", font=get_font(9.5, 'bold'), fill=(148, 163, 184))
+    draw.line([(126, 294), (624, 294)], fill=BORDER_LIGHT, width=1)
+
+    typo_rows = [
+        ("Hero Display", "윤고딕 36px", "메인 프로모션 카피 · 챕터 타이틀", 14.5, 'black'),
+        ("CTA / Action", "윤고딕 24px", "GAME START · 핵심 진입 버튼", 13, 'bold'),
+        ("Article Head", "윤고딕 18px", "1:1 아티클 롤오버 헤드라인", 12, 'bold'),
+        ("Section Title", "윤고딕 16px", "서브 페이지 헤더 · GM노트 제목", 11.5, 'semibold'),
+        ("Community UI", "돋움체 13px", "자유게시판 · 공지사항 고밀도 본문", 10.8, 'medium'),
+        ("Meta / Spec", "돋움체 11px", "권장사양 테이블 · 작성일 · 조회수", 10, 'regular'),
+    ]
+    ty = 304
+    for tok, sz, use, fsz, fw in typo_rows:
+        draw.text((128, ty + 14), tok, font=get_font(fsz, fw), fill=TEXT_MAIN, anchor='lm')
+        draw.text((254, ty + 14), sz, font=get_font(10.5, 'semibold'), fill=CL_GOLD_DARK, anchor='lm')
+        draw.text((394, ty + 14), use, font=get_font(10.2, 'regular'), fill=TEXT_SUB, anchor='lm')
+        if ty < 480:
+            draw.line([(126, ty + 34), (624, ty + 34)], fill=(241, 245, 249), width=1)
+        ty += 37
+
+    # 02 COLOR PALETTE
+    draw.rounded_rectangle([676, 212, 1244, 536], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw2 = draw_pill(draw, left_x=702, cy=246, text="02 · SEMANTIC COLORS", font=get_font(10, 'bold'), theme='dark', pad_x=11, height=24)
+    draw.text((702 + bw2 + 12, 246), "이능 액션 고대비 6색 체계", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
     swatches = [
-        ("Primary · Cyber Gold", "#FFC400", "GAME START CTA · 핵심 롤오버 하이라이트", (255, 196, 0), TEXT_MAIN),
-        ("Secondary · Cyber Cyan", "#00C6FF", "SNS 아티클 · 이능 에너지 보조 액센트", (0, 198, 255), TEXT_MAIN),
-        ("Accent · Blaze Orange", "#FF5500", "이벤트 강조 · 프로모션 인터랙션 포인트", (255, 85, 0), (255, 255, 255)),
-        ("Neutral 9 · Pure White", "#FFFFFF", "다크 배경 위 메인 타이틀 및 본문 텍스트", (255, 255, 255), TEXT_MAIN),
-        ("Neutral 5 · Steel Gray", "#999999", "서브 메타 정보 · 비활성 내비게이션 텍스트", (153, 153, 153), (255, 255, 255)),
-        ("Neutral 1 · Pitch Black", "#000000", "포털 기본 다크 캔버스 및 GNB 배경", (0, 0, 0), (255, 255, 255)),
+        ("Cyber Gold", "#FFC400", "GAME START CTA", (255, 196, 0)),
+        ("Cyber Cyan", "#00C6FF", "SNS · 보조 액센트", (0, 198, 255)),
+        ("Blaze Orange", "#FF5500", "이벤트 강조", (255, 85, 0)),
+        ("Pitch Black", "#000000", "포털 다크 캔버스", (15, 23, 42)),
+        ("Steel Gray", "#999999", "메타 · 비활성", (148, 163, 184)),
+        ("Pure White", "#FFFFFF", "다크 위 본문", (255, 255, 255)),
     ]
-    cw_c = (lw - 60 - 20) // 2
-    ch_c = 172
-    for idx, (name, hex_c, role, rgb, tc) in enumerate(swatches):
-        r, c = idx // 2, idx % 2
-        bx = lx + 30 + c * (cw_c + 20)
-        by = cy + 144 + r * (ch_c + 18)
-        draw.rounded_rectangle([bx, by, bx + cw_c, by + ch_c], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw.rounded_rectangle([bx + 14, by + 14, bx + cw_c - 14, by + 92], radius=10, fill=rgb, outline=(203, 213, 225) if hex_c == "#FFFFFF" else None, width=1)
-        draw.text((bx + 28, by + 53), hex_c, font=get_font(16, 'black'), fill=tc, anchor='lm')
-        draw.text((bx + 16, by + 108), name, font=get_font(13.5, 'bold'), fill=TEXT_MAIN)
-        draw.text((bx + 16, by + 134), role, font=get_font(11, 'regular'), fill=TEXT_SUB)
+    for i, (nm, hx, role, col) in enumerate(swatches):
+        r, c = divmod(i, 3)
+        sx = 702 + c * 174
+        sy = 278 + r * 74
+        draw.rounded_rectangle([sx, sy, sx + 160, sy + 32], radius=8, fill=col, outline=BORDER_LIGHT if hx == "#FFFFFF" else None, width=1)
+        draw.text((sx, sy + 37), f"{nm}  {hx}", font=get_font(9.2, 'bold'), fill=TEXT_MAIN)
+        draw.text((sx, sy + 52), role, font=get_font(8.8, 'regular'), fill=TEXT_SUB)
 
-    # RIGHT CARD: TYPOGRAPHY SYSTEM (x=965, w=855)
-    rx, rw = 965, 855
-    draw.rounded_rectangle([rx, cy, rx + rw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=rx + 30, cy=cy + 36, text="TYPOGRAPHY ARCHITECTURE", font=get_font(10, 'bold'), theme='cyan', pad_x=10, height=24)
-    draw.text((rx + 30, cy + 70), "이원화 타이포그래피 시스템 (윤고딕 · 돋움체)", font=get_font(20, 'bold'), fill=TEXT_MAIN)
-    draw.text((rx + 30, cy + 100), "프로모션·세계관의 시각적 임팩트와 커뮤니티·공지 게시판의 고밀도 가독성을 동시 최적화", font=get_font(12, 'regular'), fill=TEXT_SUB)
+    draw.rounded_rectangle([702, 434, 1218, 514], radius=12, fill=(15, 23, 42))
+    draw.rounded_rectangle([720, 448, 790, 500], radius=10, fill=(255, 196, 0))
+    draw.text((755, 474), "CTA", font=get_font(14, 'black'), fill=(15, 23, 42), anchor='mm')
+    draw.text((808, 452), "Single-Focus Conversion Contrast", font=get_font(11.5, 'bold'), fill=(255, 255, 255))
+    draw.text((808, 476), "다크 캔버스 위 Cyber Gold(#FFC400) 단일 강조로 전환율 극대화", font=get_font(9.6, 'regular'), fill=(203, 213, 225))
 
-    # Font Card 1: 윤고딕
-    f1_y = cy + 146
-    draw.rounded_rectangle([rx + 30, f1_y, rx + rw - 30, f1_y + 225], radius=14, fill=(15, 23, 42))
-    draw_pill(draw, left_x=rx + 54, cy=f1_y + 34, text="DISPLAY & HEADLINE", font=get_font(9.5, 'bold'), theme='gold', solid=True, pad_x=10, height=22)
-    draw.text((rx + 54, f1_y + 66), "윤고딕 (Yoon Gothic)", font=get_font(30, 'black'), fill=(255, 255, 255))
-    draw.text((rx + 54, f1_y + 120), "눈 뜨지 못한 자들이여, 그림으로 도전 할 텐가?", font=get_font(18, 'bold'), fill=CL_GOLD_BRIGHT)
-    draw.text((rx + 54, f1_y + 158), "프로모션 히어로 카피 · GAME START CTA · 섹션 타이틀 · 아티클 롤오버 헤드라인", font=get_font(11.5, 'regular'), fill=(148, 163, 184))
-    draw.text((rx + 54, f1_y + 184), "Whereas a common understanding of these rights and freedoms is of the greatest importance.", font=get_font(10.5, 'medium'), fill=(100, 116, 139))
+    # 03 6+1 TILE GRID & TOKENS
+    draw.rounded_rectangle([1270, 212, 1820, 536], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw3 = draw_pill(draw, left_x=1296, cy=246, text="03 · 6+1 TILE GRID", font=get_font(10, 'bold'), theme='dark', pad_x=11, height=24)
+    draw.text((1296 + bw3 + 12, 246), "Gutter 0 · 6단계 브레이크포인트", font=get_font(11.5, 'medium'), fill=TEXT_SUB, anchor='lm')
 
-    # Font Card 2: 돋움체
-    f2_y = f1_y + 245
-    draw.rounded_rectangle([rx + 30, f2_y, rx + rw - 30, f2_y + 215], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=rx + 54, cy=f2_y + 34, text="BODY & COMMUNITY UI", font=get_font(9.5, 'bold'), theme='cyan', pad_x=10, height=22)
-    draw.text((rx + 54, f2_y + 66), "돋움체 (Dotum)", font=get_font(28, 'bold'), fill=TEXT_MAIN)
-    draw.text((rx + 54, f2_y + 116), "GM노트 · 자유게시판 · 공지사항 · 권장사양 테이블 등 고밀도 정보 가독성 표준", font=get_font(13, 'medium'), fill=(51, 65, 85))
-    draw.text((rx + 54, f2_y + 148), "국제연합의 모든 사람들은 그 헌장에서 기본적 인권, 인간의 존엄과 가치에 대한 신념을 재확인", font=get_font(12, 'regular'), fill=TEXT_SUB)
-    draw.text((rx + 54, f2_y + 176), "Whereas a common understanding of these rights and freedoms is", font=get_font(11, 'regular'), fill=(148, 163, 184))
+    draw.text((1296, 276), "GRID ARCHITECTURE", font=get_font(9.5, 'bold'), fill=(148, 163, 184))
+    g_pills = [("6+1 Columns", "gold"), ("Gutter 0px", "dark"), ("1:1 Square Tile", "cyan"), ("H+V Fluid", "orange")]
+    gx = 1296
+    for gt, gth in g_pills:
+        gw = draw_pill(draw, left_x=gx, cy=312, text=gt, font=get_font(9.5, 'bold'), theme=gth, pad_x=10, height=24)
+        gx += gw + 8
 
-    # Bottom Principle Strip
-    draw.rounded_rectangle([rx + 30, cy + ch - 96, rx + rw - 30, cy + ch - 26], radius=12, fill=(255, 251, 235), outline=CL_GOLD, width=1)
-    draw.text((rx + rw // 2, cy + ch - 61), "다크 캔버스 위 Cyber Gold(#FFC400) CTA 단일 강조로 게임 실행(GAME START) 전환 동선 극대화", font=get_font(12, 'bold'), fill=CL_GOLD_DARK, anchor='mm')
+    draw.text((1296, 348), "6-STAGE BREAKPOINT SCALE", font=get_font(9.5, 'bold'), fill=(148, 163, 184))
+    bp_bars = [("1920px+ (6+1)", 1.0, CL_GOLD_DARK), ("1360px (5-Col)", 0.80, CL_CYAN), ("1088px (4-Col)", 0.64, CL_CYAN), ("816px (3-Col)", 0.48, CL_ORANGE), ("543px (2-Col)", 0.34, CL_GOLD_DARK)]
+    by_b = 374
+    for blbl, ratio, bcol in bp_bars:
+        draw.text((1296, by_b + 8), blbl, font=get_font(9.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        bx1, bx2 = 1434, 1794
+        draw.rounded_rectangle([bx1, by_b + 1, bx2, by_b + 15], radius=6, fill=(241, 245, 249))
+        draw.rounded_rectangle([bx1, by_b + 1, bx1 + int((bx2 - bx1) * ratio), by_b + 15], radius=6, fill=bcol)
+        by_b += 28
+
+    # --- BOTTOM ROW: 04 CLOSERS PORTAL COMPONENT LIBRARY (4 Sub-panels incl. Dark Portal) ---
+    draw.rounded_rectangle([100, 560, 1820, 962], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw4 = draw_pill(draw, left_x=126, cy=594, text="04 · CLOSERS PORTAL COMPONENT KIT", font=get_font(10.5, 'bold'), theme='gold', solid=True, pad_x=12, height=25)
+    draw.text((126 + bw4 + 14, 594), "공식 포털 전 화면에 일관 적용된 4대 핵심 컴포넌트 (GAME START CTA · 롤오버 카드 · 접이식 GNB · 다크 상태 배지)", font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='lm')
+
+    # Panel A: Primary CTAs
+    draw.rounded_rectangle([126, 624, 530, 938], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((146, 642), "A. Signature GAME START & CTAs", font=get_font(12, 'bold'), fill=TEXT_MAIN)
+    draw.rounded_rectangle([146, 678, 326, 774], radius=12, fill=(255, 196, 0))
+    draw.text((236, 714), "GAME", font=get_font(17, 'black'), fill=(15, 23, 42), anchor='mm')
+    draw.text((236, 742), "START", font=get_font(17, 'black'), fill=(15, 23, 42), anchor='mm')
+    draw.rounded_rectangle([338, 678, 510, 722], radius=10, fill=(15, 23, 42))
+    draw.text((424, 700), "클라이언트 다운로드", font=get_font(10.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+    draw.rounded_rectangle([338, 730, 510, 774], radius=10, fill=(0, 198, 255))
+    draw.text((424, 752), "공식 SNS 바로가기", font=get_font(10.5, 'bold'), fill=(15, 23, 42), anchor='mm')
+
+    draw.text((146, 796), "Caution Stripe Header Accent", font=get_font(10, 'medium'), fill=TEXT_SUB)
+    draw.rounded_rectangle([146, 822, 510, 864], radius=8, fill=(15, 23, 42))
+    for sx in range(154, 496, 26):
+        draw.polygon([(sx, 822), (sx + 12, 822), (sx + 4, 864), (sx - 8, 864)], fill=(255, 196, 0))
+    draw.text((146, 882), "•  이능 액션 세계관 상징 블랙·골드 주의선 모티브", font=get_font(10, 'regular'), fill=TEXT_SUB)
+    draw.text((146, 904), "•  GNB 접힘 시 상단 헤더 바에 일관 적용", font=get_font(10, 'regular'), fill=TEXT_SUB)
+
+    # Panel B: 1:1 Article Rollover States
+    draw.rounded_rectangle([548, 624, 952, 938], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((568, 642), "B. 1:1 Article Card (Default → Hover)", font=get_font(12, 'bold'), fill=TEXT_MAIN)
+    draw.rounded_rectangle([568, 678, 742, 852], radius=12, fill=(30, 41, 59))
+    draw.text((655, 740), "DEFAULT", font=get_font(11, 'bold'), fill=(148, 163, 184), anchor='mm')
+    draw.text((655, 768), "캐릭터 일러스트", font=get_font(11.5, 'bold'), fill=(255, 255, 255), anchor='mm')
+    draw.text((655, 792), "시각적 몰입 우선", font=get_font(9.5, 'regular'), fill=(148, 163, 184), anchor='mm')
+
+    draw.rounded_rectangle([760, 678, 934, 852], radius=12, fill=(255, 196, 0))
+    draw.text((847, 728), "HOVER ACTIVE", font=get_font(10, 'black'), fill=(15, 23, 42), anchor='mm')
+    draw.text((847, 758), "최신 GM노트", font=get_font(12.5, 'black'), fill=(15, 23, 42), anchor='mm')
+    draw.text((847, 786), "업데이트 요약 +", font=get_font(10, 'semibold'), fill=(51, 65, 85), anchor='mm')
+    draw.text((847, 806), "바로가기 CTA 노출", font=get_font(10, 'semibold'), fill=(51, 65, 85), anchor='mm')
+
+    draw.text((568, 876), "•  평소엔 일러스트 중심, 호버 시 최신 데이터 확장", font=get_font(10, 'regular'), fill=TEXT_SUB)
+    draw.text((568, 898), "•  기능별 골드(핵심)·시안(SNS) 컬러 코딩 분리", font=get_font(10, 'regular'), fill=TEXT_SUB)
+
+    # Panel C: Collapsible Left GNB & N-1 Reflow
+    draw.rounded_rectangle([970, 624, 1374, 938], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+    draw.text((990, 642), "C. Collapsible GNB · N-1 Reflow", font=get_font(12, 'bold'), fill=TEXT_MAIN)
+    draw.rounded_rectangle([990, 678, 1110, 916], radius=10, fill=(15, 23, 42))
+    draw.text((1050, 704), "CLOSERS", font=get_font(11, 'black'), fill=(255, 196, 0), anchor='mm')
+    for idx_m, m_lbl in enumerate(["게임소개", "GM노트", "자유게시판", "자료실", "다운로드"]):
+        my = 738 + idx_m * 32
+        draw.text((1050, my), m_lbl, font=get_font(10, 'bold' if idx_m == 1 else 'regular'),
+                  fill=(255, 196, 0) if idx_m == 1 else (203, 213, 225), anchor='mm')
+    # Right mini grid showing N-1 tiles
+    for r in range(3):
+        for c in range(3):
+            tx = 1126 + c * 78
+            ty_g = 678 + r * 78
+            draw.rounded_rectangle([tx, ty_g, tx + 70, ty_g + 70], radius=8,
+                                   fill=(255, 196, 0) if (r == 0 and c == 2) else (226, 232, 240))
+            if r == 0 and c == 2:
+                draw.text((tx + 35, ty_g + 35), "START", font=get_font(9, 'black'), fill=(15, 23, 42), anchor='mm')
+
+    # Panel D: Dark Portal Overlay & Status Badges (Wallpad Slide 07 Dark Panel!)
+    draw.rounded_rectangle([1392, 624, 1794, 938], radius=14, fill=(15, 23, 42))
+    draw.text((1412, 642), "D. Dark Portal Overlays & Badges", font=get_font(12, 'bold'), fill=(248, 250, 252))
+    draw.text((1412, 672), "In-Page Nexon Account Login Modal", font=get_font(9.8, 'medium'), fill=(148, 163, 184))
+    draw.rounded_rectangle([1412, 696, 1774, 774], radius=12, fill=(30, 41, 59), outline=(71, 85, 105), width=1)
+    draw.text((1432, 714), "NEXON ID 로그인  ·  페이지 이탈 0%", font=get_font(11, 'bold'), fill=(255, 255, 255))
+    draw.text((1432, 740), "배경 세계관을 유지한 채 즉시 인증·무비 재생", font=get_font(9.8, 'regular'), fill=(148, 163, 184))
+    draw_pill(draw, left_x=1698, cy=735, text="LOGIN", font=get_font(9.5, 'bold'), theme='gold', solid=True, pad_x=11, height=24)
+
+    draw.text((1412, 794), "Portal Functional Status Badges", font=get_font(9.8, 'medium'), fill=(148, 163, 184))
+    px = 1412
+    for bt, bth in [("CBT OPEN", "gold"), ("NEW MOVIE", "cyan"), ("HOT EVENT", "orange")]:
+        pw = draw_pill(draw, left_x=px, cy=834, text=bt, font=get_font(9.5, 'bold'), theme=bth, solid=True, pad_x=11, height=26)
+        px += pw + 10
+    draw.rounded_rectangle([1412, 868, 1774, 916], radius=10, fill=(30, 41, 59), outline=(255, 196, 0), width=1)
+    draw.text((1593, 892), "PC · 태블릿 · 모바일 6단계 단일 코드베이스 완결", font=get_font(10.5, 'bold'), fill=(255, 196, 0), anchor='mm')
 
     draw_footer(draw, 2)
     img.save(os.path.join(OUT_DIR, "slide_02.png"), quality=95)
@@ -334,12 +430,23 @@ def make_slide_03():
     g_src = Image.open(os.path.join(ASSETS_DIR, "03_responsive_grid.jpg")).convert('RGB')
     # Crop just the tablet + pink column overlay area (y=195..565, x=220..804)
     g_crop = g_src.crop((215, 195, 810, 565))
-    inner_w, inner_h = lw - 52, ch - 104
+    inner_w, inner_h = lw - 52, ch - 176
     sc = min(inner_w / g_crop.width, inner_h / g_crop.height)
     tw, th = int(g_crop.width * sc), int(g_crop.height * sc)
     px = lx + (lw - tw) // 2
-    py = cy + 72 + (inner_h - th) // 2
+    py = cy + 68 + (inner_h - th) // 2
     img.paste(g_crop.resize((tw, th), Image.Resampling.LANCZOS), (px, py))
+
+    # Bottom Dark Grid Formula Strip inside Left Card
+    draw.rounded_rectangle([lx + 26, cy + ch - 84, lx + lw - 26, cy + ch - 22], radius=12, fill=(15, 23, 42))
+    formulas = [("COLUMNS", "6 Content + 1 GNB"), ("GUTTER", "0px Edge-to-Edge"), ("TILE RATIO", "1 : 1 Square Module"), ("RESIZING", "Horizontal + Vertical")]
+    fw_f = (lw - 52) // 4
+    for i_f, (fk, fv) in enumerate(formulas):
+        fx = lx + 26 + i_f * fw_f
+        if i_f > 0:
+            draw.line([(fx, cy + ch - 70), (fx, cy + ch - 36)], fill=(51, 65, 85), width=1)
+        draw.text((fx + fw_f // 2, cy + ch - 66), fk, font=get_font(9, 'bold'), fill=(148, 163, 184), anchor='mm')
+        draw.text((fx + fw_f // 2, cy + ch - 42), fv, font=get_font(11.5, 'bold'), fill=CL_GOLD_BRIGHT if i_f in (0, 3) else CL_CYAN, anchor='mm')
 
     # RIGHT COLUMN: 3 Grid Architecture Specs (x=1245, w=575)
     rx, rw = 1245, 575
@@ -348,23 +455,25 @@ def make_slide_03():
     draw.text((rx + 26, cy + 68), "가로·세로 양방향 반응형 설계 원칙", font=get_font(18, 'bold'), fill=TEXT_MAIN)
 
     grid_specs = [
-        ("01. 6+1 컬럼 & Gutter 0 밀착 구조", "gold",
+        ("01. 6+1 컬럼 & Gutter 0 밀착 구조", "gold", CL_GOLD_DARK, "FULL-BLEED VISUAL IMMERSION",
          "좌측 1컬럼은 접이식 GNB 영역으로 고정하고 우측 6컬럼을 컨텐츠 아티클 영역으로 배정했습니다. 여백(Gutter)을 0으로 설계해 일러스트·캐릭터 비주얼이 화면을 가득 채우는 몰입감을 구현했습니다."),
-        ("02. 정사각형(1:1) 타일 모듈화", "cyan",
+        ("02. 정사각형(1:1) 타일 모듈화", "cyan", CL_CYAN, "ZERO-DISTORTION REFLOW",
          "모든 아티클(다운로드·영상·공지·자유게시판·캐릭터)과 GAME START CTA를 1:1 정사각형 블록 단위로 표준화해 해상도가 달라져도 시각적 왜곡 없이 매끄럽게 재배열됩니다."),
-        ("03. 세로 뷰포트 대응 동적 Resizing", "orange",
+        ("03. 세로 뷰포트 대응 동적 Resizing", "orange", CL_ORANGE, "ABOVE-THE-FOLD GUARANTEE",
          "기존 가로 중심 반응형을 넘어 브라우저의 세로 높이 변화까지 감지해 블록 크기를 비율에 맞게 자동 리사이징함으로써 첫 화면(Above the Fold)에 핵심 CTA와 아티클이 항상 완벽하게 노출됩니다.")
     ]
-    sy = cy + 116
-    for title, th, desc in grid_specs:
-        draw.rounded_rectangle([rx + 26, sy, rx + rw - 26, sy + 188], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=rx + 42, cy=sy + 28, text=title, font=get_font(11, 'bold'), theme=th, pad_x=10, height=24)
-        lines = wrap_text(desc, get_font(11.5, 'regular'), rw - 84, draw)
-        dy = sy + 58
-        for l in lines[:5]:
-            draw.text((rx + 42, dy), l, font=get_font(11.5, 'regular'), fill=(51, 65, 85))
-            dy += 22
-        sy += 204
+    sy = cy + 114
+    for title, th, bar_col, foot_tag, desc in grid_specs:
+        draw.rounded_rectangle([rx + 26, sy, rx + rw - 26, sy + 192], radius=12, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
+        draw.rounded_rectangle([rx + 26, sy + 18, rx + 32, sy + 174], radius=3, fill=bar_col)
+        draw_pill(draw, left_x=rx + 46, cy=sy + 30, text=title, font=get_font(11, 'bold'), theme=th, pad_x=10, height=24)
+        lines = wrap_text(desc, get_font(11, 'regular'), rw - 92, draw)
+        dy = sy + 56
+        for l in lines[:4]:
+            draw.text((rx + 46, dy), l, font=get_font(11, 'regular'), fill=(51, 65, 85))
+            dy += 21
+        draw.text((rx + 46, sy + 166), f"•  {foot_tag}", font=get_font(9.5, 'bold'), fill=bar_col)
+        sy += 206
 
     draw_footer(draw, 3)
     img.save(os.path.join(OUT_DIR, "slide_03.png"), quality=95)
@@ -463,7 +572,7 @@ def make_slide_05():
         right_badge=("LIVE GNB MOTION", "gold")
     )
 
-    cy, ch = 215, 565
+    cy, ch = 212, 594
     # 2 Separate Clean Cards with Flow Arrow between them
     cw = 836
     cards = [
@@ -473,8 +582,8 @@ def make_slide_05():
     for cx, ctag, cfn, cth in cards:
         draw = ImageDraw.Draw(base)
         draw.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=cx + 24, cy=cy + 32, text=ctag, font=get_font(10.5, 'bold'), theme=cth, solid=True, pad_x=12, height=26)
-        paste_framed(base, os.path.join(SLICED_DIR, cfn), cx + 24, cy + 60, cw - 48, ch - 82, radius=10, shadow=True, border=None)
+        draw_pill(draw, left_x=cx + 24, cy=cy + 30, text=ctag, font=get_font(10.5, 'bold'), theme=cth, solid=True, pad_x=12, height=26)
+        paste_framed(base, os.path.join(SLICED_DIR, cfn), cx + 22, cy + 56, cw - 44, ch - 74, radius=10, shadow=True, border=None)
 
     # Center Toggle Arrow
     draw = ImageDraw.Draw(base)
@@ -482,23 +591,24 @@ def make_slide_05():
     draw.polygon([(944, ay - 12), (964, ay), (944, ay + 12)], fill=CL_GOLD)
     draw.polygon([(976, ay - 12), (956, ay), (976, ay + 12)], fill=CL_CYAN)
 
-    # Bottom 3 Interaction Spec Cards (y=800..960, h=160)
-    by, bh = 800, 160
+    # Bottom 3 Interaction Spec Cards (y=824..962, h=138 — zero dead whitespace!)
+    by, bh = 824, 138
     sw = (1720 - 48) // 3
     specs = [
-        ("01. N-1 컬럼 자동 계산", "좌측 GNB가 열리면 가용 가로폭에 맞춰 아티클 열을 자동으로 1열 축소해 레이아웃 깨짐을 원천 방지합니다.", "gold"),
-        ("02. 하단 Row 애니메이션 재배치", "밀려난 우측 끝 블록은 즉시 사라지지 않고 부드러운 트랜지션으로 하단 Row에 재배치되어 시각적 연속성을 유지합니다.", "cyan"),
-        ("03. 게임 포털 특화 시선 유지", "GNB를 접었을 때 상단 블랙/옐로우 주의선 헤더가 나타나며 캐릭터 프로모션 배너가 최대 크기로 확장됩니다.", "orange")
+        ("01. N-1 컬럼 자동 계산", "좌측 GNB가 열리면 가용 가로폭에 맞춰 아티클 열을 자동으로 1열 축소해 레이아웃 깨짐을 원천 방지합니다.", "gold", CL_GOLD_DARK),
+        ("02. 하단 Row 애니메이션 재배치", "밀려난 우측 끝 블록은 즉시 사라지지 않고 부드러운 트랜지션으로 하단 Row에 재배치되어 시각적 연속성을 유지합니다.", "cyan", CL_CYAN),
+        ("03. 게임 포털 특화 시선 유지", "GNB를 접었을 때 상단 블랙/옐로우 주의선 헤더가 나타나며 캐릭터 프로모션 배너가 최대 크기로 확장됩니다.", "orange", CL_ORANGE)
     ]
-    for idx, (st, sd, th_c) in enumerate(specs):
+    for idx, (st, sd, th_c, bar_c) in enumerate(specs):
         sx = 100 + idx * (sw + 24)
         draw.rounded_rectangle([sx, by, sx + sw, by + bh], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=sx + 22, cy=by + 28, text=st, font=get_font(10.5, 'bold'), theme=th_c, pad_x=10, height=22)
-        lines = wrap_text(sd, get_font(11.5, 'regular'), sw - 44, draw)
-        dy = by + 56
+        draw.rounded_rectangle([sx + 22, by + 16, sx + 56, by + 21], radius=2, fill=bar_c)
+        draw_pill(draw, left_x=sx + 22, cy=by + 42, text=st, font=get_font(10.5, 'bold'), theme=th_c, pad_x=10, height=22)
+        lines = wrap_text(sd, get_font(11, 'regular'), sw - 44, draw)
+        dy = by + 64
         for l in lines[:3]:
-            draw.text((sx + 22, dy), l, font=get_font(11.5, 'regular'), fill=(51, 65, 85))
-            dy += 21
+            draw.text((sx + 22, dy), l, font=get_font(11, 'regular'), fill=(51, 65, 85))
+            dy += 20
 
     draw_footer(draw, 5)
     base.convert('RGB').save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
@@ -517,7 +627,7 @@ def make_slide_06():
         right_badge=("HOVER ENGAGEMENT", "gold")
     )
 
-    cy, ch = 215, 565
+    cy, ch = 212, 594
     cw = 836
     cards = [
         (100, "DEFAULT · 메인 아티클 기본 상태 (대표 이미지 & 바로가기 제목)", "hover_default.png", "dark"),
@@ -526,30 +636,31 @@ def make_slide_06():
     for cx, ctag, cfn, cth in cards:
         draw = ImageDraw.Draw(base)
         draw.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=cx + 24, cy=cy + 32, text=ctag, font=get_font(10.5, 'bold'), theme=cth, solid=True, pad_x=12, height=26)
-        paste_framed(base, os.path.join(SLICED_DIR, cfn), cx + 24, cy + 60, cw - 48, ch - 82, radius=10, shadow=True, border=None)
+        draw_pill(draw, left_x=cx + 24, cy=cy + 30, text=ctag, font=get_font(10.5, 'bold'), theme=cth, solid=True, pad_x=12, height=26)
+        paste_framed(base, os.path.join(SLICED_DIR, cfn), cx + 22, cy + 56, cw - 44, ch - 74, radius=10, shadow=True, border=None)
 
     draw = ImageDraw.Draw(base)
     ay = cy + ch // 2
     for off, col in [(-8, BORDER_LIGHT), (0, CL_GOLD), (8, CL_GOLD_DARK)]:
         draw.polygon([(958 + off - 6, ay - 11), (958 + off + 6, ay), (958 + off - 6, ay + 11)], fill=col)
 
-    by, bh = 800, 160
+    by, bh = 824, 138
     sw = (1720 - 48) // 3
     specs = [
-        ("01. 시각적 몰입 우선 (Default)", "복잡한 텍스트 리스트를 숨기고 고품질 캐릭터·영상 썸네일 중심으로 배치해 게임 포털 특유의 매력을 극대화했습니다.", "dark"),
-        ("02. 즉각적 정보 확장 (Rollover)", "마우스 오버 시 해당 아티클의 최신 공지·게시글 요약이나 다운로드·SNS 바로가기 설명이 선명한 컬러 카드로 전환됩니다.", "gold"),
-        ("03. 컬러 기반 기능 식별", "핵심 액션(다운로드·공지)은 Cyber Gold(#FFC400), 소셜(페이스북)은 Cyber Cyan(#00C6FF)으로 직관적 구분이 가능합니다.", "cyan")
+        ("01. 시각적 몰입 우선 (Default)", "복잡한 텍스트 리스트를 숨기고 고품질 캐릭터·영상 썸네일 중심으로 배치해 게임 포털 특유의 매력을 극대화했습니다.", "dark", TEXT_MAIN),
+        ("02. 즉각적 정보 확장 (Rollover)", "마우스 오버 시 해당 아티클의 최신 공지·게시글 요약이나 다운로드·SNS 바로가기 설명이 선명한 컬러 카드로 전환됩니다.", "gold", CL_GOLD_DARK),
+        ("03. 컬러 기반 기능 식별", "핵심 액션(다운로드·공지)은 Cyber Gold(#FFC400), 소셜(페이스북)은 Cyber Cyan(#00C6FF)으로 직관적 구분이 가능합니다.", "cyan", CL_CYAN)
     ]
-    for idx, (st, sd, th_c) in enumerate(specs):
+    for idx, (st, sd, th_c, bar_c) in enumerate(specs):
         sx = 100 + idx * (sw + 24)
         draw.rounded_rectangle([sx, by, sx + sw, by + bh], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=sx + 22, cy=by + 28, text=st, font=get_font(10.5, 'bold'), theme=th_c, pad_x=10, height=22)
-        lines = wrap_text(sd, get_font(11.5, 'regular'), sw - 44, draw)
-        dy = by + 56
+        draw.rounded_rectangle([sx + 22, by + 16, sx + 56, by + 21], radius=2, fill=bar_c)
+        draw_pill(draw, left_x=sx + 22, cy=by + 42, text=st, font=get_font(10.5, 'bold'), theme=th_c, pad_x=10, height=22)
+        lines = wrap_text(sd, get_font(11, 'regular'), sw - 44, draw)
+        dy = by + 64
         for l in lines[:3]:
-            draw.text((sx + 22, dy), l, font=get_font(11.5, 'regular'), fill=(51, 65, 85))
-            dy += 21
+            draw.text((sx + 22, dy), l, font=get_font(11, 'regular'), fill=(51, 65, 85))
+            dy += 20
 
     draw_footer(draw, 6)
     base.convert('RGB').save(os.path.join(OUT_DIR, "slide_06.png"), quality=95)
