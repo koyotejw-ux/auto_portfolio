@@ -113,10 +113,12 @@ def make_bg_with_glow(accent1=(99, 102, 241, 32), accent2=(56, 189, 248, 22)):
     glow = glow.filter(ImageFilter.GaussianBlur(140))
     return Image.alpha_composite(base, glow)
 
-def draw_header(draw, slide_num, cat, title_white, title_accent, subtitle, right_label="BM소프트 / CND · SERVICE UX/UI & 3D"):
+def draw_header(draw, slide_num, cat, title_white, title_accent, subtitle, right_label="BM소프트 / CND · UX/UI"):
     draw.line([(100, 48), (1820, 48)], fill=BORDER_SUBTLE, width=1)
     draw_pill(draw, left_x=100, cy=78, text=f"{slide_num:02d}  {cat}", font=get_font(10.5, 'bold'), theme='cyan', pad_x=12, height=26)
-    draw.text((1820, 78), right_label, font=get_font(11, 'bold'), fill=TEXT_DIM, anchor='rm')
+    rb_font = get_font(10, 'bold')
+    rb_w = int(round(draw.textlength(right_label, font=rb_font) + 28))
+    draw_pill(draw, left_x=1820 - rb_w, cy=78, text=right_label, font=rb_font, theme='cyan', solid=True, pad_x=14, height=26)
 
     f_t = get_font(34, 'bold')
     if "|" in title_white:
@@ -138,7 +140,8 @@ def draw_footer(draw, slide_num):
     brand = "BM소프트 / CND · AGENCY UX/UI & 3D"
     draw.text((100, 1018), brand, font=f_b, fill=ACC_CYAN)
     wb = draw.textlength(brand, font=f_b)
-    draw.text((100 + wb + 18, 1018), "·   WAPL e-Sports · 기업/브랜드 웹 12종 · 공간 인테리어 3D · 오프라인 브랜딩  |  2005.11 – 2008.07", font=get_font(10.5, 'medium'), fill=TEXT_DIM)
+    draw.text((100 + wb + 18, 1018), "·   WAPL e-Sports · 기업/브랜드 웹 12종 · 3D 투시도", font=get_font(10.5, 'medium'), fill=TEXT_DIM)
+    draw.text((1060, 1018), "에이전시 풀스택 웹 UX/UI · 3ds Max 공간 시뮬레이션  |  2005.12 – 2008.07", font=get_font(10, 'medium'), fill=TEXT_DIM, anchor='mt')
     draw.text((1820, 1018), f"PAGE {slide_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_MUTED, anchor='rt')
 
 def paste_framed(base_rgba, img_path, x, y, max_w, max_h, radius=10, shadow=True, border=BORDER_DARK, center_x=True, center_y=True):
@@ -449,53 +452,78 @@ def make_slide_05():
         "이종 산업군 웹사이트 구축, e-Sports 포털, 공간 3D 투시도 및 오프라인 브랜딩 핵심 성과 요약"
     )
 
-    ky, kh = 215, 195
+    # TIER 1: 4 CRISP KPI CARDS (Wallpad Slide 15 Gold Standard: y=212..348)
     kw = (1720 - 72) // 4
     kpis = [
-        ("WEB PROJECTS", "12+ Sites", "이종 산업군 웹사이트 구축", "e-Sports · 제조 B2B · 인테리어 · 웹진", "cyan"),
-        ("3D & OFFLINE", "6 Works", "공간 3D 투시도 & 옥외 광고", "인테리어 3D 4종 · 간판 · WALL 광고", "amber"),
-        ("METHODOLOGY", "1:1 Needs", "고객 인터뷰 & 다중 시안 제안", "니즈 분석 → UX 시나리오 → 맞춤형 구축", "indigo"),
-        ("CONTRIBUTION", "100%", "UX/GUI · 3D 단독 전담", "2005.11 – 2008.07 (2년 9개월)", "emerald")
+        ("WEB PROJECTS", ACC_CYAN, "12+ Sites", "e-Sports · 제조 B2B · 인테리어 · 웹진"),
+        ("3D & OFFLINE", ACC_AMBER, "6 Works", "인테리어 3D 투시도 4종 · 간판 · WALL 광고"),
+        ("METHODOLOGY", ACC_VIOLET, "1:1 Needs", "고객 인터뷰 · UX 시나리오 · 다중 시안 제안"),
+        ("CONTRIBUTION", ACC_EMERALD, "100%", "UX/UI · 3D 단독 전담 (2005.12 – 2008.07)")
     ]
-    for i, (kb, kv, kt, kd, kth) in enumerate(kpis):
+    for i, (kb, col, kv, kd) in enumerate(kpis):
         kx = 100 + i * (kw + 24)
-        draw.rounded_rectangle([kx, ky, kx + kw, ky + kh], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw_pill(draw, left_x=kx + 24, cy=ky + 32, text=kb, font=get_font(9.5, 'bold'), theme=kth, pad_x=10, height=22)
-        vc = ACC_CYAN if kth == 'cyan' else (ACC_AMBER if kth == 'amber' else (ACC_VIOLET if kth == 'indigo' else ACC_EMERALD))
-        draw.text((kx + 24, ky + 56), kv, font=get_font(36, 'black'), fill=vc)
-        draw.text((kx + 24, ky + 122), kt, font=get_font(14, 'bold'), fill=TEXT_WHITE)
-        draw.text((kx + 24, ky + 150), kd, font=get_font(10.5, 'regular'), fill=TEXT_MUTED)
+        draw.rounded_rectangle([kx, 212, kx + kw, 348], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+        draw.rounded_rectangle([kx + 26, 238, kx + 54, 244], radius=3, fill=col)
+        draw.text((kx + 64, 241), kb, font=get_font(10.5, 'bold'), fill=TEXT_MUTED, anchor='lm')
+        draw.text((kx + 26, 260), kv, font=get_font(30, 'black'), fill=TEXT_WHITE)
+        draw.text((kx + 26, 314), kd, font=get_font(10.8, 'medium'), fill=TEXT_MUTED)
 
-    sy, sh = 432, 528
-    draw.rounded_rectangle([100, sy, 1820, sy + sh], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    bw_s = draw_pill(draw, left_x=128, cy=sy + 36, text="AGENCY RETROSPECTIVE (STAR)", font=get_font(10.5, 'bold'), theme='indigo', solid=True, pad_x=14, height=26)
-    draw.text((128 + bw_s + 16, sy + 36), "다양한 도메인과 3D·오프라인까지 아우르며 다진 핵심 회고", font=get_font(16, 'bold'), fill=TEXT_WHITE, anchor='lm')
+    # TIER 2: BEFORE -> AFTER CONTRAST BLOCK (y=372..628)
+    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · CLIENT PAIN POINTS", font=get_font(10, 'bold'), theme='indigo', pad_x=11, height=24)
+    draw.text((128 + bw_b + 12, 408), "추상적 발주 요구 · 다업종 분산 · 3D 외주 한계", font=get_font(14.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("요구 정의", "이종 산업 클라이언트의 모호한 니즈와 비정형 콘텐츠 구조"),
+        ("리그 운영", "아마추어 e-Sports 대회 일정·대진표의 수동 관리 불편"),
+        ("공간 영업", "평면 도면만으로는 인테리어 실계약 설득 및 공간감 전달 한계")
+    ]):
+        ry = 446 + j * 54
+        draw.line([(128, ry), (904, ry)], fill=BORDER_SUBTLE, width=1)
+        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_DIM, anchor='lm')
+        draw.text((240, ry + 26), v, font=get_font(11.5, 'regular'), fill=TEXT_MUTED, anchor='lm')
+
+    draw.ellipse([936, 478, 984, 526], fill=ACC_CYAN)
+    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(15, 23, 42), anchor='mm')
+
+    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(10, 26, 44), outline=ACC_CYAN, width=2)
+    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · WEB + 3D FULL-STACK", font=get_font(10, 'bold'), theme='cyan', solid=True, pad_x=11, height=24)
+    draw.text((1016 + bw_a + 12, 408), "맞춤형 웹 12종 · 3D 투시도 4종 · 옥외 브랜딩 완결", font=get_font(14.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("요구 정의", "고객 인터뷰 기반 UX 시나리오 & 다중 시안 제안으로 합의 단축"),
+        ("리그 운영", "WAPL 대회 포털·실시간 토너먼트 대진표 UX 0 to 1 성공 런칭"),
+        ("공간 영업", "3ds Max 공간 투시도 4종·간판·WALL 광고로 실계약 성사 기여")
+    ]):
+        ry = 446 + j * 54
+        draw.line([(1016, ry), (1792, ry)], fill=(20, 52, 78), width=1)
+        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=ACC_CYAN, anchor='lm')
+        draw.text((1128, ry + 26), v, font=get_font(11.5, 'semibold'), fill=TEXT_WHITE, anchor='lm')
+
+    # TIER 3: UNIFIED 4-COLUMN STAR RETROSPECTIVE (y=652..962)
+    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'), theme='cyan', solid=True, pad_x=12, height=24)
+    draw.text((128 + bw_s + 14, 688), "다양한 산업군 웹사이트와 3D·오프라인 브랜딩까지 아우르며 다진 핵심 회고", font=get_font(14, 'bold'), fill=TEXT_WHITE, anchor='lm')
+    draw.line([(128, 718), (1792, 718)], fill=BORDER_SUBTLE, width=1)
 
     stars = [
-        ("S · Situation", "다업종 신규 구축 의뢰 동시 진행",
-         "e-Sports 대회, 제조 B2B(비츠로테크·대현), 인테리어·스포츠 사업부, 웹진, 외식 브랜드 등 이종 산업 프로젝트가 동시 진행되었습니다.", "cyan"),
-        ("T · Task", "추상적 요구사항의 빠른 시나리오화",
-         "고객사별 상이한 비즈니스 목표를 빠르게 파악해 명확한 UX 시나리오와 설득력 있는 시안으로 구체화해야 했습니다.", "indigo"),
-        ("A · Action", "인터뷰 기반 다중 시안 · 웹+3D+옥외 원스톱 제작",
-         "고객 인터뷰로 다수의 시안을 제안해 합의를 이끌고, 웹 UX/GUI와 인테리어 3D 투시도 4종·간판·WALL 광고까지 직접 제작했습니다.", "amber"),
-        ("R · Result", "12+ 웹사이트 · 6건 3D/옥외 100% 완수",
-         "2년 9개월간 전 프로젝트를 단독 완수하며 어떤 도메인에서도 빠르게 구조화·시각화하는 제너럴리스트 역량을 확립했습니다.", "emerald")
+        ("01 · SITUATION", ACC_CYAN, "다업종 신규 구축 동시 진행",
+         "e-Sports 대회(WAPL), 제조 B2B(비츠로테크·대현), 인테리어·스포츠 사업부, 웹진, 외식 브랜드 등 이종 산업 프로젝트가 동시 진행되었습니다."),
+        ("02 · TASK", ACC_VIOLET, "추상적 니즈의 빠른 시나리오화",
+         "고객사별 상이한 비즈니스 목표를 빠르게 파악해 명확한 UX 시나리오와 설득력 있는 다중 시안으로 구체화해야 했습니다."),
+        ("03 · ACTION", ACC_AMBER, "인터뷰 시안 · 웹+3D+옥외 제작",
+         "고객 인터뷰로 다수의 시안을 제안해 합의를 이끌고, PHP 기반 웹 UX/UI와 3ds Max 인테리어 투시도 4종·간판·WALL 광고까지 직접 제작했습니다."),
+        ("04 · RESULT", ACC_EMERALD, "12+ 웹 · 6건 3D/옥외 100% 완수",
+         "전 프로젝트를 단독 완수해 웹사이트 수주와 인테리어 실계약 성사에 기여하며, 어떤 도메인에서도 빠르게 구조화·시각화하는 역량을 확립했습니다.")
     ]
-    sw2 = (1720 - 56 - 24) // 2
-    sh2 = (sh - 96 - 20) // 2
-    for idx, (st, shead, sdesc, sth) in enumerate(stars):
-        col, row = idx % 2, idx // 2
-        sx = 128 + col * (sw2 + 24)
-        sy_card = sy + 74 + row * (sh2 + 20)
-        draw.rounded_rectangle([sx, sy_card, sx + sw2, sy_card + sh2], radius=14, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
-        bw_st = draw_pill(draw, left_x=sx + 24, cy=sy_card + 34, text=st, font=get_font(10, 'bold'), theme=sth, pad_x=12, height=24)
-        draw.text((sx + 24 + bw_st + 14, sy_card + 34), shead, font=get_font(15, 'bold'), fill=TEXT_WHITE, anchor='lm')
-        draw.line([(sx + 24, sy_card + 64), (sx + sw2 - 24, sy_card + 64)], fill=BORDER_SUBTLE, width=1)
-        lines = wrap_text(sdesc, get_font(12, 'regular'), sw2 - 48, draw)
-        ly = sy_card + 86
-        for l in lines[:3]:
-            draw.text((sx + 24, ly), l, font=get_font(12, 'regular'), fill=TEXT_MUTED)
-            ly += 26
+    sw = 398
+    for idx, (st, col, shead, sdesc) in enumerate(stars):
+        sx = 128 + idx * (sw + 24)
+        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
+        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_WHITE)
+        lines = wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)
+        ly = 798
+        for l in lines[:5]:
+            draw.text((sx, ly), l, font=get_font(10.8, 'regular'), fill=TEXT_MUTED)
+            ly += 22
 
     draw_footer(draw, 5)
     base.convert('RGB').save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)
@@ -538,7 +566,7 @@ if __name__ == '__main__':
     make_slide_03()
     make_slide_04()
     make_slide_05()
-    make_hub_assets()
+    # Preserve unified hub thumbnails built by build_unified_hub_thumbnails.py
 
     pdf_path = os.path.join(BASE_DIR, "BMSoft_CND_Agency_UXUI_3D_Portfolio.pdf")
     slides = [Image.open(os.path.join(OUT_DIR, f"slide_{i:02d}.png")).convert('RGB') for i in range(1, TOTAL_SLIDES + 1)]

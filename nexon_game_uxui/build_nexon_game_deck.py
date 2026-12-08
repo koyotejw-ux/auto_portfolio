@@ -102,7 +102,11 @@ def draw_standard_header(draw, pill_text, title_white, title_accent, subtitle, a
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'),
               bg=(10, 38, 66), border=BLUE, text_col=BLUE, pad_x=12, height=26)
-    draw.text((1820, 78), "NEXON & NDOORS · GAME UX/UI", font=get_font(11, 'bold'), fill=TEXT_MUTED, anchor='rm')
+    rb_txt = "NEXON GAME UX/UI"
+    rb_f = get_font(10, 'bold')
+    rb_w = int(round(draw.textlength(rb_txt, font=rb_f) + 28))
+    draw_pill(draw, left_x=1820 - rb_w, cy=78, text=rb_txt, font=rb_f,
+              bg=accent_col, border=accent_col, text_col=(10, 18, 30), pad_x=14, height=26)
 
     f_t = get_font(31, 'bold')
     tw_clean = title_white.rstrip()
@@ -126,8 +130,10 @@ def draw_standard_footer(draw, page_num, total=TOTAL_SLIDES):
     brand = "NEXON & NDOORS · GAME UX/UI/3D"
     draw.text((100, 1018), brand, font=f_b, fill=BLUE)
     wb = draw.textlength(brand, font=f_b)
-    draw.text((100 + wb + 16, 1018), "·   영웅시대30 · OX? OX! · B Project 3D · 신규 SRPG & 프로야구 2K BI",
-              font=get_font(11, 'medium'), fill=TEXT_MUTED)
+    draw.text((100 + wb + 16, 1018), "·   영웅시대30 · OX? OX! · B Project 3D · SRPG",
+              font=get_font(10.5, 'medium'), fill=TEXT_MUTED)
+    draw.text((1060, 1018), "PC MMORPG 리브랜딩 · Unity3D UGUI · 3D 아트워크  |  2010.10 – 2015.12",
+              font=get_font(10, 'medium'), fill=TEXT_MUTED, anchor='mt')
     draw.text((1820, 1018), f"PAGE {page_num:02d} / {total:02d}",
               font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
 
@@ -790,65 +796,84 @@ def make_slide_09():
 def make_slide_10():
     img, draw = new_dark_canvas()
     draw_standard_header(
-        draw, "10  성과 지표 & 회고",
-        "멀티 플랫폼·멀티 장르를 관통한 ", "넥슨 & 엔도어즈 게임 UX/UI · 3D 회고",
-        "5년 3개월간 PC MMORPG 현지화 리브랜딩부터 모바일 캐주얼 UGUI 모션, 3D 모델링·애니메이션까지 직접 완결하며 쌓은 실무 성과와 회고입니다."
+        draw, "10  OUTCOMES & RETROSPECTIVE",
+        "Outcomes & STAR |", "넥슨 & 엔도어즈 게임 UX/UI · 3D 성과 및 회고",
+        "5년 3개월간 PC MMORPG 현지화 리브랜딩부터 모바일 캐주얼 UGUI 모션, 3D 모델링·애니메이션까지 직접 완결한 핵심 성과입니다."
     )
 
     kpis = [
-        ("5년 3개월", "넥슨 & 엔도어즈 실무", "PC·모바일·웹·3D 전 영역을 아우르는 멀티 플레이어 역량", BLUE),
-        ("100%", "담당 프로젝트 GUI 기여", "영웅시대30 리브랜딩 · OX? OX! · SRPG 시안 · 프로야구2K BI", LIME),
-        ("4단계", "UGUI 모션 직접 구현", "폰트·빛 교차·루프 Glow·정답 스케일 애니메이션 엔진 직접 제작", GOLD),
-        ("2D + 3D", "크로스 도메인 확장성", "GUI 디자인에 더해 3D 캐릭터·배경 모델링 및 고유 애니메이션 수행", VIOLET),
+        ("TENURE & SCOPE", BLUE, "5년 3개월", "PC·모바일·웹·3D 멀티 장르 실무 총괄"),
+        ("OWNERSHIP", LIME, "100%", "영웅시대30 · OX? OX! · SRPG · 프로야구2K BI"),
+        ("UGUI MOTION", GOLD, "4단계", "Unity3D 퀴즈 모션·Glow 프리팹 직접 제작"),
+        ("CROSS-DOMAIN", VIOLET, "2D + 3D", "GUI 가이드 + 3D 캐릭터·배경·애니메이션"),
     ]
-    kw, kh, kg = 412, 180, 24
-    for i, (val, lbl, sub, col) in enumerate(kpis):
+    kw, kg = 412, 24
+    for i, (lbl, col, val, sub) in enumerate(kpis):
         kx = 100 + i * (kw + kg)
-        ky = 216
-        draw.rounded_rectangle([kx, ky, kx + kw, ky + kh], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw.rounded_rectangle([kx, ky, kx + kw, ky + 5], radius=3, fill=col)
-        draw.text((kx + 26, ky + 28), val, font=get_font(30, 'black'), fill=col)
-        draw.text((kx + 26, ky + 96), lbl, font=get_font(12.8, 'bold'), fill=TEXT_MAIN)
-        ty = ky + 128
-        for l in wrap_text(sub, get_font(10.2, 'regular'), kw - 52, draw):
-            draw.text((kx + 26, ty), l, font=get_font(10.2, 'regular'), fill=TEXT_SUB)
-            ty += 20
+        draw.rounded_rectangle([kx, 212, kx + kw, 348], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+        draw.rounded_rectangle([kx + 26, 238, kx + 54, 244], radius=3, fill=col)
+        draw.text((kx + 64, 241), lbl, font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        draw.text((kx + 26, 260), val, font=get_font(30, 'black'), fill=TEXT_MAIN)
+        draw.text((kx + 26, 314), sub, font=get_font(10.8, 'medium'), fill=TEXT_SUB)
+
+    # Middle Before -> After Contrast
+    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · LEGACY & STATIC UI", font=get_font(10, 'bold'),
+                     bg=SURFACE_DARK, border=BORDER_DARK, text_col=TEXT_SUB, pad_x=11, height=24)
+    draw.text((128 + bw_b + 12, 408), "원작 과잉 장식 · 정적 시안 · 개발 협업 괴리", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("현지화 UI", "대만 원작 MMORPG의 과도한 장식과 복잡한 HUD로 가독성 저하"),
+        ("모션 전달", "정적 시안만으로는 모바일 퀴즈 게임의 리듬감·정답 쾌감 전달 한계"),
+        ("리소스 협업", "디자이너-클라이언트 개발자 간 픽셀·프리팹 스펙 커뮤니케이션 오차"),
+    ]):
+        ry = 446 + j * 54
+        draw.line([(128, ry), (904, ry)], fill=BORDER_DARK, width=1)
+        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_MUTED, anchor='lm')
+        draw.text((240, ry + 26), v, font=get_font(11.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+
+    draw.ellipse([936, 478, 984, 526], fill=BLUE)
+    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(10, 18, 30), anchor='mm')
+
+    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(10, 28, 52), outline=BLUE, width=2)
+    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · PIXEL GUIDE & UGUI", font=get_font(10, 'bold'),
+                     bg=BLUE, border=BLUE, text_col=(10, 18, 30), pad_x=11, height=24)
+    draw.text((1016 + bw_a + 12, 408), "한국형 슬림 메탈 HUD · Unity3D UGUI 직접 구현", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("현지화 UI", "Simple·Volume·Clean 체계로 영웅시대30 6대 핵심 화면 전면 리브랜딩"),
+        ("모션 전달", "OX? OX! 4단계 퀴즈 모션·Glow를 Unity3D UGUI 프리팹으로 직접 제작"),
+        ("리소스 협업", "픽셀 스펙 가이드 문서화 & 3D 캐릭터·배경 모델링까지 멀티롤 완수"),
+    ]):
+        ry = 446 + j * 54
+        draw.line([(1016, ry), (1792, ry)], fill=(24, 56, 94), width=1)
+        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=BLUE, anchor='lm')
+        draw.text((1128, ry + 26), v, font=get_font(11.5, 'semibold'), fill=TEXT_MAIN, anchor='lm')
+
+    # Bottom 4-Col STAR Retrospective
+    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'),
+                     bg=BLUE, border=BLUE, text_col=(10, 18, 30), pad_x=12, height=24)
+    draw.text((128 + bw_s + 14, 688), "해외 원작 리브랜딩부터 Unity3D UGUI·3D 아트워크까지 직접 완결한 핵심 회고", font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    draw.line([(128, 718), (1792, 718)], fill=BORDER_DARK, width=1)
 
     stars = [
-        ("STAR RETROSPECTIVE 01", "해외 원작 MMORPG의 한국형 전면 리브랜딩 & 가이드 표준화",
-         [
-             ("S · Situation", "대만 개발사 원작 '영웅시대30'의 과도한 장식과 복잡한 GUI가 한국 MMORPG 유저의 가독성 기대치와 괴리가 큰 상황."),
-             ("T · Task", "한국 정서에 맞는 슬림하고 직관적인 GUI로 전면 개편하면서, 원격 대만 개발사가 오차 없이 구현할 수 있는 명확한 가이드 필요."),
-             ("A · Action", "Simple·Volume·Clean 디자인 시스템을 정립하고, 월드 HUD·미니맵·채팅·버튼 상태별 픽셀 스펙 가이드를 문서화해 협업."),
-             ("R · Result", "해외 개발사와의 커뮤니케이션 오차를 최소화하며 한국형 리브랜딩 6대 핵심 화면을 성공적으로 완수."),
-         ]),
-        ("STAR RETROSPECTIVE 02", "모바일 캐주얼 UGUI 모션 직접 구현 & 3D 멀티 역량 확장",
-         [
-             ("S · Situation", "모바일 퀴즈 게임 'OX? OX!'는 정적 시안만으로는 퀴즈 특유의 경쾌한 리듬과 정답 쾌감을 전달하기 어려움."),
-             ("T · Task", "전 연령층이 직관적으로 반응할 수 있는 인터랙션 애니메이션과 개발팀이 바로 쓸 수 있는 UGUI 리소스 구조화 필요."),
-             ("A · Action", "Unity3D 엔진 내에서 4단계 퀴즈 모션과 Glow 효과를 직접 제작·프리팹화하고, 별도 B Project에서는 3D 캐릭터·배경까지 확장."),
-             ("R · Result", "기획·개발 의도를 100% 살린 인터랙션 완성도를 확보하며 향후 멀티 플랫폼·엔진 협업 역량의 탄탄한 기반을 구축."),
-         ]),
+        ("01 · SITUATION", BLUE, "원작 리브랜딩 & 캐주얼 모션 과제",
+         "대만 원작 MMORPG '영웅시대30'의 복잡한 HUD를 한국 유저 눈높이로 개편하고, 모바일 퀴즈 'OX? OX!'의 생동감 있는 인터랙션 구현이 필요했습니다."),
+        ("02 · TASK", LIME, "원격 협업 가이드 & 엔진 직구현",
+         "해외 개발사가 오차 없이 구현할 수 있는 정밀 픽셀 가이드 수립과, 개발팀이 즉시 적용 가능한 Unity3D UGUI 프리팹 리소스화가 핵심 과제였습니다."),
+        ("03 · ACTION", GOLD, "GUI 시스템 · UGUI · 3D 멀티롤",
+         "영웅시대30 6대 화면 스펙 가이드를 문서화하고, OX? OX! 4단계 모션 프리팹·B Project 3D 모델링·신규 SRPG·프로야구 2K BI까지 직접 제작했습니다."),
+        ("04 · RESULT", VIOLET, "다장르 4대 프로젝트 100% 완수",
+         "해외 개발사 커뮤니케이션 오차를 최소화하며 성공적으로 런칭했고, 기획·GUI·엔진·3D를 모두 이해하는 크로스 도메인 역량의 토대를 다졌습니다."),
     ]
-    sw, sh = 846, 538
-    for i, (tag, title, rows) in enumerate(stars):
-        sx = 100 + i * (sw + 28)
-        sy = 422
-        draw.rounded_rectangle([sx, sy, sx + sw, sy + sh], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw_pill(draw, left_x=sx + 26, cy=sy + 36, text=tag, font=get_font(9.5, 'bold'),
-                  bg=(10, 36, 62), border=BLUE, text_col=BLUE, pad_x=11, height=24)
-        draw.text((sx + 26, sy + 64), title, font=get_font(15.2, 'bold'), fill=TEXT_MAIN)
-        draw.line([(sx + 26, sy + 102), (sx + sw - 26, sy + 102)], fill=BORDER_DARK, width=1)
-
-        ry = sy + 120
-        for k, v in rows:
-            draw.rounded_rectangle([sx + 24, ry, sx + sw - 24, ry + 92], radius=12, fill=SURFACE_DARK, outline=BORDER_DARK, width=1)
-            draw.text((sx + 40, ry + 14), k, font=get_font(10.5, 'bold'), fill=BLUE)
-            ty = ry + 38
-            for l in wrap_text(v, get_font(10.4, 'regular'), sw - 80, draw):
-                draw.text((sx + 40, ty), l, font=get_font(10.4, 'regular'), fill=TEXT_SUB)
-                ty += 22
-            ry += 102
+    sw = 398
+    for idx, (st, col, shead, sdesc) in enumerate(stars):
+        sx = 128 + idx * (sw + 24)
+        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
+        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_MAIN)
+        ty = 798
+        for l in wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)[:5]:
+            draw.text((sx, ty), l, font=get_font(10.8, 'regular'), fill=TEXT_SUB)
+            ty += 22
 
     draw_standard_footer(draw, 10)
     img.save(os.path.join(OUT_DIR, "slide_10.png"), quality=95)

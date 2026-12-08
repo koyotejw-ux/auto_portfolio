@@ -867,74 +867,76 @@ def make_slide_15():
         right_badge=("ARCHIVE SUMMARY", "blue")
     )
 
-    # TIER 1: 4 HIGH-IMPACT KPI HERO CARDS (y=215..385, h=170)
-    t1_y, t1_h, kw = 215, 170, 412
+    # TIER 1: 4 CRISP KPI CARDS (Wallpad Slide 15 Gold Standard: y=212..348)
+    kw = 412
     kpis = [
-        ("FLAGSHIP IP", "11 Titles", "넥슨코리아 대표 11대 게임", "RPG · 액션 · 캐주얼 · 스포츠 전 장르", "blue"),
-        ("CAMPAIGNS", "50+ Live", "게이트 · 세로형 · 배너 완수", "전면 게이트 · 참여형 이벤트 · 운영 포털", "lime"),
-        ("OMNI-CHANNEL", "Web + OOH", "온·오프라인 통합 브랜딩", "5단 채널 배너 · 삼국지를 품다 랩핑 버스", "orange"),
-        ("CONTRIBUTION", "100%", "아트 디렉션 · UX/UI 전담", "컨셉 도출부터 키비주얼·최종 구현 총괄", "blue")
+        ("FLAGSHIP IP", NX_BLUE, "11 Titles", "RPG · 액션 · 캐주얼 · 스포츠 전 장르"),
+        ("CAMPAIGNS", NX_LIME_DARK, "50+ Live", "전면 게이트 · 참여형 이벤트 · 운영 포털"),
+        ("OMNI-CHANNEL", NX_ORANGE, "Web + OOH", "5단 채널 배너 · 삼국지를 품다 랩핑 버스"),
+        ("CONTRIBUTION", (37, 99, 235), "100%", "컨셉 도출부터 키비주얼·최종 구현 전담"),
     ]
-    for idx, (kb, kv, kt, kd, kth) in enumerate(kpis):
+    for idx, (kb, col, kv, kd) in enumerate(kpis):
         mx = 100 + idx * (kw + 24)
-        draw.rounded_rectangle([mx, t1_y, mx + kw, t1_y + t1_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=mx + 24, cy=t1_y + 30, text=kb, font=get_font(9.5, 'bold'), theme=kth, pad_x=10, height=22)
-        vc = NX_BLUE if kth == 'blue' else (NX_LIME_DARK if kth == 'lime' else NX_ORANGE)
-        draw.text((mx + 24, t1_y + 52), kv, font=get_font(34, 'black'), fill=vc)
-        draw.text((mx + 24, t1_y + 110), kt, font=get_font(13.5, 'bold'), fill=TEXT_MAIN)
-        draw.text((mx + 24, t1_y + 136), kd, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
+        draw.rounded_rectangle([mx, 212, mx + kw, 348], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        draw.rounded_rectangle([mx + 26, 238, mx + 54, 244], radius=3, fill=col)
+        draw.text((mx + 64, 241), kb, font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        draw.text((mx + 26, 260), kv, font=get_font(30, 'black'), fill=TEXT_MAIN)
+        draw.text((mx + 26, 314), kd, font=get_font(10.8, 'medium'), fill=TEXT_SUB)
 
-    # TIER 2: 4-GENRE COMPACT ART DIRECTION STRIP (y=405..575, h=170)
-    t2_y, t2_h, gw = 405, 170, 412
-    genres = [
-        ("ACTION & MARTIAL", "영웅시대 · 클로저스 · 엘소드", "blue",
-         "패럴랙스 게이트 프로모션 & 5단 채널 배너 계층화로 업데이트 전환율 극대화"),
-        ("CASUAL & ARCADE", "크아 · 카트 · 에버플래닛", "lime",
-         "오락실·능력시험·퍼즐 등 참여형 게이미피케이션으로 폭넓은 유저 유입"),
-        ("CLASSIC & OOH", "바람 · 테일즈위버 · 삼국지 · 군주", "orange",
-         "챕터별 메인 교체, 수묵 캘리그래피, 오프라인 랩핑 버스까지 통합 확장"),
-        ("REALISTIC SPORTS", "EA SPORTS FIFA ONLINE 3", "dark",
-         "스타디움 3D 공간감, 점검 카운트다운, 넥슨캐시 결제 UI로 신뢰감 확보")
-    ]
-    for idx, (gb, gt, gth, gd) in enumerate(genres):
-        gx = 100 + idx * (gw + 24)
-        draw.rounded_rectangle([gx, t2_y, gx + gw, t2_y + t2_h], radius=16, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=gx + 24, cy=t2_y + 30, text=gb, font=get_font(9, 'bold'), theme=gth, solid=(idx == 0), pad_x=10, height=22)
-        draw.text((gx + 24, t2_y + 58), gt, font=get_font(14.5, 'bold'), fill=TEXT_MAIN)
-        draw.line([(gx + 24, t2_y + 92), (gx + gw - 24, t2_y + 92)], fill=BORDER_LIGHT, width=1)
-        lines = wrap_text(gd, get_font(11, 'regular'), gw - 48, draw)
-        dy = t2_y + 108
-        for l in lines[:2]:
-            draw.text((gx + 24, dy), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
-            dy += 21
+    # TIER 2: BEFORE (White) -> AFTER (Dramatic Obsidian Dark #0F172A!)
+    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · AD-HOC PROMOTIONS", font=get_font(10, 'bold'), theme='gray', pad_x=11, height=24)
+    draw.text((128 + bw_b + 12, 408), "단발성 배너 · 일관성 부족 · 운영 병목", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for idx, (k, v) in enumerate([
+        ("운영 프로세스", "대형 업데이트마다 포털·배너·이벤트 규격이 분산되어 반복 공수 발생"),
+        ("유저 참여도", "단순 정보 나열형 이벤트 페이지로 클릭률 및 체류 시간 한계"),
+        ("브랜드 확장", "온라인 웹 배너에 국한된 프로모션으로 오프라인 접점 연계 부족")
+    ]):
+        ry = 446 + idx * 54
+        draw.line([(128, ry), (904, ry)], fill=(241, 245, 249), width=1)
+        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        draw.text((246, ry + 26), v, font=get_font(11.5, 'regular'), fill=(51, 65, 85), anchor='lm')
 
-    # TIER 3: RECALIBRATED STAR RETROSPECTIVE (y=595..960, h=365)
-    sy, sw, sh = 595, 1720, 365
-    draw.rounded_rectangle([100, sy, 100 + sw, sy + sh], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-    bw_s = draw_pill(draw, left_x=126, cy=sy + 34, text="SENIOR RETROSPECTIVE (STAR)", font=get_font(10, 'bold'), theme='blue', solid=True, pad_x=12, height=24)
-    draw.text((126 + bw_s + 16, sy + 34), "핵심만 정리한 넥슨 멀티 장르 프로모션 아트 디렉션 회고", font=get_font(16, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    draw.ellipse([936, 478, 984, 526], fill=NX_BLUE)
+    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(255, 255, 255), anchor='mm')
+
+    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(15, 23, 42), outline=(51, 65, 85), width=1)
+    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · OMNI-CHANNEL SYSTEM", font=get_font(10, 'bold'), theme='blue', solid=True, pad_x=11, height=24)
+    draw.text((1016 + bw_a + 12, 408), "모듈형 챕터 교체 · 게이트 · 5단 채널 배너 표준", font=get_font(14.5, 'bold'), fill=(255, 255, 255), anchor='lm')
+    for idx, (k, v) in enumerate([
+        ("운영 프로세스", "챕터별 메인 교체 + 5단 채널 배너 계층화로 11대 IP 고속 배포 체계 확립"),
+        ("유저 참여도", "전면 게이트 프로모션 · 오락실 · 룰렛 · 능력시험 게이미피케이션 극대화"),
+        ("브랜드 확장", "넥슨캐시 결제 UI · 점검 카운트다운 · 삼국지를 품다 오프라인 랩핑 버스")
+    ]):
+        ry = 446 + idx * 54
+        draw.line([(1016, ry), (1792, ry)], fill=(30, 41, 59), width=1)
+        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=(56, 189, 248), anchor='lm')
+        draw.text((1134, ry + 26), v, font=get_font(11.5, 'semibold'), fill=(241, 245, 249), anchor='lm')
+
+    # TIER 3: UNIFIED 4-COLUMN STAR RETROSPECTIVE (y=652..962)
+    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'), theme='dark', solid=True, pad_x=12, height=24)
+    draw.text((128 + bw_s + 14, 688), "11대 대표 IP의 멀티 장르 온·오프라인 프로모션을 체계화한 핵심 회고", font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    draw.line([(128, 718), (1792, 718)], fill=(241, 245, 249), width=1)
 
     stars = [
-        ("S · Situation", "시즌별 즉각 주목도 확보 필요",
-         "11대 라이브 게임의 대규모 업데이트마다 유저 시선을 단번에 사로잡는 차별화된 게이트·이벤트 비주얼이 필수였습니다.", "blue"),
-        ("T · Task", "빠른 일정 속 IP 톤앤매너 수호",
-         "짧은 라이브 주기 안에서도 각 게임 세계관을 유지하며 복잡한 보상·참여 조건을 직관적 UX로 구조화해야 했습니다.", "lime"),
-        ("A · Action", "게이트·세로형·배너 체계화",
-         "모듈형 챕터 교체와 5단 채널 배너 계층을 정립하고, 전면 게이트·참여형 UX·오프라인 랩핑 버스까지 통합 디렉션했습니다.", "orange"),
-        ("R · Result", "11대 IP · 50+ 캠페인 완수",
-         "전 장르를 아우르는 50건 이상의 대형 프로모션을 100% 전담 완수하며 실전 프로모션 UX/UI 역량을 입증했습니다.", "blue")
+        ("01 · SITUATION", NX_BLUE, "시즌별 즉각 주목도 확보 필요",
+         "11대 라이브 게임의 대규모 업데이트마다 유저 시선을 단번에 사로잡는 차별화된 게이트·이벤트 비주얼과 빠른 운영 대응이 필수였습니다."),
+        ("02 · TASK", NX_LIME_DARK, "빠른 일정 속 IP 톤앤매너 수호",
+         "짧은 라이브 주기 안에서도 무협·액션·캐주얼·스포츠 각 게임의 고유 세계관을 유지하며 복잡한 보상·참여 조건을 직관적 UX로 구조화해야 했습니다."),
+        ("03 · ACTION", NX_ORANGE, "게이트·세로형·배너·OOH 체계화",
+         "모듈형 챕터 교체와 5단 채널 배너 계층을 정립하고, 전면 게이트·참여형 게이미피케이션·결제 UI·오프라인 랩핑 버스까지 통합 디렉션했습니다."),
+        ("04 · RESULT", (37, 99, 235), "11대 IP · 50+ 캠페인 100% 완수",
+         "전 장르를 아우르는 50건 이상의 대형 프로모션을 100% 전담 완수하며 실전 아트 디렉션과 고전환 프로모션 UX 역량을 입증했습니다.")
     ]
-    sc_w = (sw - 52 - 60) // 4
-    for idx, (st, shead, sdesc, sth) in enumerate(stars):
-        sx = 126 + idx * (sc_w + 20)
-        draw.rounded_rectangle([sx, sy + 72, sx + sc_w, sy + sh - 24], radius=14, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=sx + 20, cy=sy + 100, text=st, font=get_font(10, 'bold'), theme=sth, pad_x=10, height=22)
-        draw.text((sx + 20, sy + 128), shead, font=get_font(14, 'bold'), fill=TEXT_MAIN)
-        draw.line([(sx + 20, sy + 160), (sx + sc_w - 20, sy + 160)], fill=BORDER_LIGHT, width=1)
-        lines = wrap_text(sdesc, get_font(11.5, 'regular'), sc_w - 40, draw)
-        ly = sy + 178
-        for l in lines[:4]:
-            draw.text((sx + 20, ly), l, font=get_font(11.5, 'regular'), fill=TEXT_SUB)
+    sw = 398
+    for idx, (st, col, shead, sdesc) in enumerate(stars):
+        sx = 128 + idx * (sw + 24)
+        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
+        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_MAIN)
+        ly = 798
+        for l in wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)[:5]:
+            draw.text((sx, ly), l, font=get_font(10.8, 'regular'), fill=(51, 65, 85))
             ly += 22
 
     draw_footer(draw, 15)

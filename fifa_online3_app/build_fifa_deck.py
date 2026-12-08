@@ -86,7 +86,11 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(12, 42, 
 def draw_standard_header(draw, pill_text, title_w, title_accent, subtitle):
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'), pad_x=12, height=26)
-    draw.text((1820, 78), "FIFA ONLINE 3 · COMPANION APP", font=get_font(11, 'bold'), fill=TEXT_MUTED, anchor='rm')
+    rb_txt = "FIFA3 COMPANION APP"
+    rb_f = get_font(10, 'bold')
+    rb_w = int(round(draw.textlength(rb_txt, font=rb_f) + 28))
+    draw_pill(draw, left_x=1820 - rb_w, cy=78, text=rb_txt, font=rb_f,
+              bg=TEAL, border=TEAL, text_col=(6, 22, 24), pad_x=14, height=26)
     f_t = get_font(31, 'bold')
     tw_clean = title_w.rstrip()
     if tw_clean.endswith("|") or tw_clean.endswith("·") or tw_clean.endswith(":"):
@@ -109,7 +113,8 @@ def draw_standard_footer(draw, page_num):
     brand = "FIFA ONLINE 3 · COMPANION APP"
     draw.text((100, 1018), brand, font=f_b, fill=TEAL)
     wb = draw.textlength(brand, font=f_b)
-    draw.text((100 + wb + 16, 1018), "·   넥슨코리아 피파온라인3 모바일 컴패니언 앱 UX/UI · Android / iOS", font=get_font(11, 'medium'), fill=TEXT_MUTED)
+    draw.text((100 + wb + 16, 1018), "·   넥슨코리아 피파온라인3 모바일 소셜 앱 UX/UI", font=get_font(10.5, 'medium'), fill=TEXT_MUTED)
+    draw.text((1060, 1018), "Android / iOS · 원형 레이더 허브 & 실시간 소셜 컴패니언", font=get_font(10, 'medium'), fill=TEXT_MUTED, anchor='mt')
     draw.text((1820, 1018), f"PAGE {page_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
 
 
@@ -478,61 +483,84 @@ def make_slide_04():
 def make_slide_05():
     img, draw = new_dark_canvas()
     draw_standard_header(
-        draw, "05  성과 지표 & 회고",
-        "PC 게임 IP의 모바일 소셜 확장, ", "피파온라인3 컴패니언 앱 회고",
+        draw, "05  OUTCOMES & RETROSPECTIVE",
+        "Outcomes & STAR |", "피파온라인3 모바일 컴패니언 앱 성과 및 회고",
         "대형 온라인 스포츠 게임의 브랜드 아이덴티티를 모바일 소셜 앱으로 자연스럽게 확장한 UX/UI 설계 성과와 STAR 회고입니다."
     )
 
     kpis = [
-        ("100%", "신규 앱 UX/UI 전담", "컨셉 정의부터 5대 핵심 화면·아이콘·컴포넌트 단독 설계", TEAL),
-        ("5대 화면", "풀 소셜 컴패니언", "메인 레이더·추천·메세지·친구 바텀시트·알림 설정 완결", BLUE),
-        ("2-Tap", "즉각적 소셜 진입", "메인 원형 허브에서 대화·매칭·프로필까지 최단 동선 구현", GOLD),
-        ("100%", "본편 브랜드 연속성", "PC 피파온라인3 딥블루·에메랄드 톤앤매너 완벽 계승", (139, 61, 255)),
+        ("OWNERSHIP", TEAL, "100%", "컨셉·IA·5대 핵심 화면·아이콘 단독 설계"),
+        ("SOCIAL HUB", BLUE, "5대 화면", "레이더 허브·추천·메세지·바텀시트·알림"),
+        ("INTERACTION", GOLD, "2-Tap", "원형 허브에서 대화·매칭까지 최단 동선"),
+        ("BRAND SYNC", (139, 61, 255), "100%", "PC 본편 딥블루·에메랄드 톤앤매너 계승"),
     ]
     kw, kg = 412, 24
-    for i, (val, lbl, sub, col) in enumerate(kpis):
+    for i, (lbl, col, val, sub) in enumerate(kpis):
         kx = 100 + i * (kw + kg)
-        draw.rounded_rectangle([kx, 216, kx + kw, 396], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw.rounded_rectangle([kx, 216, kx + kw, 221], radius=3, fill=col)
-        draw.text((kx + 26, 244), val, font=get_font(32, 'black'), fill=col)
-        draw.text((kx + 26, 312), lbl, font=get_font(12.8, 'bold'), fill=TEXT_MAIN)
-        ty = 344
-        for l in wrap_text(sub, get_font(10.2, 'regular'), kw - 52, draw):
-            draw.text((kx + 26, ty), l, font=get_font(10.2, 'regular'), fill=TEXT_SUB)
-            ty += 20
+        draw.rounded_rectangle([kx, 212, kx + kw, 348], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+        draw.rounded_rectangle([kx + 26, 238, kx + 54, 244], radius=3, fill=col)
+        draw.text((kx + 64, 241), lbl, font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        draw.text((kx + 26, 260), val, font=get_font(30, 'black'), fill=TEXT_MAIN)
+        draw.text((kx + 26, 314), sub, font=get_font(10.8, 'medium'), fill=TEXT_SUB)
+
+    # Middle Before -> After Contrast
+    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · STATIC MESSENGER", font=get_font(10, 'bold'),
+                     bg=SURFACE_DARK, border=BORDER_DARK, text_col=TEXT_SUB, pad_x=11, height=24)
+    draw.text((128 + bw_b + 12, 408), "정적 친구 리스트 · 분산된 소셜 동선", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("브랜드감", "일반 텍스트 리스트형 메신저는 스포츠 게임 특유의 역동성 부재"),
+        ("상태 인지", "접속 친구·친구 신청·메세지가 탭별로 흩어져 즉각 파악 어려움"),
+        ("조작 동선", "프로필 조회·1:1 대화·알림 설정까지 불필요한 다단계 화면 전환"),
+    ]):
+        ry = 446 + j * 54
+        draw.line([(128, ry), (904, ry)], fill=BORDER_DARK, width=1)
+        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_MUTED, anchor='lm')
+        draw.text((240, ry + 26), v, font=get_font(11.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+
+    draw.ellipse([936, 478, 984, 526], fill=TEAL)
+    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(6, 22, 24), anchor='mm')
+
+    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(8, 36, 40), outline=TEAL, width=2)
+    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · RADAR SOCIAL HUB", font=get_font(10, 'bold'),
+                     bg=TEAL, border=TEAL, text_col=(6, 22, 24), pad_x=11, height=24)
+    draw.text((1016 + bw_a + 12, 408), "원형 레이더 허브 & 한 손 2-Tap 소셜 UX", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("브랜드감", "PC 본편 딥블루·에메랄드 피치 라이팅을 모바일에 일관 이식"),
+        ("상태 인지", "중앙 대형 원형 게이지('게임중 43') + 위성 배지로 1초 상태 파악"),
+        ("조작 동선", "추천 매칭·1:1 채팅·친구 바텀시트·ON/OFF 토글 2-Tap 완결"),
+    ]):
+        ry = 446 + j * 54
+        draw.line([(1016, ry), (1792, ry)], fill=(20, 68, 74), width=1)
+        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEAL, anchor='lm')
+        draw.text((1128, ry + 26), v, font=get_font(11.5, 'semibold'), fill=TEXT_MAIN, anchor='lm')
+
+    # Bottom 4-Col STAR Retrospective
+    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'),
+                     bg=TEAL, border=TEAL, text_col=(6, 22, 24), pad_x=12, height=24)
+    draw.text((128 + bw_s + 14, 688), "PC 온라인 게임 IP를 모바일 소셜 컴패니언으로 확장한 핵심 회고", font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    draw.line([(128, 718), (1792, 718)], fill=BORDER_DARK, width=1)
 
     stars = [
-        ("STAR RETROSPECTIVE 01", "정적 리스트를 역동적 원형 레이더 허브로 재해석",
-         [
-             ("S · Situation", "PC 피파온라인3 유저의 모바일 연동 소셜 앱은 단순 메신저처럼 보이면 게임 특유의 역동성과 몰입감이 떨어지는 문제."),
-             ("T · Task", "스포츠 게임의 속도감과 본편 아이덴티티를 유지하면서도, 접속 친구·신청·메세지 상태를 1초 만에 인지시키는 메인 설계 필요."),
-             ("A · Action", "중앙 대형 원형 레이더 게이지('게임중 43')를 중심으로 신청·메세지·추천 위성 배지를 배치하고 딥블루·에메랄드 라이팅 적용."),
-             ("R · Result", "브랜드 연속성과 정보 직관성을 동시에 확보하며 피파온라인3 공식 모바일 컴패니언 UX 기준을 정립."),
-         ]),
-        ("STAR RETROSPECTIVE 02", "실시간 매칭·채팅·알림까지 한 손 조작 소셜 UX 최적화",
-         [
-             ("S · Situation", "모바일 환경에서 친구 추천 확인, 1:1 대화, 프로필 조회 및 알림 설정이 분산되면 재방문 동기가 약화됨."),
-             ("T · Task", "이동 중에도 한 손으로 빠르게 친구를 찾고 대화를 시작할 수 있는 간결한 내비게이션과 컴포넌트 체계 필요."),
-             ("A · Action", "평균 플레이 시간 기반 추천 카드, 친구 목록 하단 프로필·대화 바텀시트, 직관적 ON/OFF 스위치와 6종 심플 아이콘을 구축."),
-             ("R · Result", "복잡한 메뉴 이동 없이 2-Tap 이내로 핵심 소셜 액션을 완결하는 경쾌한 모바일 컴패니언 UX 완성."),
-         ]),
+        ("01 · SITUATION", TEAL, "정적 메신저의 몰입감 한계",
+         "PC 피파온라인3 유저를 위한 모바일 연동 앱은 일반 메신저처럼 보이면 스포츠 게임 특유의 역동성과 재방문 동기가 떨어지는 문제가 있었습니다."),
+        ("02 · TASK", BLUE, "1초 인지 허브 & 한 손 조작 UX",
+         "본편 아이덴티티를 계승하면서도 접속 친구·신청·메세지 상태를 1초 만에 파악하고 한 손으로 즉시 대화·매칭하는 동선이 필요했습니다."),
+        ("03 · ACTION", GOLD, "원형 레이더 · 바텀시트 · 아이콘",
+         "중앙 대형 원형 레이더('게임중 43')와 위성 배지를 설계하고, 플레이 시간 기반 추천·바텀시트·6종 심플 벡터 아이콘 체계를 구축했습니다."),
+        ("04 · RESULT", (139, 61, 255), "2-Tap 소셜 컴패니언 기준 정립",
+         "브랜드 연속성과 정보 직관성을 동시에 확보해 2-Tap 이내로 핵심 소셜 액션을 완결하는 피파온라인3 공식 모바일 UX 기준을 완성했습니다."),
     ]
-    sw = 846
-    for i, (tag, title, rows) in enumerate(stars):
-        sx = 100 + i * (sw + 28)
-        draw.rounded_rectangle([sx, 422, sx + sw, 960], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw_pill(draw, left_x=sx + 26, cy=458, text=tag, font=get_font(9.5, 'bold'), pad_x=11, height=24)
-        draw.text((sx + 26, 486), title, font=get_font(15.2, 'bold'), fill=TEXT_MAIN)
-        draw.line([(sx + 26, 524), (sx + sw - 26, 524)], fill=BORDER_DARK, width=1)
-        ry = 542
-        for k, v in rows:
-            draw.rounded_rectangle([sx + 24, ry, sx + sw - 24, ry + 92], radius=12, fill=SURFACE_DARK, outline=BORDER_DARK, width=1)
-            draw.text((sx + 40, ry + 14), k, font=get_font(10.5, 'bold'), fill=TEAL)
-            ty = ry + 38
-            for l in wrap_text(v, get_font(10.4, 'regular'), sw - 80, draw):
-                draw.text((sx + 40, ty), l, font=get_font(10.4, 'regular'), fill=TEXT_SUB)
-                ty += 22
-            ry += 102
+    sw = 398
+    for idx, (st, col, shead, sdesc) in enumerate(stars):
+        sx = 128 + idx * (sw + 24)
+        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
+        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_MAIN)
+        ty = 798
+        for l in wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)[:5]:
+            draw.text((sx, ty), l, font=get_font(10.8, 'regular'), fill=TEXT_SUB)
+            ty += 22
 
     draw_standard_footer(draw, 5)
     img.save(os.path.join(OUT_DIR, "slide_05.png"), quality=95)

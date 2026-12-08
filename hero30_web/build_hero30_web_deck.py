@@ -87,7 +87,11 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(46, 34, 
 def draw_standard_header(draw, pill_text, title_w, title_accent, subtitle):
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'), pad_x=12, height=26)
-    draw.text((1820, 78), "HERO30 · INTERACTIVE WEB", font=get_font(11, 'bold'), fill=TEXT_MUTED, anchor='rm')
+    rb_txt = "HERO30 PARALLAX WEB"
+    rb_f = get_font(10, 'bold')
+    rb_w = int(round(draw.textlength(rb_txt, font=rb_f) + 28))
+    draw_pill(draw, left_x=1820 - rb_w, cy=78, text=rb_txt, font=rb_f,
+              bg=GOLD, border=GOLD, text_col=(18, 13, 11), pad_x=14, height=26)
     f_t = get_font(31, 'bold')
     tw_clean = title_w.rstrip()
     if tw_clean.endswith("|") or tw_clean.endswith("·") or tw_clean.endswith(":"):
@@ -110,7 +114,8 @@ def draw_standard_footer(draw, page_num):
     brand = "HERO30 · INTERACTIVE WEB"
     draw.text((100, 1018), brand, font=f_b, fill=GOLD)
     wb = draw.textlength(brand, font=f_b)
-    draw.text((100 + wb + 16, 1018), "·   넥슨코리아 영웅시대30 공식 포털 · Data-Driven Flash AS3.0 Parallax Scroll", font=get_font(11, 'medium'), fill=TEXT_MUTED)
+    draw.text((100 + wb + 16, 1018), "·   넥슨코리아 영웅시대30 공식 포털 UX/UI", font=get_font(10.5, 'medium'), fill=TEXT_MUTED)
+    draw.text((1060, 1018), "Data-Driven Flash AS3.0 · 3-Layer Z-Axis Parallax Scroll", font=get_font(10, 'medium'), fill=TEXT_MUTED, anchor='mt')
     draw.text((1820, 1018), f"PAGE {page_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
 
 
@@ -386,61 +391,84 @@ def make_slide_03():
 def make_slide_04():
     img, draw = new_dark_canvas()
     draw_standard_header(
-        draw, "04  성과 지표 & 회고",
-        "비주얼 몰입과 운영 효율의 동시 달성, ", "영웅시대30 인터랙티브 웹 회고",
+        draw, "04  OUTCOMES & RETROSPECTIVE",
+        "Outcomes & STAR |", "영웅시대30 인터랙티브 웹 성과 및 회고",
         "디자인 감각과 Flash AS3.0 데이터 기반 인터랙션 구현 역량을 결합해 프로모션 포털의 시각적 임팩트와 운영 확장성을 높인 회고입니다."
     )
 
     kpis = [
-        ("100%", "UX/UI · 모션 전담", "포털 레이아웃부터 3-Layer Parallax 애니메이션까지 단독 수행", GOLD),
-        ("3-Layer", "Z축 입체 패럴랙스", "배경·파티클·캐릭터 속도차 분리로 살아있는 비주얼 구현", CYAN),
-        ("DATA", "자동 롤링 아키텍처", "썸네일 리스트 데이터 등록만으로 신규 프로모션 즉시 반영", EMERALD),
-        ("1-Click", "GAME START 직결", "메인 비주얼 직하단 대형 실행 버튼 배치로 진입 마찰 최소화", (139, 61, 255)),
+        ("OWNERSHIP", GOLD, "100%", "포털 UI부터 AS3.0 모션까지 단독 수행"),
+        ("PARALLAX", CYAN, "3-Layer", "배경·파티클·캐릭터 Z축 속도차 분리"),
+        ("ARCHITECTURE", EMERALD, "DATA", "썸네일 데이터 등록만으로 즉시 롤링"),
+        ("CONVERSION", (139, 61, 255), "1-Click", "메인 비주얼 직하단 GAME START 직결"),
     ]
     kw, kg = 412, 24
-    for i, (val, lbl, sub, col) in enumerate(kpis):
+    for i, (lbl, col, val, sub) in enumerate(kpis):
         kx = 100 + i * (kw + kg)
-        draw.rounded_rectangle([kx, 216, kx + kw, 396], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw.rounded_rectangle([kx, 216, kx + kw, 221], radius=3, fill=col)
-        draw.text((kx + 26, 244), val, font=get_font(32, 'black'), fill=col)
-        draw.text((kx + 26, 312), lbl, font=get_font(12.8, 'bold'), fill=TEXT_MAIN)
-        ty = 344
-        for l in wrap_text(sub, get_font(10.2, 'regular'), kw - 52, draw):
-            draw.text((kx + 26, ty), l, font=get_font(10.2, 'regular'), fill=TEXT_SUB)
-            ty += 20
+        draw.rounded_rectangle([kx, 212, kx + kw, 348], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+        draw.rounded_rectangle([kx + 26, 238, kx + 54, 244], radius=3, fill=col)
+        draw.text((kx + 64, 241), lbl, font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        draw.text((kx + 26, 260), val, font=get_font(30, 'black'), fill=TEXT_MAIN)
+        draw.text((kx + 26, 314), sub, font=get_font(10.8, 'medium'), fill=TEXT_SUB)
+
+    # Middle Before -> After Contrast
+    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · STATIC BANNER", font=get_font(10, 'bold'),
+                     bg=SURFACE_DARK, border=BORDER_DARK, text_col=TEXT_SUB, pad_x=11, height=24)
+    draw.text((128 + bw_b + 12, 408), "정적 이미지 배너 · 매번 플래시 재수정 공수", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("비주얼 몰입", "정적 배너 교체 방식으로는 무협 액션 특유의 입체감 전달 한계"),
+        ("운영 공수", "신규 프로모션마다 플래시 원본 전체를 재수정·재배포하는 비효율"),
+        ("실행 전환", "프로모션 탐색 영역과 게임 실행(GAME START) 동선 분리"),
+    ]):
+        ry = 446 + j * 54
+        draw.line([(128, ry), (904, ry)], fill=BORDER_DARK, width=1)
+        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_MUTED, anchor='lm')
+        draw.text((240, ry + 26), v, font=get_font(11.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+
+    draw.ellipse([936, 478, 984, 526], fill=GOLD)
+    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(18, 13, 11), anchor='mm')
+
+    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(38, 26, 16), outline=GOLD, width=2)
+    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · DATA-DRIVEN PARALLAX", font=get_font(10, 'bold'),
+                     bg=GOLD, border=GOLD, text_col=(18, 13, 11), pad_x=11, height=24)
+    draw.text((1016 + bw_a + 12, 408), "Z축 3단 시차 스크롤 & 데이터 자동 롤링 엔진", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for j, (k, v) in enumerate([
+        ("비주얼 몰입", "배경·파티클·캐릭터 3-Layer 속도차 Parallax로 영상급 임팩트 구현"),
+        ("운영 공수", "코드 수정 없이 썸네일 리스트 데이터 등록만으로 신규 이벤트 즉시 롤링"),
+        ("실행 전환", "비주얼 직하단 썸네일 탭 + 대형 GAME START CTA로 1-Click 직결"),
+    ]):
+        ry = 446 + j * 54
+        draw.line([(1016, ry), (1792, ry)], fill=(78, 54, 32), width=1)
+        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=GOLD, anchor='lm')
+        draw.text((1128, ry + 26), v, font=get_font(11.5, 'semibold'), fill=TEXT_MAIN, anchor='lm')
+
+    # Bottom 4-Col STAR Retrospective
+    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'),
+                     bg=GOLD, border=GOLD, text_col=(18, 13, 11), pad_x=12, height=24)
+    draw.text((128 + bw_s + 14, 688), "시각적 임팩트와 데이터 기반 운영 효율을 동시에 해결한 핵심 회고", font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    draw.line([(128, 718), (1792, 718)], fill=BORDER_DARK, width=1)
 
     stars = [
-        ("STAR RETROSPECTIVE 01", "Z축 3단 시차 스크롤로 프로모션 비주얼 임팩트 극대화",
-         [
-             ("S · Situation", "CBT·오픈기념 BIG 이벤트 등 대형 프로모션이 집중되는 공식 포털에서 정적인 배너로는 유저 시선을 사로잡기 어려운 한계."),
-             ("T · Task", "무협 게임 특유의 역동성과 입체감을 웹 메인 비주얼에서 즉각 체감할 수 있는 인터랙티브 모션 설계 필요."),
-             ("A · Action", "배경(원경)·발광 파티클(중경)·캐릭터(전경) 3개 레이어를 분리하고 Flash AS3.0으로 속도차 Parallax Scroll 애니메이션 구현."),
-             ("R · Result", "정적 이미지를 영상 같은 인터랙티브 비주얼로 끌어올리며 공식 포털의 브랜드 몰입도와 이벤트 주목도를 크게 향상."),
-         ]),
-        ("STAR RETROSPECTIVE 02", "데이터 기반 롤링 구조로 디자인·운영 유지보수 혁신",
-         [
-             ("S · Situation", "신규 이벤트가 추가될 때마다 메인 플래시 파일 전체를 재수정·재배포해야 하는 반복 운영 공수 발생."),
-             ("T · Task", "화려한 패럴랙스 연출을 유지하면서도 신규 프로모션 교체가 간편한 데이터 연동형 롤링 구조 필요."),
-             ("A · Action", "하단 썸네일 리스트 데이터에 연동해 3단 레이어가 순차 롤링되는 DATA 기반 AS3.0 아키텍처를 직접 설계·적용."),
-             ("R · Result", "이후 반응형 웹·HTML/CSS·AI 코드 기반 프로토타이핑으로 이어지는 '구현을 이해하는 디자이너' 역량의 핵심 토대 확립."),
-         ]),
+        ("01 · SITUATION", GOLD, "정적 배너 한계와 반복 수정 공수",
+         "CBT·오픈기념 BIG 이벤트가 집중되는 포털에서 정적 배너는 주목도가 낮았고, 이벤트마다 플래시 전체를 재수정·재배포하는 운영 부담이 컸습니다."),
+        ("02 · TASK", CYAN, "입체적 모션 + 데이터 자동 교체",
+         "무협 세계관의 역동성을 살리는 인터랙티브 비주얼을 구현하면서도, 운영팀이 손쉽게 신규 이벤트를 교체할 수 있는 구조가 필요했습니다."),
+        ("03 · ACTION", EMERALD, "3-Layer AS3.0 & DATA 롤링 구축",
+         "배경·파티클·캐릭터 3단 레이어 속도차 Parallax Scroll과 하단 썸네일 리스트 데이터에 자동 연동되는 AS3.0 롤링 엔진을 직접 개발했습니다."),
+        ("04 · RESULT", (139, 61, 255), "구현을 이해하는 디자이너 토대",
+         "포털 몰입도와 운영 효율을 동시에 끌어올렸으며, 이후 반응형 웹·HTML/CSS·AI 코드 기반 프로토타이핑으로 이어지는 핵심 역량의 토대가 되었습니다."),
     ]
-    sw = 846
-    for i, (tag, title, rows) in enumerate(stars):
-        sx = 100 + i * (sw + 28)
-        draw.rounded_rectangle([sx, 422, sx + sw, 960], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw_pill(draw, left_x=sx + 26, cy=458, text=tag, font=get_font(9.5, 'bold'), pad_x=11, height=24)
-        draw.text((sx + 26, 486), title, font=get_font(15.2, 'bold'), fill=TEXT_MAIN)
-        draw.line([(sx + 26, 524), (sx + sw - 26, 524)], fill=BORDER_DARK, width=1)
-        ry = 542
-        for k, v in rows:
-            draw.rounded_rectangle([sx + 24, ry, sx + sw - 24, ry + 92], radius=12, fill=SURFACE_DARK, outline=BORDER_DARK, width=1)
-            draw.text((sx + 40, ry + 14), k, font=get_font(10.5, 'bold'), fill=GOLD)
-            ty = ry + 38
-            for l in wrap_text(v, get_font(10.4, 'regular'), sw - 80, draw):
-                draw.text((sx + 40, ty), l, font=get_font(10.4, 'regular'), fill=TEXT_SUB)
-                ty += 22
-            ry += 102
+    sw = 398
+    for idx, (st, col, shead, sdesc) in enumerate(stars):
+        sx = 128 + idx * (sw + 24)
+        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
+        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_MAIN)
+        ty = 798
+        for l in wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)[:5]:
+            draw.text((sx, ty), l, font=get_font(10.8, 'regular'), fill=TEXT_SUB)
+            ty += 22
 
     draw_standard_footer(draw, 4)
     img.save(os.path.join(OUT_DIR, "slide_04.png"), quality=95)

@@ -610,75 +610,77 @@ def make_slide_08():
         right_badge=("PROJECT OUTCOMES", "gold")
     )
 
-    # TIER 1: BEFORE vs AFTER (y=215..475)
-    t1_y, t1_h, half_w = 215, 260, 848
-    lx = 100
-    draw.rounded_rectangle([lx, t1_y, lx + half_w, t1_y + t1_h], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    draw_pill(draw, left_x=lx + 26, cy=t1_y + 32, text="BEFORE · 기존 고정폭 게임 웹사이트", font=get_font(10, 'bold'), theme='gray', pad_x=10, height=22)
-    draw.text((lx + 26, t1_y + 58), "PC 고정폭 레이아웃 · 단절된 모바일 · 텍스트 과밀 게시판", font=get_font(16, 'bold'), fill=TEXT_MAIN)
-    for idx, (k, v) in enumerate([
-        ("디바이스 대응", "PC 고정 해상도 기준으로 모바일·태블릿에서 별도 사이트 운영 비효율"),
-        ("정보 노출 방식", "텍스트 공지·배너 나열로 신작 게임의 세계관 몰입감 및 클릭률 저하"),
-        ("네비게이션 UX", "고정 상단 메뉴로 화면 공간 제약 및 해상도별 콘텐츠 잘림 발생")
-    ]):
-        by = t1_y + 94 + idx * 52
-        draw.rounded_rectangle([lx + 26, by, lx + half_w - 26, by + 44], radius=8, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw.text((lx + 42, by + 22), k, font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
-        draw.text((lx + 205, by + 22), v, font=get_font(11.5, 'regular'), fill=TEXT_MAIN, anchor='lm')
-
-    rx = 972
-    draw.rounded_rectangle([rx, t1_y, rx + half_w, t1_y + t1_h], radius=16, fill=(255, 251, 235), outline=CL_GOLD, width=1)
-    draw_pill(draw, left_x=rx + 26, cy=t1_y + 32, text="AFTER · NEXON CLOSERS RESPONSIVE WEB", font=get_font(10, 'bold'), theme='gold', solid=True, pad_x=10, height=22)
-    draw.text((rx + 26, t1_y + 58), "가로·세로 양방향 6+1 반응형 타일 그리드 포털 표준 확립", font=get_font(16, 'bold'), fill=TEXT_MAIN)
-    for idx, (k, v) in enumerate([
-        ("디바이스 대응", "1920px~543px 6단계 브레이크포인트로 PC·모바일 단일 코드베이스 완결"),
-        ("정보 노출 방식", "1:1 아티클 카드 기본 비주얼 + 롤오버 최신 데이터 확장으로 참여 극대화"),
-        ("네비게이션 UX", "접이식 좌측 GNB 및 N-1 블록 자동 리플로우 애니메이션으로 쾌적한 탐색")
-    ]):
-        ay = t1_y + 94 + idx * 52
-        draw.rounded_rectangle([rx + 26, ay, rx + half_w - 26, ay + 44], radius=8, fill=(255, 255, 255), outline=(253, 230, 138), width=1)
-        draw.text((rx + 42, ay + 22), k, font=get_font(11.5, 'bold'), fill=CL_GOLD_DARK, anchor='lm')
-        draw.text((rx + 205, ay + 22), v, font=get_font(11.5, 'semibold'), fill=TEXT_MAIN, anchor='lm')
-
-    # TIER 2: 4 QUANTITATIVE KPI CARDS (y=495..620)
-    t2_y, t2_h, mw = 495, 125, 412
+    # TIER 1: 4 CRISP KPI CARDS (Wallpad Slide 15 Gold Standard: y=212..348)
+    kw = 412
     kpis = [
-        ("RESPONSIVE ENGINE", "6-Stage", "1920px ~ 543px 풀 반응형", "가로·세로 동적 리사이징 6단계 브레이크포인트", "gold"),
-        ("OWNERSHIP", "100%", "Main / Sub 단독 PL 총괄", "넥슨코리아 공식 웹 UX/UI 설계 및 디자인 리드", "gold"),
-        ("TILE ARCHITECTURE", "6+1 Col", "Gutter 0 정사각형 타일 시스템", "GNB 연동 N-1 블록 자동 리플로우 애니메이션", "cyan"),
-        ("PORTAL SCOPE", "6-Core", "통합 서브 페이지 일관 UX", "로그인·무비·세계관·GM노트·게시판·다운로드", "orange")
+        ("RESPONSIVE ENGINE", CL_GOLD_DARK, "6-Stage", "1920px ~ 543px 가로·세로 풀 반응형"),
+        ("OWNERSHIP", CL_GOLD_DARK, "100%", "Main / Sub 단독 PL 총괄 · 사내 최초"),
+        ("TILE ARCHITECTURE", CL_CYAN, "6+1 Col", "Gutter 0 정사각형 타일 · N-1 리플로우"),
+        ("PORTAL SCOPE", CL_ORANGE, "6-Core", "로그인·무비·세계관·GM노트·게시판·다운로드"),
     ]
-    for idx, (kb, kv, kt, kd, kth) in enumerate(kpis):
-        mx = 100 + idx * (mw + 24)
-        draw.rounded_rectangle([mx, t2_y, mx + mw, t2_y + t2_h], radius=14, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=mx + 22, cy=t2_y + 24, text=kb, font=get_font(9, 'bold'), theme=kth, pad_x=8, height=18)
-        vc = CL_GOLD_DARK if kth == 'gold' else (CL_CYAN if kth == 'cyan' else CL_ORANGE)
-        draw.text((mx + 22, t2_y + 42), kv, font=get_font(26, 'black'), fill=vc)
-        draw.text((mx + 22, t2_y + 82), kt, font=get_font(12, 'bold'), fill=TEXT_MAIN)
-        draw.text((mx + 22, t2_y + 102), kd, font=get_font(10, 'regular'), fill=TEXT_SUB)
+    for idx, (kb, col, kv, kd) in enumerate(kpis):
+        mx = 100 + idx * (kw + 24)
+        draw.rounded_rectangle([mx, 212, mx + kw, 348], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+        draw.rounded_rectangle([mx + 26, 238, mx + 54, 244], radius=3, fill=col)
+        draw.text((mx + 64, 241), kb, font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        draw.text((mx + 26, 260), kv, font=get_font(30, 'black'), fill=TEXT_MAIN)
+        draw.text((mx + 26, 314), kd, font=get_font(10.8, 'medium'), fill=TEXT_SUB)
 
-    # TIER 3: STAR RETROSPECTIVE (y=640..960)
-    sy, sw, sh = 640, 1720, 320
-    draw.rounded_rectangle([100, sy, 100 + sw, sy + sh], radius=16, fill=(248, 250, 252), outline=BORDER_LIGHT, width=1)
-    bw_s = draw_pill(draw, left_x=126, cy=sy + 32, text="SENIOR UX STRATEGY RETROSPECTIVE (STAR)", font=get_font(10, 'bold'), theme='gold', solid=True, pad_x=12, height=24)
-    draw.text((126 + bw_s + 16, sy + 32), "이능 액션 게임 세계관과 고난도 6+1 반응형 타일 그리드를 결합한 포털 설계 회고", font=get_font(15, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    # TIER 2: BEFORE (White) -> AFTER (Dramatic Obsidian Dark #0F172A!)
+    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · 기존 고정폭 게임 웹", font=get_font(10, 'bold'), theme='gray', pad_x=11, height=24)
+    draw.text((128 + bw_b + 12, 408), "PC 고정폭 · 단절된 모바일 · 텍스트 과밀", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    for idx, (k, v) in enumerate([
+        ("디바이스 대응", "PC 고정 해상도 기준으로 모바일·태블릿 별도 사이트 운영 비효율"),
+        ("정보 노출", "텍스트 공지·배너 나열로 신작 게임 세계관 몰입감 및 클릭률 저하"),
+        ("네비게이션", "고정 상단 메뉴로 화면 공간 제약 및 해상도별 콘텐츠 잘림 발생")
+    ]):
+        ry = 446 + idx * 54
+        draw.line([(128, ry), (904, ry)], fill=(241, 245, 249), width=1)
+        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='lm')
+        draw.text((246, ry + 26), v, font=get_font(11.5, 'regular'), fill=(51, 65, 85), anchor='lm')
+
+    draw.ellipse([936, 478, 984, 526], fill=CL_GOLD_DARK)
+    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(255, 255, 255), anchor='mm')
+
+    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(15, 23, 42), outline=(51, 65, 85), width=1)
+    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · CLOSERS RESPONSIVE WEB", font=get_font(10, 'bold'), theme='gold', solid=True, pad_x=11, height=24)
+    draw.text((1016 + bw_a + 12, 408), "가로·세로 6+1 반응형 타일 그리드 포털 표준", font=get_font(14.5, 'bold'), fill=(255, 255, 255), anchor='lm')
+    for idx, (k, v) in enumerate([
+        ("디바이스 대응", "1920px~543px 6단계 브레이크포인트로 PC·모바일 단일 코드 완결"),
+        ("정보 노출", "1:1 아티클 카드 기본 비주얼 + 롤오버 최신 데이터 확장으로 참여 극대화"),
+        ("네비게이션", "접이식 좌측 GNB 및 N-1 블록 자동 리플로우 애니메이션으로 쾌적한 탐색")
+    ]):
+        ry = 446 + idx * 54
+        draw.line([(1016, ry), (1792, ry)], fill=(30, 41, 59), width=1)
+        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=(251, 191, 36), anchor='lm')
+        draw.text((1134, ry + 26), v, font=get_font(11.5, 'semibold'), fill=(241, 245, 249), anchor='lm')
+
+    # TIER 3: UNIFIED 4-COLUMN STAR RETROSPECTIVE (y=652..962)
+    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_LIGHT, outline=BORDER_LIGHT, width=1)
+    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'), theme='dark', solid=True, pad_x=12, height=24)
+    draw.text((128 + bw_s + 14, 688), "이능 액션 게임 세계관과 고난도 6+1 반응형 타일 그리드를 결합한 포털 설계 회고", font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
+    draw.line([(128, 718), (1792, 718)], fill=(241, 245, 249), width=1)
 
     stars = [
-        ("S · Situation (상황)", "넥슨코리아 신작 이능 액션 RPG '클로저스' 론칭을 앞두고, PC와 모바일 모든 환경에서 강렬한 세계관 몰입감과 높은 커뮤니티 참여를 이끌어낼 차세대 공식 웹사이트가 필요했습니다."),
-        ("T · Task (과제)", "가로 해상도뿐 아니라 세로 비율 변화에도 GAME START CTA와 핵심 아티클이 잘리지 않고, GNB 개폐 시 자연스럽게 재정렬되는 고도화된 반응형 그리드 시스템을 설계해야 했습니다."),
-        ("A · Action (실행)", "6+1 컬럼(Gutter 0) 정사각형 타일 구조와 1920px~543px 6단계 브레이크포인트를 정의하고, GNB 연동 N-1 블록 리플로우·아티클 롤오버 정보 확장·6대 서브 페이지 캐릭터 가이드를 구현했습니다."),
-        ("R · Result (성과)", "단일 반응형 아키텍처로 PC·태블릿·모바일 전 기기에서 일관된 클로저스 브랜드 경험을 성공적으로 론칭하며, 게임 포털 반응형 UX의 선도적 레퍼런스를 확립했습니다.")
+        ("01 · SITUATION", CL_GOLD_DARK, "차세대 공식 반응형 포털 필요",
+         "넥슨코리아 신작 이능 액션 RPG '클로저스' 론칭을 앞두고, PC와 모바일 모든 환경에서 강렬한 세계관 몰입감과 높은 커뮤니티 참여를 이끌 차세대 웹사이트가 필요했습니다."),
+        ("02 · TASK", CL_CYAN, "가로·세로 동시 반응형 그리드",
+         "가로 해상도뿐 아니라 세로 비율 변화에도 GAME START CTA와 핵심 아티클이 잘리지 않고, GNB 개폐 시 자연스럽게 재정렬되는 고도화된 반응형 시스템이 과제였습니다."),
+        ("03 · ACTION", CL_ORANGE, "6+1 타일 · 6단계 브레이크포인트",
+         "6+1 컬럼(Gutter 0) 정사각형 타일 구조와 1920px~543px 6단계 브레이크포인트를 정의하고, GNB 연동 N-1 리플로우·롤오버 확장·6대 서브 페이지를 구현했습니다."),
+        ("04 · RESULT", (13, 148, 136), "사내 최초 반응형 웹 표준 확립",
+         "단일 반응형 아키텍처로 PC·태블릿·모바일 전 기기에서 일관된 클로저스 브랜드 경험을 성공적으로 론칭하며, 게임 포털 반응형 UX의 선도적 레퍼런스를 확립했습니다.")
     ]
-    sc_w = (sw - 52 - 60) // 4
-    for idx, (st, sdesc) in enumerate(stars):
-        sx = 126 + idx * (sc_w + 20)
-        draw.rounded_rectangle([sx, sy + 66, sx + sc_w, sy + sh - 22], radius=12, fill=(255, 255, 255), outline=BORDER_LIGHT, width=1)
-        draw_pill(draw, left_x=sx + 18, cy=sy + 92, text=st, font=get_font(10, 'bold'), theme='gold' if idx in [0, 3] else 'cyan', pad_x=10, height=22)
-        lines = wrap_text(sdesc, get_font(11, 'regular'), sc_w - 36, draw)
-        ly = sy + 120
-        for l in lines:
-            draw.text((sx + 18, ly), l, font=get_font(11, 'regular'), fill=TEXT_SUB)
-            ly += 21
+    sw = 398
+    for idx, (st, col, shead, sdesc) in enumerate(stars):
+        sx = 128 + idx * (sw + 24)
+        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
+        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_MAIN)
+        ly = 798
+        for l in wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)[:5]:
+            draw.text((sx, ly), l, font=get_font(10.8, 'regular'), fill=(51, 65, 85))
+            ly += 22
 
     draw_footer(draw, 8)
     img.save(os.path.join(OUT_DIR, "slide_08.png"), quality=95)
