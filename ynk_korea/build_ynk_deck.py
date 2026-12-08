@@ -8,21 +8,21 @@ SLICED_DIR = os.path.join(BASE_DIR, "assets", "sliced")
 OUT_DIR = os.path.join(BASE_DIR, "behance_slides")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# Obsidian Dark Portfolio System + YNK Signature Palette
-BG_DARK = (7, 11, 20)           # #070B14
-CARD_DARK = (14, 22, 37)        # #0E1625
-CARD_DARK_2 = (19, 29, 49)      # #131D31
-BORDER_DARK = (36, 52, 79)      # #24344F
-BORDER_SUBTLE = (28, 41, 64)    # #1C2940
-TEXT_WHITE = (248, 250, 252)    # #F8FAFC
-TEXT_MUTED = (148, 163, 184)    # #94A3B8
-TEXT_DIM = (100, 116, 139)      # #64748B
+# AIA+ Light Editorial System + YNK Emerald Brand Palette
+BG_DARK = (248, 250, 252)       # #F8FAFC AIA+ Editorial Light Canvas
+CARD_DARK = (255, 255, 255)     # #FFFFFF Pure Crisp Card
+CARD_DARK_2 = (248, 250, 252)   # #F8FAFC Soft Sub-Card
+BORDER_DARK = (226, 232, 240)   # #E2E8F0 Crisp Hairline Border
+BORDER_SUBTLE = (241, 245, 249) # #F1F5F9 Subtle Divider
+TEXT_WHITE = (15, 23, 42)       # #0F172A Primary Ink
+TEXT_MUTED = (71, 85, 105)      # #475569 Body Slate
+TEXT_DIM = (148, 163, 184)      # #94A3B8 Muted Meta
 
-YNK_EMERALD = (16, 185, 129)    # #10B981 YNK Signature Green
-YNK_MINT = (52, 211, 153)       # #34D399 Light Emerald
-ROHAN_ROSE = (244, 63, 94)      # #F43F5E Accent Rose
-GOLD_ACCENT = (245, 158, 11)    # #F59E0B Gold Accent
-CYAN_ACCENT = (56, 189, 248)    # #38BDF8 Sky Cyan
+YNK_EMERALD = (5, 150, 105)     # #059669 YNK Editorial Emerald
+YNK_MINT = (5, 150, 105)        # #059669 High-Contrast Emerald Accent
+ROHAN_ROSE = (211, 17, 69)      # #D31145 Editorial Crimson
+GOLD_ACCENT = (217, 119, 6)     # #D97706 Editorial Amber
+CYAN_ACCENT = (2, 132, 199)     # #0284C7 Editorial Blue
 
 TOTAL_SLIDES = 7
 
@@ -72,29 +72,29 @@ def wrap_text(text, font, max_width, draw):
 def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, theme='emerald', pad_x=12, height=24, solid=False):
     themes = {
         'emerald': {
-            'bg': YNK_EMERALD if solid else (10, 42, 37),
-            'border': YNK_EMERALD,
-            'text': (255, 255, 255) if solid else YNK_MINT
+            'bg': YNK_EMERALD if solid else (236, 253, 245),
+            'border': YNK_EMERALD if solid else (167, 243, 208),
+            'text': (255, 255, 255) if solid else YNK_EMERALD
         },
         'rose': {
-            'bg': ROHAN_ROSE if solid else (48, 16, 28),
-            'border': ROHAN_ROSE,
-            'text': (255, 255, 255) if solid else (251, 113, 133)
+            'bg': ROHAN_ROSE if solid else (255, 241, 244),
+            'border': ROHAN_ROSE if solid else (254, 205, 211),
+            'text': (255, 255, 255) if solid else ROHAN_ROSE
         },
         'gold': {
-            'bg': GOLD_ACCENT if solid else (45, 31, 10),
-            'border': GOLD_ACCENT,
-            'text': (15, 23, 42) if solid else (251, 191, 36)
+            'bg': GOLD_ACCENT if solid else (255, 251, 235),
+            'border': GOLD_ACCENT if solid else (253, 230, 138),
+            'text': (255, 255, 255) if solid else GOLD_ACCENT
         },
         'cyan': {
-            'bg': CYAN_ACCENT if solid else (12, 36, 56),
-            'border': CYAN_ACCENT,
-            'text': (15, 23, 42) if solid else (125, 211, 252)
+            'bg': CYAN_ACCENT if solid else (240, 249, 255),
+            'border': CYAN_ACCENT if solid else (186, 230, 253),
+            'text': (255, 255, 255) if solid else CYAN_ACCENT
         },
         'slate': {
-            'bg': (30, 41, 59),
+            'bg': (241, 245, 249),
             'border': BORDER_DARK,
-            'text': (203, 213, 225)
+            'text': TEXT_MUTED
         }
     }
     th = themes.get(theme, themes['emerald'])
@@ -109,45 +109,42 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, theme='emera
     draw.text(((x1 + x2) // 2, cy), text, font=font, fill=th['text'], anchor='mm')
     return bw
 
-def make_bg_with_glow(accent1=(16, 185, 129, 28), accent2=(244, 63, 94, 18)):
+def make_bg_with_glow(accent1=(5, 150, 105, 14), accent2=(2, 132, 199, 10)):
     base = Image.new('RGBA', (W, H), (*BG_DARK, 255))
     glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse([1120, -120, 2060, 680], fill=accent1)
-    gd.ellipse([-180, 560, 680, 1240], fill=accent2)
+    gd.ellipse([1160, -140, 2060, 620], fill=(accent1[0], accent1[1], accent1[2], min(16, accent1[3])))
+    gd.ellipse([-180, 620, 620, 1240], fill=(accent2[0], accent2[1], accent2[2], min(12, accent2[3])))
     glow = glow.filter(ImageFilter.GaussianBlur(140))
     return Image.alpha_composite(base, glow)
 
-def draw_header(draw, slide_num, cat, title_white, title_accent, subtitle, right_label="YNK KOREA · UX/UI"):
-    draw.line([(100, 48), (1820, 48)], fill=BORDER_SUBTLE, width=1)
-    draw_pill(draw, left_x=100, cy=78, text=f"{slide_num:02d}  {cat}", font=get_font(10.5, 'bold'), theme='emerald', pad_x=12, height=26)
-    rb_font = get_font(10, 'bold')
-    rb_w = int(round(draw.textlength(right_label, font=rb_font) + 28))
-    draw_pill(draw, left_x=1820 - rb_w, cy=78, text=right_label, font=rb_font, theme='emerald', solid=True, pad_x=14, height=26)
+def draw_header(draw, slide_num, cat, title_white, title_accent, subtitle, right_label="YNK코리아 · UX/UI"):
+    draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
+    draw_pill(draw, left_x=100, cy=78, text=f"{slide_num:02d}  {cat}", font=get_font(10.5, 'bold'), theme='emerald', pad_x=13, height=26)
+    draw.text((1820, 78), right_label, font=get_font(11.5, 'semibold'), fill=TEXT_DIM, anchor='rm')
 
-    f_t = get_font(34, 'bold')
+    f_t = get_font(33, 'bold')
     if "|" in title_white:
         left_part = title_white.split("|")[0].rstrip()
         w_left = draw.textlength(left_part, font=f_t)
         draw.text((100, 118), left_part, font=f_t, fill=TEXT_WHITE)
         sep_x = int(round(100 + w_left + 16))
-        draw.line([(sep_x, 125), (sep_x, 152)], fill=BORDER_DARK, width=2)
-        draw.text((sep_x + 16, 118), title_accent, font=f_t, fill=YNK_MINT)
+        draw.line([(sep_x, 125), (sep_x, 152)], fill=(203, 213, 225), width=2)
+        draw.text((sep_x + 16, 118), title_accent, font=f_t, fill=YNK_EMERALD)
     else:
         w_l = draw.textlength(title_white, font=f_t)
         draw.text((100, 118), title_white, font=f_t, fill=TEXT_WHITE)
-        draw.text((100 + w_l, 118), title_accent, font=f_t, fill=YNK_MINT)
-    draw.text((100, 166), subtitle, font=get_font(14, 'regular'), fill=TEXT_MUTED)
+        draw.text((100 + w_l, 118), title_accent, font=f_t, fill=YNK_EMERALD)
+    draw.text((100, 166), subtitle, font=get_font(13.5, 'regular'), fill=TEXT_MUTED)
 
 def draw_footer(draw, slide_num):
-    draw.line([(100, 995), (1820, 995)], fill=BORDER_SUBTLE, width=1)
+    draw.line([(100, 995), (1820, 995)], fill=BORDER_DARK, width=1)
     f_b = get_font(11.5, 'bold')
-    brand = "YNK KOREA · SERVICE UX/UI"
-    draw.text((100, 1018), brand, font=f_b, fill=YNK_MINT)
+    brand = "YNK KOREA · UX/UI"
+    draw.text((100, 1018), brand, font=f_b, fill=YNK_EMERALD)
     wb = draw.textlength(brand, font=f_b)
-    draw.text((100 + wb + 18, 1018), "·   로한(ROHAN) · 씰온라인 · 스팅온라인 · 크레파스온라인", font=get_font(10.5, 'medium'), fill=TEXT_DIM)
-    draw.text((1060, 1018), "게임 포털 · Flash AS2.0/3.0 웹게임 · 3D 인터랙션 아카이브  |  2008.07 – 2010.10", font=get_font(10, 'medium'), fill=TEXT_DIM, anchor='mt')
-    draw.text((1820, 1018), f"PAGE {slide_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'black'), fill=TEXT_MUTED, anchor='rt')
+    draw.text((100 + wb + 16, 1018), "·   로한 · 씰온라인 · 스팅 · 크레파스 포털 및 웹게임 UX/UI", font=get_font(10.8, 'medium'), fill=TEXT_DIM)
+    draw.text((1820, 1018), f"{slide_num:02d} / {TOTAL_SLIDES:02d}", font=get_font(11.5, 'bold'), fill=TEXT_MUTED, anchor='rt')
 
 def paste_framed(base_rgba, img_path, x, y, max_w, max_h, radius=10, shadow=True, border=BORDER_DARK, center_x=True, center_y=True):
     im = Image.open(img_path).convert('RGBA')
@@ -158,10 +155,10 @@ def paste_framed(base_rgba, img_path, x, y, max_w, max_h, radius=10, shadow=True
     py = y + (max_h - th) // 2 if center_y else y
 
     if shadow:
-        pad = 26
+        pad = 22
         sh = Image.new('RGBA', (tw + pad * 2, th + pad * 2), (0, 0, 0, 0))
-        ImageDraw.Draw(sh).rounded_rectangle([pad, pad + 6, pad + tw, pad + th + 6], radius=radius, fill=(0, 0, 0, 150))
-        sh = sh.filter(ImageFilter.GaussianBlur(14))
+        ImageDraw.Draw(sh).rounded_rectangle([pad, pad + 6, pad + tw, pad + th + 6], radius=radius, fill=(15, 23, 42, 42))
+        sh = sh.filter(ImageFilter.GaussianBlur(12))
         base_rgba.alpha_composite(sh, (px - pad, py - pad))
 
     mask = Image.new('L', (tw, th), 0)
@@ -675,78 +672,67 @@ def make_slide_07():
         "4대 라이브 게임 포털, 웹게임(AS 3.0 · 3D), 플래시 미니게임 및 게이트 프로모션 핵심 성과 요약"
     )
 
-    # TIER 1: 4 CRISP KPI CARDS (Wallpad Slide 15 Gold Standard: y=212..348)
-    kw = (1720 - 72) // 4
-    kpis = [
-        ("FLAGSHIP IPS", YNK_MINT, "4 Games", "로한 · 씰온라인 · 스팅 · 크레파스 전담"),
-        ("TECH STACK", GOLD_ACCENT, "AS2.0 + 3D", "웹게임 3D 주사위 · 스팅 플래시 직접 구현"),
-        ("ORG IMPACT", CYAN_ACCENT, "신규 조직", "로한 시공의 탑 성공으로 전담 조직 신설 기여"),
-        ("CONTRIBUTION", ROHAN_ROSE, "100%", "UX/UI Designer 단독 전담 (2년 4개월)")
+    # AIA+ SLIDE 11 EXACT STRUCTURE: Left 2x2 Giant KPIs + Right S/T/A/R Square-Badge Cards
+    # LEFT PANEL: KEY QUANTITATIVE METRICS (x=100..780, y=212..962)
+    draw.rounded_rectangle([100, 212, 780, 962], radius=20, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    draw_pill(draw, left_x=130, cy=252, text="KEY QUANTITATIVE METRICS", font=get_font(9.5, 'bold'), theme='emerald', pad_x=11, height=24)
+    draw.text((130, 282), "핵심 수행 성과 지표", font=get_font(17, 'bold'), fill=TEXT_WHITE)
+
+    metrics = [
+        ("4 Games", "YNK 대표 라이브 IP", "로한 · 씰 · 스팅 · 크레파스 전담", YNK_EMERALD),
+        ("AS2.0+3D", "인터랙션 · 3D 직접 구현", "시공의 탑 3D 주사위 · 스팅 플래시", CYAN_ACCENT),
+        ("신규 조직", "웹게임 전담 조직 신설 기여", "로한 시공의 탑 성공적 런칭 성과", GOLD_ACCENT),
+        ("100%", "UX/UI 단독 전담 완수", "2008.07 – 2010.10 (2년 4개월)", ROHAN_ROSE),
     ]
-    for i, (kb, col, kv, kd) in enumerate(kpis):
-        kx = 100 + i * (kw + 24)
-        draw.rounded_rectangle([kx, 212, kx + kw, 348], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw.rounded_rectangle([kx + 26, 238, kx + 54, 244], radius=3, fill=col)
-        draw.text((kx + 64, 241), kb, font=get_font(10.5, 'bold'), fill=TEXT_MUTED, anchor='lm')
-        draw.text((kx + 26, 260), kv, font=get_font(30, 'black'), fill=TEXT_WHITE)
-        draw.text((kx + 26, 314), kd, font=get_font(10.8, 'medium'), fill=TEXT_MUTED)
+    mw, mh = 298, 224
+    for idx, (val, t1, t2, col) in enumerate(metrics):
+        r, c = divmod(idx, 2)
+        mx = 130 + c * (mw + 24)
+        my = 328 + r * (mh + 22)
+        draw.rounded_rectangle([mx, my, mx + mw, my + mh], radius=16, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
+        draw.text((mx + mw // 2, my + 74), val, font=get_font(34, 'black'), fill=col, anchor='mm')
+        draw.text((mx + mw // 2, my + 138), t1, font=get_font(13, 'bold'), fill=TEXT_WHITE, anchor='mm')
+        draw.text((mx + mw // 2, my + 168), t2, font=get_font(10, 'regular'), fill=TEXT_MUTED, anchor='mm')
 
-    # TIER 2: BEFORE -> AFTER CONTRAST BLOCK (y=372..628)
-    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · LEGACY PORTALS", font=get_font(10, 'bold'), theme='slate', pad_x=11, height=24)
-    draw.text((128 + bw_b + 12, 408), "고정형 포털 · 정적 배너 · 웹 콘텐츠 한계", font=get_font(14.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
-    for j, (k, v) in enumerate([
-        ("포털 탐색", "노후화된 정보 구조와 분산된 메뉴로 신규 유입·접속 전환 저하"),
-        ("인터랙션", "정적 이미지 위주 티저·프로모션으로 유저 체류 시간 한계"),
-        ("IP 확장", "PC 클라이언트 중심 운영으로 웹 기반 참여형 콘텐츠 부재")
+    # Bottom summary strip inside left panel
+    draw.rounded_rectangle([130, 822, 750, 932], radius=14, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
+    for j, (k, v, c) in enumerate([
+        ("포털 리뉴얼", "로한 HERO 챕터 개편 및 4대 IP 장르별 포털 최적화", YNK_EMERALD),
+        ("웹게임 · 모션", "로한 시공의 탑(3D 주사위·AS) & 스팅 풀 플래시 게임 구현", CYAN_ACCENT),
+        ("프로모션", "희노애락 티저 · 게이트 프로모션 5종 단독 디렉션", GOLD_ACCENT),
     ]):
-        ry = 446 + j * 54
-        draw.line([(128, ry), (904, ry)], fill=BORDER_SUBTLE, width=1)
-        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_DIM, anchor='lm')
-        draw.text((240, ry + 26), v, font=get_font(11.5, 'regular'), fill=TEXT_MUTED, anchor='lm')
+        ry = 842 + j * 29
+        draw.text((150, ry), f"•  {k}", font=get_font(10.5, 'bold'), fill=c)
+        draw.text((266, ry), v, font=get_font(10.5, 'regular'), fill=TEXT_MUTED)
 
-    draw.ellipse([936, 478, 984, 526], fill=YNK_EMERALD)
-    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(15, 23, 42), anchor='mm')
-
-    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(10, 32, 34), outline=YNK_EMERALD, width=2)
-    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · INTERACTIVE WEB & 3D", font=get_font(10, 'bold'), theme='emerald', solid=True, pad_x=11, height=24)
-    draw.text((1016 + bw_a + 12, 408), "4대 포털 리뉴얼 · 웹게임 · 게이트 프로모션 표준", font=get_font(14.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
-    for j, (k, v) in enumerate([
-        ("포털 탐색", "로한 HERO 챕터 전면 개편 및 4대 IP 장르별 맞춤 포털 구축"),
-        ("인터랙션", "스팅 풀 플래시 미니게임 · 희노애락 티저 · 게이트 프로모션 5종"),
-        ("IP 확장", "로한 시공의 탑 웹게임(3D 주사위·AS2.0) 구현 → 신규 조직 신설 기여")
-    ]):
-        ry = 446 + j * 54
-        draw.line([(1016, ry), (1792, ry)], fill=(20, 64, 58), width=1)
-        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=YNK_MINT, anchor='lm')
-        draw.text((1128, ry + 26), v, font=get_font(11.5, 'semibold'), fill=TEXT_WHITE, anchor='lm')
-
-    # TIER 3: UNIFIED 4-COLUMN STAR RETROSPECTIVE (y=652..962)
-    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'), theme='emerald', solid=True, pad_x=12, height=24)
-    draw.text((128 + bw_s + 14, 688), "UX 기획과 3D·Flash 인터랙션 직접 구현을 결합한 YNK코리아 핵심 회고", font=get_font(14, 'bold'), fill=TEXT_WHITE, anchor='lm')
-    draw.line([(128, 718), (1792, 718)], fill=BORDER_SUBTLE, width=1)
+    # RIGHT PANEL: EXECUTIVE STAR RETROSPECTIVE (x=812..1820, y=212..962)
+    draw.rounded_rectangle([812, 212, 1820, 962], radius=20, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    draw_pill(draw, left_x=844, cy=252, text="EXECUTIVE STAR RETROSPECTIVE", font=get_font(9.5, 'bold'), theme='cyan', pad_x=11, height=24)
+    draw.text((844, 282), "문제 해결 중심 STAR 회고 & 핵심 설계 의사결정", font=get_font(17, 'bold'), fill=TEXT_WHITE)
 
     stars = [
-        ("01 · SITUATION", YNK_MINT, "4대 이종 게임 포털 & 웹 확장",
-         "다크 MMORPG(로한)·FPS(스팅)·캐주얼(씰·크레파스) 4개 라이브 게임의 포털 접근성 개선과 신규 웹게임 확장이 필요한 상황이었습니다."),
-        ("02 · TASK", CYAN_ACCENT, "브랜드 연속성 + 고완성도 모션",
-         "각 IP 세계관을 지키며 탐색 구조를 최적화하고, 웹게임('시공의 탑')과 플래시 미니게임('스팅 EP.1')을 직접 구현해야 했습니다."),
-        ("03 · ACTION", GOLD_ACCENT, "UX 설계 · 3D 주사위 · AS 직접 개발",
-         "로한 시공의 탑 UI와 3D 주사위·AS 인터랙션을 직접 개발하고, 4대 포털 리뉴얼·희노애락 티저·게이트 프로모션 5종을 구축했습니다."),
-        ("04 · RESULT", ROHAN_ROSE, "전 영역 100% 완수 & 조직 신설 기여",
-         "2년 4개월간 포털·웹게임·티저·프로모션을 성공 런칭하며 신규 웹게임 조직 신설에 기여하고 멀티롤 디자이너 역량을 확립했습니다.")
+        ("S", YNK_EMERALD, "Situation · 4대 이종 게임 포털 & 웹 콘텐츠 확장 필요", "4대 IP 동시 운영", "emerald",
+         "다크 MMORPG(로한)·FPS(스팅)·캐주얼(씰·크레파스) 4개 라이브 게임의 포털 접근성을 개선하고, PC 클라이언트를 넘어 웹 기반 참여형 콘텐츠를 확장해야 했습니다."),
+        ("T", CYAN_ACCENT, "Task · 브랜드 연속성 유지 + 고완성도 인터랙션 직접 구현", "AS2.0 · 3D 구현", "cyan",
+         "각 IP 고유 세계관을 지키며 탐색 동선을 단순화하는 동시에, 웹게임('로한 시공의 탑')과 풀 플래시 미니게임('스팅 EP.1')을 직접 구현하는 것이 핵심 과제였습니다."),
+        ("A", GOLD_ACCENT, "Action · UX 시나리오 · 3D 주사위 · 게이트 프로모션 구축", "전 영역 단독 완수", "gold",
+         "로한 시공의 탑 UI와 3D 주사위 모델링·AS 모션을 직접 개발하고, 4대 포털 리뉴얼·희노애락 마이크로 티저·게이트 프로모션 5종을 일관된 품질로 완성했습니다."),
+        ("R", ROHAN_ROSE, "Result · 신규 웹게임 조직 신설 기여 & 멀티롤 역량 확립", "조직 신설 기여", "rose",
+         "2년 4개월간 포털·웹게임·티저·프로모션을 100% 완수해 신규 웹게임 조직 신설에 기여했으며, UX 기획부터 3D·모션 구현까지 아우르는 실무 기반을 확립했습니다."),
     ]
-    sw = 398
-    for idx, (st, col, shead, sdesc) in enumerate(stars):
-        sx = 128 + idx * (sw + 24)
-        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
-        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_WHITE)
-        lines = wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)
-        ly = 798
-        for l in lines[:5]:
-            draw.text((sx, ly), l, font=get_font(10.8, 'regular'), fill=TEXT_MUTED)
+    sy = 328
+    for letter, lcol, head, badge, bth, body in stars:
+        draw.rounded_rectangle([844, sy, 1788, sy + 138], radius=14, fill=CARD_DARK_2, outline=BORDER_DARK, width=1)
+        draw.rounded_rectangle([864, sy + 20, 904, sy + 60], radius=10, fill=lcol)
+        draw.text((884, sy + 40), letter, font=get_font(15, 'black'), fill=(255, 255, 255), anchor='mm')
+        draw.text((922, sy + 30), head, font=get_font(13.5, 'bold'), fill=TEXT_WHITE, anchor='lm')
+        bw = draw.textlength(badge, font=get_font(9.5, 'bold')) + 22
+        draw_pill(draw, left_x=1768 - bw, cy=sy + 32, text=badge, font=get_font(9.5, 'bold'), theme=bth, pad_x=11, height=22)
+        ly = sy + 66
+        for l in wrap_text(body, get_font(10.8, 'regular'), 846, draw)[:3]:
+            draw.text((922, ly), l, font=get_font(10.8, 'regular'), fill=TEXT_MUTED)
             ly += 22
+        sy += 152
 
     draw_footer(draw, 7)
     base.convert('RGB').save(os.path.join(OUT_DIR, "slide_07.png"), quality=95)

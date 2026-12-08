@@ -9,21 +9,21 @@ OUT_DIR = os.path.join(BASE_DIR, "behance_slides")
 HUB_ASSETS = os.path.join(ROOT, "assets")
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# NEXON & NDOORS Bespoke Theme Palette — Midnight Cobalt Studio Slate
-BG_DARK = (9, 17, 28)           # #09111C Cobalt Midnight
-CARD_DARK = (16, 28, 46)        # #101C2E Cobalt Card
-SURFACE_DARK = (23, 39, 62)     # #17273E Elevated Cobalt
-BORDER_DARK = (40, 64, 96)      # #284060 Cobalt Border
-BORDER_GLOW = (0, 168, 255)
-BLUE = (0, 168, 255)            # #00A8FF (Nexon Electric Blue)
-LIME = (149, 201, 61)           # #95C93D (Nexon Accent Lime)
-GOLD = (245, 183, 39)           # #F5B727
-CRIMSON = (217, 78, 59)         # #D94E3B
-VIOLET = (139, 61, 255)         # #8B3DFF
-EMERALD = (16, 185, 129)        # #10B981
-TEXT_MAIN = (248, 250, 252)
-TEXT_SUB = (180, 195, 216)
-TEXT_MUTED = (120, 140, 168)
+# AIA+ Light Editorial System + NEXON & NDOORS Cobalt Palette
+BG_DARK = (248, 250, 252)       # #F8FAFC AIA+ Editorial Light Canvas
+CARD_DARK = (255, 255, 255)     # #FFFFFF Pure Crisp Card
+SURFACE_DARK = (248, 250, 252)  # #F8FAFC Soft Sub-Surface
+BORDER_DARK = (226, 232, 240)   # #E2E8F0 Crisp Hairline Border
+BORDER_GLOW = (2, 132, 199)
+BLUE = (2, 132, 199)            # #0284C7 Nexon Editorial Cobalt
+LIME = (101, 163, 13)           # #65A30D Nexon Editorial Lime
+GOLD = (217, 119, 6)            # #D97706 Editorial Amber
+CRIMSON = (211, 17, 69)         # #D31145 Editorial Crimson
+VIOLET = (124, 58, 237)         # #7C3AED Editorial Violet
+EMERALD = (5, 150, 105)         # #059669 Editorial Emerald
+TEXT_MAIN = (15, 23, 42)        # #0F172A Primary Ink
+TEXT_SUB = (71, 85, 105)        # #475569 Body Slate
+TEXT_MUTED = (148, 163, 184)    # #94A3B8 Muted Meta
 
 TOTAL_SLIDES = 10
 
@@ -76,16 +76,19 @@ def new_dark_canvas(ambient=True):
     if ambient:
         glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         gd = ImageDraw.Draw(glow)
-        gd.ellipse([1080, -180, 2120, 680], fill=(0, 168, 255, 32))
-        gd.ellipse([-240, 600, 620, 1280], fill=(149, 201, 61, 20))
-        glow = glow.filter(ImageFilter.GaussianBlur(95))
+        gd.ellipse([1080, -180, 2120, 680], fill=(2, 132, 199, 16))
+        gd.ellipse([-240, 600, 620, 1280], fill=(101, 163, 13, 12))
+        glow = glow.filter(ImageFilter.GaussianBlur(110))
         base = Image.alpha_composite(base, glow)
     img = base.convert("RGB")
     draw = ImageDraw.Draw(img)
     return img, draw
 
 
-def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(10, 36, 62), border=BLUE, text_col=BLUE, pad_x=12, height=26):
+def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(240, 249, 255), border=BLUE, text_col=BLUE, pad_x=12, height=26):
+    # Auto-adapt any legacy dark pill fills to soft AIA+ light editorial tints
+    if sum(bg[:3]) < 180 and text_col != (255, 255, 255):
+        bg = (min(255, 236 + border[0] // 14), min(255, 236 + border[1] // 14), min(255, 236 + border[2] // 14))
     tw = draw.textlength(text, font=font)
     bw = int(round(tw + pad_x * 2))
     if left_x is not None:
@@ -101,41 +104,35 @@ def draw_pill(draw, left_x=None, cx=None, cy=0, text="", font=None, bg=(10, 36, 
 def draw_standard_header(draw, pill_text, title_white, title_accent, subtitle, accent_col=BLUE):
     draw.line([(100, 48), (1820, 48)], fill=BORDER_DARK, width=1)
     draw_pill(draw, left_x=100, cy=78, text=pill_text, font=get_font(10.5, 'bold'),
-              bg=(10, 38, 66), border=BLUE, text_col=BLUE, pad_x=12, height=26)
-    rb_txt = "NEXON GAME UX/UI"
-    rb_f = get_font(10, 'bold')
-    rb_w = int(round(draw.textlength(rb_txt, font=rb_f) + 28))
-    draw_pill(draw, left_x=1820 - rb_w, cy=78, text=rb_txt, font=rb_f,
-              bg=accent_col, border=accent_col, text_col=(10, 18, 30), pad_x=14, height=26)
+              bg=(240, 249, 255), border=BLUE, text_col=BLUE, pad_x=13, height=26)
+    draw.text((1820, 78), "넥슨 · 게임 UX/UI", font=get_font(11.5, 'semibold'), fill=TEXT_MUTED, anchor='rm')
 
-    f_t = get_font(31, 'bold')
+    f_t = get_font(32, 'bold')
     tw_clean = title_white.rstrip()
     if tw_clean.endswith("|") or tw_clean.endswith("·") or tw_clean.endswith(":"):
         left_part = tw_clean[:-1].rstrip()
         w_l = draw.textlength(left_part, font=f_t)
         draw.text((100, 118), left_part, font=f_t, fill=TEXT_MAIN)
         sep_x = int(round(100 + w_l + 16))
-        draw.line([(sep_x, 124), (sep_x, 152)], fill=(71, 95, 130), width=2)
+        draw.line([(sep_x, 124), (sep_x, 152)], fill=(203, 213, 225), width=2)
         draw.text((sep_x + 16, 118), title_accent.lstrip(), font=f_t, fill=accent_col)
     else:
         w_l = draw.textlength(title_white, font=f_t)
         draw.text((100, 118), title_white, font=f_t, fill=TEXT_MAIN)
         draw.text((100 + w_l, 118), title_accent, font=f_t, fill=accent_col)
-    draw.text((100, 168), subtitle, font=get_font(14, 'regular'), fill=TEXT_SUB)
+    draw.text((100, 166), subtitle, font=get_font(13.5, 'regular'), fill=TEXT_SUB)
 
 
 def draw_standard_footer(draw, page_num, total=TOTAL_SLIDES):
     draw.line([(100, 995), (1820, 995)], fill=BORDER_DARK, width=1)
     f_b = get_font(11.5, 'bold')
-    brand = "NEXON & NDOORS · GAME UX/UI/3D"
+    brand = "NEXON · GAME UX/UI & 3D"
     draw.text((100, 1018), brand, font=f_b, fill=BLUE)
     wb = draw.textlength(brand, font=f_b)
     draw.text((100 + wb + 16, 1018), "·   영웅시대30 · OX? OX! · B Project 3D · SRPG",
-              font=get_font(10.5, 'medium'), fill=TEXT_MUTED)
-    draw.text((1060, 1018), "PC MMORPG 리브랜딩 · Unity3D UGUI · 3D 아트워크  |  2010.10 – 2015.12",
-              font=get_font(10, 'medium'), fill=TEXT_MUTED, anchor='mt')
-    draw.text((1820, 1018), f"PAGE {page_num:02d} / {total:02d}",
-              font=get_font(11.5, 'black'), fill=TEXT_SUB, anchor='rt')
+              font=get_font(10.8, 'medium'), fill=TEXT_MUTED)
+    draw.text((1820, 1018), f"{page_num:02d} / {total:02d}",
+              font=get_font(11.5, 'bold'), fill=TEXT_SUB, anchor='rt')
 
 
 def paste_clean_screen(base_img, draw, img_name, x, y, w, h, radius=11, border_col=(46, 72, 108)):
@@ -278,7 +275,7 @@ def make_slide_01():
         tw = draw.textlength(title, font=get_font(12.3, 'bold'))
         draw.text((tx + tw + 10, fy + 10), f"· {eng}", font=get_font(10, 'medium'), fill=TEXT_MUTED, anchor='lm')
         draw.text((136, fy + 38), desc, font=get_font(10.2, 'regular'), fill=TEXT_SUB)
-        draw.line([(100, fy + 76), (860, fy + 76)], fill=(22, 34, 56), width=1)
+        draw.line([(100, fy + 76), (860, fy + 76)], fill=BORDER_DARK, width=1)
         fy += 96
 
     # Right Hero: Compact Aligned PC Window (영웅시대30) + Landscape Mobile Phone (OX? OX!) with generous 4-side margins
@@ -506,16 +503,16 @@ def make_slide_04():
     lx, lw = 100, 770
     draw.rounded_rectangle([lx, 214, lx + lw, 962], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
     bw_b = draw_pill(draw, left_x=lx + 24, cy=248, text="BEFORE · 대만 원작 UI", font=get_font(9.5, 'bold'),
-                     bg=(56, 20, 24), border=CRIMSON, text_col=(252, 165, 165), pad_x=12, height=24)
+                     bg=(254, 242, 242), border=(254, 202, 202), text_col=CRIMSON, pad_x=12, height=24)
     draw.text((lx + 24 + bw_b + 14, 248), "과도한 장식 프레임 · 시인성 분산 · 저대비 구조", font=get_font(11.2, 'semibold'), fill=TEXT_SUB, anchor='lm')
 
-    paste_clean_screen(img, draw, "hero30_before_1.png", lx + 24, 282, lw - 48, 306, radius=11, border_col=(72, 52, 60))
-    paste_clean_screen(img, draw, "hero30_before_2.png", lx + 24, 606, (lw - 64) // 2, 248, radius=11, border_col=(72, 52, 60))
-    paste_clean_screen(img, draw, "hero30_before_3.png", lx + 40 + (lw - 64) // 2, 606, (lw - 64) // 2, 248, radius=11, border_col=(72, 52, 60))
+    paste_clean_screen(img, draw, "hero30_before_1.png", lx + 24, 282, lw - 48, 306, radius=11, border_col=BORDER_DARK)
+    paste_clean_screen(img, draw, "hero30_before_2.png", lx + 24, 606, (lw - 64) // 2, 248, radius=11, border_col=BORDER_DARK)
+    paste_clean_screen(img, draw, "hero30_before_3.png", lx + 40 + (lw - 64) // 2, 606, (lw - 64) // 2, 248, radius=11, border_col=BORDER_DARK)
 
-    draw.rounded_rectangle([lx + 24, 874, lx + lw - 24, 940], radius=10, fill=SURFACE_DARK, outline=BORDER_DARK, width=1)
+    draw.rounded_rectangle([lx + 24, 874, lx + lw - 24, 940], radius=10, fill=(254, 242, 242), outline=(254, 202, 202), width=1)
     draw.text((lx + lw // 2, 907), "원작 이슈 : 장식 요소가 화면을 과도하게 점유하고 한국 유저가 선호하는 직관적 위계 부족",
-              font=get_font(10, 'medium'), fill=(252, 165, 165), anchor='mm')
+              font=get_font(10, 'semibold'), fill=CRIMSON, anchor='mm')
 
     # Center Arrow
     ax, ay = 915, 588
@@ -533,7 +530,7 @@ def make_slide_04():
     paste_clean_screen(img, draw, "hero30_after_2.png", rx + 24, 606, (rw - 64) // 2, 248, radius=11, border_col=(46, 72, 108))
     paste_clean_screen(img, draw, "hero30_after_3.png", rx + 40 + (rw - 64) // 2, 606, (rw - 64) // 2, 248, radius=11, border_col=(46, 72, 108))
 
-    draw.rounded_rectangle([rx + 24, 874, rx + rw - 24, 940], radius=10, fill=(10, 36, 62), outline=BORDER_GLOW, width=1)
+    draw.rounded_rectangle([rx + 24, 874, rx + rw - 24, 940], radius=10, fill=(240, 249, 255), outline=(186, 230, 253), width=1)
     draw.text((rx + rw // 2, 907), "개선 결과 : 한국형 슬림 HUD 재설계 + 좌표·컬러·버튼 상태 가이드화로 대만 개발사 원활 협업",
               font=get_font(10, 'bold'), fill=BLUE, anchor='mm')
 
@@ -774,7 +771,7 @@ def make_slide_09():
     # Pro Baseball 2K BI Card (x=1264..1820)
     draw.rounded_rectangle([1264, 606, 1820, 962], radius=16, fill=CARD_DARK, outline=BORDER_DARK, width=1)
     draw_pill(draw, left_x=1288, cy=638, text="BRAND IDENTITY", font=get_font(9, 'bold'),
-              bg=(56, 20, 24), border=CRIMSON, text_col=(252, 165, 165), pad_x=10, height=22)
+              bg=(254, 242, 242), border=(254, 202, 202), text_col=CRIMSON, pad_x=10, height=22)
     # Clean crisp white showcase card for the dark/red BI logo
     draw.rounded_rectangle([1288, 666, 1796, 890], radius=12, fill=(255, 255, 255), outline=BORDER_DARK, width=1)
     bi_im = Image.open(os.path.join(SLICE_DIR, "bi_probaseball2k.png")).convert("RGB")
@@ -796,84 +793,69 @@ def make_slide_09():
 def make_slide_10():
     img, draw = new_dark_canvas()
     draw_standard_header(
-        draw, "10  OUTCOMES & RETROSPECTIVE",
-        "Outcomes & STAR |", "넥슨 & 엔도어즈 게임 UX/UI · 3D 성과 및 회고",
-        "5년 3개월간 PC MMORPG 현지화 리브랜딩부터 모바일 캐주얼 UGUI 모션, 3D 모델링·애니메이션까지 직접 완결한 핵심 성과입니다."
+        draw, "10  성과 및 회고",
+        "Project Reflection & Outcomes |", "넥슨 & 엔도어즈 게임 UX/UI · 3D 핵심 성과",
+        "5년 3개월간 PC MMORPG 현지화 리브랜딩부터 모바일 캐주얼 UGUI 모션, 3D 아트워크까지 직접 완결한 성과 및 STAR 회고"
     )
 
-    kpis = [
-        ("TENURE & SCOPE", BLUE, "5년 3개월", "PC·모바일·웹·3D 멀티 장르 실무 총괄"),
-        ("OWNERSHIP", LIME, "100%", "영웅시대30 · OX? OX! · SRPG · 프로야구2K BI"),
-        ("UGUI MOTION", GOLD, "4단계", "Unity3D 퀴즈 모션·Glow 프리팹 직접 제작"),
-        ("CROSS-DOMAIN", VIOLET, "2D + 3D", "GUI 가이드 + 3D 캐릭터·배경·애니메이션"),
+    # AIA+ SLIDE 11 EXACT STRUCTURE
+    draw.rounded_rectangle([100, 212, 780, 962], radius=20, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    draw_pill(draw, left_x=130, cy=252, text="KEY QUANTITATIVE METRICS", font=get_font(9.5, 'bold'), bg=(240, 249, 255), border=BLUE, text_col=BLUE, pad_x=11, height=24)
+    draw.text((130, 282), "핵심 수행 성과 지표", font=get_font(17, 'bold'), fill=TEXT_MAIN)
+
+    metrics = [
+        ("5년 3개월", "넥슨 · 엔도어즈 실무", "PC · 모바일 · 웹 · 3D 전 영역", BLUE),
+        ("100%", "담당 GUI 프로젝트 완수", "영웅시대30 · OX? OX! · SRPG · BI", LIME),
+        ("4단계", "UGUI 모션 직접 구현", "Unity3D 퀴즈 모션 · Glow 프리팹", GOLD),
+        ("2D + 3D", "크로스 도메인 확장", "픽셀 스펙 가이드 + 3D 모델링", VIOLET),
     ]
-    kw, kg = 412, 24
-    for i, (lbl, col, val, sub) in enumerate(kpis):
-        kx = 100 + i * (kw + kg)
-        draw.rounded_rectangle([kx, 212, kx + kw, 348], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-        draw.rounded_rectangle([kx + 26, 238, kx + 54, 244], radius=3, fill=col)
-        draw.text((kx + 64, 241), lbl, font=get_font(10.5, 'bold'), fill=TEXT_SUB, anchor='lm')
-        draw.text((kx + 26, 260), val, font=get_font(30, 'black'), fill=TEXT_MAIN)
-        draw.text((kx + 26, 314), sub, font=get_font(10.8, 'medium'), fill=TEXT_SUB)
+    mw, mh = 298, 224
+    for idx, (val, t1, t2, col) in enumerate(metrics):
+        r, c = divmod(idx, 2)
+        mx = 130 + c * (mw + 24)
+        my = 328 + r * (mh + 22)
+        draw.rounded_rectangle([mx, my, mx + mw, my + mh], radius=16, fill=SURFACE_DARK, outline=BORDER_DARK, width=1)
+        draw.text((mx + mw // 2, my + 74), val, font=get_font(32, 'black'), fill=col, anchor='mm')
+        draw.text((mx + mw // 2, my + 138), t1, font=get_font(13, 'bold'), fill=TEXT_MAIN, anchor='mm')
+        draw.text((mx + mw // 2, my + 168), t2, font=get_font(10, 'regular'), fill=TEXT_SUB, anchor='mm')
 
-    # Middle Before -> After Contrast
-    draw.rounded_rectangle([100, 372, 932, 628], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    bw_b = draw_pill(draw, left_x=128, cy=408, text="BEFORE · LEGACY & STATIC UI", font=get_font(10, 'bold'),
-                     bg=SURFACE_DARK, border=BORDER_DARK, text_col=TEXT_SUB, pad_x=11, height=24)
-    draw.text((128 + bw_b + 12, 408), "원작 과잉 장식 · 정적 시안 · 개발 협업 괴리", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
-    for j, (k, v) in enumerate([
-        ("현지화 UI", "대만 원작 MMORPG의 과도한 장식과 복잡한 HUD로 가독성 저하"),
-        ("모션 전달", "정적 시안만으로는 모바일 퀴즈 게임의 리듬감·정답 쾌감 전달 한계"),
-        ("리소스 협업", "디자이너-클라이언트 개발자 간 픽셀·프리팹 스펙 커뮤니케이션 오차"),
+    draw.rounded_rectangle([130, 822, 750, 932], radius=14, fill=SURFACE_DARK, outline=BORDER_DARK, width=1)
+    for j, (k, v, c) in enumerate([
+        ("영웅시대30", "대만 원작 HUD 한국형 슬림 메탈 전면 리브랜딩 & 가이드", BLUE),
+        ("OX? OX!", "전 연령 캐주얼 퀴즈 UX/UI 및 Unity3D UGUI 프리팹 직구현", LIME),
+        ("3D · BI", "B Project 3D 캐릭터·배경 모델링 및 프로야구 2K BI 제작", VIOLET),
     ]):
-        ry = 446 + j * 54
-        draw.line([(128, ry), (904, ry)], fill=BORDER_DARK, width=1)
-        draw.text((128, ry + 26), k, font=get_font(11.5, 'bold'), fill=TEXT_MUTED, anchor='lm')
-        draw.text((240, ry + 26), v, font=get_font(11.5, 'regular'), fill=TEXT_SUB, anchor='lm')
+        ry = 842 + j * 29
+        draw.text((150, ry), f"•  {k}", font=get_font(10.5, 'bold'), fill=c)
+        draw.text((266, ry), v, font=get_font(10.5, 'regular'), fill=TEXT_SUB)
 
-    draw.ellipse([936, 478, 984, 526], fill=BLUE)
-    draw.text((960, 502), "→", font=get_font(18, 'black'), fill=(10, 18, 30), anchor='mm')
-
-    draw.rounded_rectangle([988, 372, 1820, 628], radius=18, fill=(10, 28, 52), outline=BLUE, width=2)
-    bw_a = draw_pill(draw, left_x=1016, cy=408, text="AFTER · PIXEL GUIDE & UGUI", font=get_font(10, 'bold'),
-                     bg=BLUE, border=BLUE, text_col=(10, 18, 30), pad_x=11, height=24)
-    draw.text((1016 + bw_a + 12, 408), "한국형 슬림 메탈 HUD · Unity3D UGUI 직접 구현", font=get_font(14.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
-    for j, (k, v) in enumerate([
-        ("현지화 UI", "Simple·Volume·Clean 체계로 영웅시대30 6대 핵심 화면 전면 리브랜딩"),
-        ("모션 전달", "OX? OX! 4단계 퀴즈 모션·Glow를 Unity3D UGUI 프리팹으로 직접 제작"),
-        ("리소스 협업", "픽셀 스펙 가이드 문서화 & 3D 캐릭터·배경 모델링까지 멀티롤 완수"),
-    ]):
-        ry = 446 + j * 54
-        draw.line([(1016, ry), (1792, ry)], fill=(24, 56, 94), width=1)
-        draw.text((1016, ry + 26), k, font=get_font(11.5, 'bold'), fill=BLUE, anchor='lm')
-        draw.text((1128, ry + 26), v, font=get_font(11.5, 'semibold'), fill=TEXT_MAIN, anchor='lm')
-
-    # Bottom 4-Col STAR Retrospective
-    draw.rounded_rectangle([100, 652, 1820, 962], radius=18, fill=CARD_DARK, outline=BORDER_DARK, width=1)
-    bw_s = draw_pill(draw, left_x=128, cy=688, text="STAR RETROSPECTIVE", font=get_font(10, 'bold'),
-                     bg=BLUE, border=BLUE, text_col=(10, 18, 30), pad_x=12, height=24)
-    draw.text((128 + bw_s + 14, 688), "해외 원작 리브랜딩부터 Unity3D UGUI·3D 아트워크까지 직접 완결한 핵심 회고", font=get_font(14, 'bold'), fill=TEXT_MAIN, anchor='lm')
-    draw.line([(128, 718), (1792, 718)], fill=BORDER_DARK, width=1)
+    draw.rounded_rectangle([812, 212, 1820, 962], radius=20, fill=CARD_DARK, outline=BORDER_DARK, width=1)
+    draw_pill(draw, left_x=844, cy=252, text="EXECUTIVE STAR RETROSPECTIVE", font=get_font(9.5, 'bold'), bg=(236, 253, 245), border=EMERALD, text_col=EMERALD, pad_x=11, height=24)
+    draw.text((844, 282), "문제 해결 중심 STAR 회고 & 핵심 설계 의사결정", font=get_font(17, 'bold'), fill=TEXT_MAIN)
 
     stars = [
-        ("01 · SITUATION", BLUE, "원작 리브랜딩 & 캐주얼 모션 과제",
-         "대만 원작 MMORPG '영웅시대30'의 복잡한 HUD를 한국 유저 눈높이로 개편하고, 모바일 퀴즈 'OX? OX!'의 생동감 있는 인터랙션 구현이 필요했습니다."),
-        ("02 · TASK", LIME, "원격 협업 가이드 & 엔진 직구현",
-         "해외 개발사가 오차 없이 구현할 수 있는 정밀 픽셀 가이드 수립과, 개발팀이 즉시 적용 가능한 Unity3D UGUI 프리팹 리소스화가 핵심 과제였습니다."),
-        ("03 · ACTION", GOLD, "GUI 시스템 · UGUI · 3D 멀티롤",
-         "영웅시대30 6대 화면 스펙 가이드를 문서화하고, OX? OX! 4단계 모션 프리팹·B Project 3D 모델링·신규 SRPG·프로야구 2K BI까지 직접 제작했습니다."),
-        ("04 · RESULT", VIOLET, "다장르 4대 프로젝트 100% 완수",
-         "해외 개발사 커뮤니케이션 오차를 최소화하며 성공적으로 런칭했고, 기획·GUI·엔진·3D를 모두 이해하는 크로스 도메인 역량의 토대를 다졌습니다."),
+        ("S", BLUE, "Situation · 원작 과잉 장식과 정적 시안의 인터랙션 한계", "해외 협업 · 모션",
+         "대만 원작 MMORPG '영웅시대30'의 복잡한 HUD를 한국 유저 눈높이로 개편해야 했으며, 모바일 퀴즈 'OX? OX!'는 정적 시안만으로 리듬감을 전달하기 어려웠습니다."),
+        ("T", LIME, "Task · 원격 개발사 픽셀 가이드 표준화 & UGUI 직접 구현", "스펙 가이드 · UGUI",
+         "해외 개발사가 오차 없이 구현할 수 있는 정밀 픽셀 가이드 문서화와, 개발팀이 즉시 적용 가능한 Unity3D UGUI 애니메이션 프리팹화가 핵심 과제였습니다."),
+        ("A", GOLD, "Action · Simple·Volume·Clean 시스템 & 4단계 모션·3D 확장", "GUI · 엔진 · 3D",
+         "영웅시대30 6대 핵심 화면 가이드를 수립하고, OX? OX! 4단계 퀴즈 모션 프리팹·B Project 3D 모델링·신규 SRPG·프로야구 2K BI까지 직접 제작했습니다."),
+        ("R", VIOLET, "Result · 다장르 4대 프로젝트 100% 완수 & 크로스 도메인 역량", "전 프로젝트 완수",
+         "해외 개발사 커뮤니케이션 오차를 최소화하며 성공적으로 런칭했고, 기획·GUI·엔진·3D를 모두 이해하는 실무형 멀티롤 역량의 토대를 다졌습니다."),
     ]
-    sw = 398
-    for idx, (st, col, shead, sdesc) in enumerate(stars):
-        sx = 128 + idx * (sw + 24)
-        draw.text((sx, 738), st, font=get_font(10.5, 'bold'), fill=col)
-        draw.text((sx, 764), shead, font=get_font(13, 'bold'), fill=TEXT_MAIN)
-        ty = 798
-        for l in wrap_text(sdesc, get_font(10.8, 'regular'), sw - 8, draw)[:5]:
-            draw.text((sx, ty), l, font=get_font(10.8, 'regular'), fill=TEXT_SUB)
-            ty += 22
+    sy = 328
+    for letter, lcol, head, badge, body in stars:
+        draw.rounded_rectangle([844, sy, 1788, sy + 138], radius=14, fill=SURFACE_DARK, outline=BORDER_DARK, width=1)
+        draw.rounded_rectangle([864, sy + 20, 904, sy + 60], radius=10, fill=lcol)
+        draw.text((884, sy + 40), letter, font=get_font(15, 'black'), fill=(255, 255, 255), anchor='mm')
+        draw.text((922, sy + 30), head, font=get_font(13.5, 'bold'), fill=TEXT_MAIN, anchor='lm')
+        bw = draw.textlength(badge, font=get_font(9.5, 'bold')) + 22
+        draw_pill(draw, left_x=1768 - bw, cy=sy + 32, text=badge, font=get_font(9.5, 'bold'), bg=(240, 249, 255), border=lcol, text_col=lcol, pad_x=11, height=22)
+        ly = sy + 66
+        for l in wrap_text(body, get_font(10.8, 'regular'), 846, draw)[:3]:
+            draw.text((922, ly), l, font=get_font(10.8, 'regular'), fill=TEXT_SUB)
+            ly += 22
+        sy += 152
 
     draw_standard_footer(draw, 10)
     img.save(os.path.join(OUT_DIR, "slide_10.png"), quality=95)
