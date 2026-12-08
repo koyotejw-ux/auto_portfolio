@@ -321,7 +321,8 @@ def make_page_02_index():
         draw.text((rx + 60, cy_r), proj["name"], font=get_font(19, 'semibold'), fill=TXT_WHT, anchor='lm')
 
         # Unified Product Description
-        draw.text((1040, cy_r), short_tags[idx], font=get_font(12.8, 'light'), fill=TXT_SLV, anchor='lm')
+        desc_txt = proj.get("toc_desc") or (short_tags[idx] if idx < len(short_tags) else proj["domain"])
+        draw.text((1040, cy_r), desc_txt, font=get_font(12.8, 'light'), fill=TXT_SLV, anchor='lm')
 
         # Clean Page Range
         draw.text((1810, cy_r), f"{cur_p:02d} — {end_p:02d}", font=get_font(13, 'regular'), fill=TXT_MUT, anchor='rm')
