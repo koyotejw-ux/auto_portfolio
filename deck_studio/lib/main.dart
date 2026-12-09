@@ -23,6 +23,7 @@ import 'widgets/google_play_console_studio_modal.dart';
 import 'widgets/figjam_studio_modal.dart';
 import 'widgets/studio_3d_modal.dart';
 import 'widgets/map_3d_editor_modal.dart';
+import 'widgets/unity_ui_editor_modal.dart';
 import 'widgets/animation_studio_modal.dart';
 import 'widgets/command_palette_modal.dart';
 import 'widgets/prototype_player_modal.dart';
@@ -441,7 +442,8 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
       CommandPaletteAction(id: 'figjam_ia', title: 'FigJam: 정보 구조도 (IA 트리)', category: 'FigJam', icon: Icons.account_tree_outlined, onExecute: () => _openFigJamStudioModal(initialMode: 'ia')),
       CommandPaletteAction(id: 'figjam_chart', title: 'FigJam: UX 분석 차트 & 그래프', category: 'FigJam', icon: Icons.bar_chart_rounded, onExecute: () => _openFigJamStudioModal(initialMode: 'chart')),
       CommandPaletteAction(id: '3d', title: '3D 엔진 스튜디오 (Unity / Unreal / Blender / ZBrush)', category: 'Studio', icon: Icons.view_in_ar_rounded, onExecute: _open3DStudioModal),
-      CommandPaletteAction(id: 'map_3d', title: '3D 맵 에디터 (chapters.json 웨이포인트 · 고도 · 기믹 편집)', category: 'Studio', icon: Icons.terrain_rounded, onExecute: _open3DMapEditorModal),
+      CommandPaletteAction(id: 'map_3d', title: '3D 맵 에디터 (chapters.json 웨이포인트 · 나무/지형지물 · 기믹 편집)', category: 'Studio', icon: Icons.terrain_rounded, onExecute: _open3DMapEditorModal),
+      CommandPaletteAction(id: 'unity_ui', title: 'Unity 인게임 UI / HUD 비주얼 편집기 (unity_ui_layout.json)', category: 'Studio', icon: Icons.gamepad_rounded, onExecute: _openUnityUiEditorModal),
       CommandPaletteAction(id: 'motion', title: '모션 / 애니메이션 스튜디오 (GIF · Lottie · Flutter)', category: 'Studio', icon: Icons.animation_rounded, onExecute: _openMotionStudioModal),
       CommandPaletteAction(id: 'play_console', title: 'Google Play 콘솔 올인원 스튜디오', category: 'Store', icon: Icons.storefront_outlined, onExecute: _openPlayConsoleStudioModal),
       CommandPaletteAction(id: 'mockup', title: '기기별 목업 스크린샷 추출', category: 'Store', icon: Icons.devices_outlined, onExecute: _openStoreMockupModal),
@@ -533,6 +535,29 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
             SnackBar(
               content: Text('3D 맵 [${mapElem.name}]을 현재 슬라이드에 삽입했습니다!'),
               backgroundColor: const Color(0xFF10B981),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _openUnityUiEditorModal() {
+    showDialog(
+      context: context,
+      builder: (ctx) => UnityUiEditorModal(
+        workspaceRoot: _loadedFlutterProjectPath,
+        onInsertToCanvas: (hudElem) {
+          _recordUndoState();
+          setState(() {
+            _currentSlide.elements.add(hudElem);
+            _selectedElement = hudElem;
+            _selectedElementIds = {hudElem.id};
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Unity UI [${hudElem.name}]을 현재 슬라이드에 삽입했습니다!'),
+              backgroundColor: const Color(0xFF9747FF),
             ),
           );
         },
@@ -2281,6 +2306,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   onOpenFigJam: () => _openFigJamStudioModal(initialMode: 'flowchart'),
                   onOpen3DStudio: _open3DStudioModal,
                   onOpen3DMapEditor: _open3DMapEditorModal,
+                  onOpenUnityUiEditor: _openUnityUiEditorModal,
                   onOpenMotionStudio: _openMotionStudioModal,
                   onOpenAiAgent: () {
                     setState(() {
@@ -2467,6 +2493,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 case 'map_3d_editor':
                   _open3DMapEditorModal();
                   break;
+                case 'unity_ui_editor':
+                  _openUnityUiEditorModal();
+                  break;
                 case 'motion_studio':
                   _openMotionStudioModal();
                   break;
@@ -2515,6 +2544,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               _figmaMenuItem('figjam_chart', Icons.bar_chart_rounded, 'FigJam: UX 차트 & 그래프', ''),
               _figmaMenuItem('studio_3d', Icons.view_in_ar_rounded, '3D 엔진 스튜디오 (Unity / Unreal / Blender)', ''),
               _figmaMenuItem('map_3d_editor', Icons.terrain_rounded, '3D 맵 에디터 (chapters.json 직접 편집)', ''),
+              _figmaMenuItem('unity_ui_editor', Icons.gamepad_rounded, 'Unity 인게임 UI / HUD 편집기', ''),
               _figmaMenuItem('motion_studio', Icons.animation_rounded, '애니메이션 / 모션 스튜디오 (아이콘 · 벡터 · Lottie)', ''),
               const PopupMenuDivider(height: 8),
               _figmaMenuItem('variables', Icons.tune_rounded, 'Local Variables (디자인 시스템)', ''),

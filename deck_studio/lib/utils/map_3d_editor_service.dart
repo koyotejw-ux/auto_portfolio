@@ -36,6 +36,108 @@ class Map3DWaypoint {
   }
 }
 
+/// Per-stage environment density & atmosphere settings (trees, rocks, clouds, fog, mountains).
+class Map3DEnvironmentConfig {
+  double treeDensity; // 0.0 (none) ~ 2.0 (200%)
+  double rockDensity; // 0.0 ~ 2.0
+  double cloudDensity; // 0.0 ~ 2.0
+  double fogDensity; // 0.0 ~ 2.0
+  double mountainHeightScale; // 0.3 ~ 2.0
+  bool showWarningPosts;
+
+  Map3DEnvironmentConfig({
+    this.treeDensity = 1.0,
+    this.rockDensity = 1.0,
+    this.cloudDensity = 1.0,
+    this.fogDensity = 1.0,
+    this.mountainHeightScale = 1.0,
+    this.showWarningPosts = true,
+  });
+
+  factory Map3DEnvironmentConfig.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return Map3DEnvironmentConfig();
+    return Map3DEnvironmentConfig(
+      treeDensity: ((json['treeDensity'] as num?)?.toDouble() ?? 1.0).clamp(0.0, 2.0),
+      rockDensity: ((json['rockDensity'] as num?)?.toDouble() ?? 1.0).clamp(0.0, 2.0),
+      cloudDensity: ((json['cloudDensity'] as num?)?.toDouble() ?? 1.0).clamp(0.0, 2.0),
+      fogDensity: ((json['fogDensity'] as num?)?.toDouble() ?? 1.0).clamp(0.0, 2.0),
+      mountainHeightScale: ((json['mountainHeightScale'] as num?)?.toDouble() ?? 1.0).clamp(0.3, 2.0),
+      showWarningPosts: (json['showWarningPosts'] as bool?) ?? true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'treeDensity': double.parse(treeDensity.toStringAsFixed(2)),
+    'rockDensity': double.parse(rockDensity.toStringAsFixed(2)),
+    'cloudDensity': double.parse(cloudDensity.toStringAsFixed(2)),
+    'fogDensity': double.parse(fogDensity.toStringAsFixed(2)),
+    'mountainHeightScale': double.parse(mountainHeightScale.toStringAsFixed(2)),
+    'showWarningPosts': showWarningPosts,
+  };
+
+  Map3DEnvironmentConfig copy() => Map3DEnvironmentConfig(
+    treeDensity: treeDensity,
+    rockDensity: rockDensity,
+    cloudDensity: cloudDensity,
+    fogDensity: fogDensity,
+    mountainHeightScale: mountainHeightScale,
+    showWarningPosts: showWarningPosts,
+  );
+}
+
+/// An individually placed 3D prop on a stage (tree, boulder, jump ramp, arch, warning sign, etc.).
+class Map3DProp {
+  String id;
+  String kind; // pine_tree, boulder, warning_post, rock_arch, jump_ramp, log_bridge
+  double x;
+  double y;
+  double z;
+  double scale;
+  double yawDeg;
+
+  Map3DProp({
+    required this.id,
+    required this.kind,
+    required this.x,
+    required this.y,
+    required this.z,
+    this.scale = 1.0,
+    this.yawDeg = 0.0,
+  });
+
+  factory Map3DProp.fromJson(Map<String, dynamic> json) {
+    return Map3DProp(
+      id: (json['id'] ?? 'prop_${DateTime.now().microsecondsSinceEpoch}').toString(),
+      kind: (json['kind'] ?? 'pine_tree').toString(),
+      x: (json['x'] as num?)?.toDouble() ?? 0.0,
+      y: (json['y'] as num?)?.toDouble() ?? 0.0,
+      z: (json['z'] as num?)?.toDouble() ?? 0.0,
+      scale: ((json['scale'] as num?)?.toDouble() ?? 1.0).clamp(0.2, 5.0),
+      yawDeg: (json['yawDeg'] as num?)?.toDouble() ?? 0.0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'kind': kind,
+    'x': double.parse(x.toStringAsFixed(1)),
+    'y': double.parse(y.toStringAsFixed(1)),
+    'z': double.parse(z.toStringAsFixed(1)),
+    'scale': double.parse(scale.toStringAsFixed(2)),
+    'yawDeg': double.parse(yawDeg.toStringAsFixed(1)),
+  };
+
+  Map3DProp copy() => Map3DProp(
+    id: id,
+    kind: kind,
+    x: x,
+    y: y,
+    z: z,
+    scale: scale,
+    yawDeg: yawDeg,
+  );
+}
+
 /// Editable stage definition matching `assets/maps/chapters.json`.
 class Map3DStage {
   String id;
@@ -50,6 +152,8 @@ class Map3DStage {
   List<String> hazards;
   int checkpoints;
   List<Map3DWaypoint> waypoints;
+  Map3DEnvironmentConfig environment;
+  List<Map3DProp> props;
   Map<String, dynamic> extraFields;
 
   Map3DStage({
@@ -65,8 +169,12 @@ class Map3DStage {
     required this.hazards,
     required this.checkpoints,
     required this.waypoints,
+    Map3DEnvironmentConfig? environment,
+    List<Map3DProp>? props,
     Map<String, dynamic>? extraFields,
-  }) : extraFields = extraFields ?? <String, dynamic>{};
+  }) : environment = environment ?? Map3DEnvironmentConfig(),
+       props = props ?? <Map3DProp>[],
+       extraFields = extraFields ?? <String, dynamic>{};
 
   static const Set<String> _knownKeys = {
     'id',
@@ -81,6 +189,8 @@ class Map3DStage {
     'hazards',
     'checkpoints',
     'waypoints',
+    'environment',
+    'props',
   };
 
   factory Map3DStage.fromJson(Map<String, dynamic> json) {
@@ -97,6 +207,11 @@ class Map3DStage {
       wps.clear();
       wps.addAll([Map3DWaypoint(0, 0, 0), Map3DWaypoint(0, 4, 80)]);
     }
+    final rawProps = (json['props'] as List<dynamic>?) ?? const [];
+    final parsedProps = rawProps
+        .whereType<Map<String, dynamic>>()
+        .map(Map3DProp.fromJson)
+        .toList();
     return Map3DStage(
       id: (json['id'] ?? 'stage_1').toString(),
       stageNumber: (json['stageNumber'] as num?)?.toInt() ?? 1,
@@ -112,6 +227,10 @@ class Map3DStage {
           .toList(),
       checkpoints: (json['checkpoints'] as num?)?.toInt() ?? 2,
       waypoints: wps,
+      environment: Map3DEnvironmentConfig.fromJson(
+        json['environment'] as Map<String, dynamic>?,
+      ),
+      props: parsedProps,
       extraFields: extra,
     );
   }
@@ -130,6 +249,8 @@ class Map3DStage {
       'hazards': List<String>.from(hazards),
       'checkpoints': checkpoints,
       'waypoints': waypoints.map((w) => w.toJsonList()).toList(),
+      'environment': environment.toJson(),
+      'props': props.map((p) => p.toJson()).toList(),
     };
     extraFields.forEach((k, v) {
       if (!map.containsKey(k)) map[k] = v;
@@ -151,6 +272,8 @@ class Map3DStage {
       hazards: List<String>.from(hazards),
       checkpoints: checkpoints,
       waypoints: waypoints.map((w) => w.copy()).toList(),
+      environment: environment.copy(),
+      props: props.map((p) => p.copy()).toList(),
       extraFields: Map<String, dynamic>.from(extraFields),
     );
   }
@@ -296,6 +419,34 @@ class Map3DDocument {
 
 /// Service for loading, editing, analyzing, and saving 3D map JSON files (`chapters.json`).
 class Map3DEditorService {
+  static const List<String> knownPropKinds = [
+    'pine_tree',
+    'boulder',
+    'warning_post',
+    'rock_arch',
+    'jump_ramp',
+    'log_bridge',
+  ];
+
+  static String propLabelKo(String kind) {
+    switch (kind) {
+      case 'pine_tree':
+        return '소나무';
+      case 'boulder':
+        return '절벽 바위';
+      case 'warning_post':
+        return '경고 표지판';
+      case 'rock_arch':
+        return '암석 아치';
+      case 'jump_ramp':
+        return '점프대';
+      case 'log_bridge':
+        return '통나무 다리';
+      default:
+        return kind;
+    }
+  }
+
   static const List<String> knownHazards = [
     'sheer_drop_right',
     'sheer_drop_left',

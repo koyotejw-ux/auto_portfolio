@@ -64,11 +64,15 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
 
   // Viewport pointer interaction state
   int? _draggingNodeIdx;
+  int? _selectedPropIdx;
+  int? _draggingPropIdx;
+  String _propBrushKind = 'pine_tree';
   bool _isPanning = false;
   bool _isOrbiting = false;
   Offset _lastPointerPos = Offset.zero;
   List<Offset> _projectedNodes = const [];
   List<Offset> _projectedMidpoints = const [];
+  List<Offset> _projectedProps = const [];
 
   // Inspector text controllers
   final TextEditingController _nameKoCtrl = TextEditingController();
@@ -162,6 +166,44 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
       0,
       _currentStage.waypoints.length - 1,
     );
+    if (_selectedPropIdx != null &&
+        (_currentStage.props.isEmpty ||
+            _selectedPropIdx! >= _currentStage.props.length)) {
+      _selectedPropIdx = null;
+    }
+  }
+
+  void _addPropNearSelectedNode(String kind) {
+    _recordUndo();
+    final anchor = _selectedNode;
+    final sideOffset = (_currentStage.props.length.isEven ? 1.0 : -1.0) *
+        (_currentStage.roadWidthMeters * 0.9 + 3.5);
+    final prop = Map3DProp(
+      id: 'prop_${DateTime.now().microsecondsSinceEpoch}',
+      kind: kind,
+      x: anchor.x + sideOffset,
+      y: anchor.y,
+      z: anchor.z,
+      scale: 1.0,
+      yawDeg: 0.0,
+    );
+    setState(() {
+      _currentStage.props.add(prop);
+      _selectedPropIdx = _currentStage.props.length - 1;
+    });
+  }
+
+  void _deleteSelectedProp() {
+    if (_selectedPropIdx == null ||
+        _selectedPropIdx! < 0 ||
+        _selectedPropIdx! >= _currentStage.props.length) {
+      return;
+    }
+    _recordUndo();
+    setState(() {
+      _currentStage.props.removeAt(_selectedPropIdx!);
+      _selectedPropIdx = null;
+    });
   }
 
   Future<void> _openChaptersJsonFile() async {
@@ -413,7 +455,27 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
       _recordUndo();
       setState(() {
         _selectedNodeIdx = hitNode!;
+        _selectedPropIdx = null;
         _draggingNodeIdx = hitNode;
+      });
+      return;
+    }
+
+    // 1.5 Hit-test placed 3D props
+    int? hitProp;
+    double bestPropDist = 16.0;
+    for (int i = 0; i < _projectedProps.length; i++) {
+      final d = (_projectedProps[i] - e.localPosition).distance;
+      if (d < bestPropDist) {
+        bestPropDist = d;
+        hitProp = i;
+      }
+    }
+    if (hitProp != null) {
+      _recordUndo();
+      setState(() {
+        _selectedPropIdx = hitProp;
+        _draggingPropIdx = hitProp;
       });
       return;
     }
@@ -471,6 +533,33 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
       return;
     }
 
+    if (_draggingPropIdx != null &&
+        _draggingPropIdx! < _currentStage.props.length) {
+      final prop = _currentStage.props[_draggingPropIdx!];
+      final shiftHeld = HardwareKeyboard.instance.isShiftPressed;
+      final verticalMode =
+          _dragAxisMode == _DragAxisMode.verticalY ||
+          _viewPreset == _Map3DViewPreset.sideYZ ||
+          shiftHeld;
+      final worldScale = _computeWorldUnitsPerPixel();
+      setState(() {
+        if (verticalMode) {
+          prop.y = ((prop.y - delta.dy * worldScale) * 10).round() / 10.0;
+          if (_viewPreset == _Map3DViewPreset.sideYZ) {
+            prop.z = ((prop.z + delta.dx * worldScale) * 10).round() / 10.0;
+          }
+        } else {
+          final cosY = math.cos(_yaw);
+          final sinY = math.sin(_yaw);
+          final dxWorld = (delta.dx * cosY - delta.dy * sinY) * worldScale;
+          final dzWorld = (-delta.dx * sinY - delta.dy * cosY) * worldScale;
+          prop.x = ((prop.x + dxWorld) * 10).round() / 10.0;
+          prop.z = ((prop.z + dzWorld) * 10).round() / 10.0;
+        }
+      });
+      return;
+    }
+
     if (_isOrbiting) {
       setState(() {
         _viewPreset = _Map3DViewPreset.perspective;
@@ -482,6 +571,7 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
 
   void _onPointerUp(PointerUpEvent e) {
     _draggingNodeIdx = null;
+    _draggingPropIdx = null;
     _isPanning = false;
     _isOrbiting = false;
   }
@@ -1115,6 +1205,7 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
                 painter: _CliffMap3DPainter(
                   stage: _currentStage,
                   selectedNodeIdx: _selectedNodeIdx,
+                  selectedPropIdx: _selectedPropIdx,
                   yaw: _yaw,
                   pitch: _pitch,
                   zoom: _zoom,
@@ -1123,9 +1214,10 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
                   showRoadRibbon: _showRoadRibbon,
                   showDropLines: _showDropLines,
                   showSlopeColors: _showSlopeColors,
-                  onProjected: (nodes, mids) {
+                  onProjected: (nodes, mids, props) {
                     _projectedNodes = nodes;
                     _projectedMidpoints = mids;
+                    _projectedProps = props;
                   },
                 ),
               ),
@@ -1379,6 +1471,202 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
                   }),
                   step: 50,
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Environment & Terrain Props Density Card
+          _sectionCard(
+            title: '지형지물 밀도 (나무 · 바위 · 구름 · 산)',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _axisSlider(
+                  label: '나무 밀도 (${(_currentStage.environment.treeDensity * 100).round()}%)',
+                  value: _currentStage.environment.treeDensity,
+                  min: 0.0,
+                  max: 2.0,
+                  color: const Color(0xFF22C55E),
+                  onChanged: (v) {
+                    setState(() {
+                      _currentStage.environment.treeDensity =
+                          (v * 20).round() / 20.0;
+                      _hasUnsavedChanges = true;
+                    });
+                  },
+                ),
+                _axisSlider(
+                  label: '바위/절벽 밀도 (${(_currentStage.environment.rockDensity * 100).round()}%)',
+                  value: _currentStage.environment.rockDensity,
+                  min: 0.0,
+                  max: 2.0,
+                  color: const Color(0xFF94A3B8),
+                  onChanged: (v) {
+                    setState(() {
+                      _currentStage.environment.rockDensity =
+                          (v * 20).round() / 20.0;
+                      _hasUnsavedChanges = true;
+                    });
+                  },
+                ),
+                _axisSlider(
+                  label: '구름 밀도 (${(_currentStage.environment.cloudDensity * 100).round()}%)',
+                  value: _currentStage.environment.cloudDensity,
+                  min: 0.0,
+                  max: 2.0,
+                  color: const Color(0xFFE2E8F0),
+                  onChanged: (v) {
+                    setState(() {
+                      _currentStage.environment.cloudDensity =
+                          (v * 20).round() / 20.0;
+                      _hasUnsavedChanges = true;
+                    });
+                  },
+                ),
+                _axisSlider(
+                  label: '안개 강도 (${(_currentStage.environment.fogDensity * 100).round()}%)',
+                  value: _currentStage.environment.fogDensity,
+                  min: 0.0,
+                  max: 2.0,
+                  color: const Color(0xFF38BDF8),
+                  onChanged: (v) {
+                    setState(() {
+                      _currentStage.environment.fogDensity =
+                          (v * 20).round() / 20.0;
+                      _hasUnsavedChanges = true;
+                    });
+                  },
+                ),
+                _axisSlider(
+                  label: '산 높이 배율 (${(_currentStage.environment.mountainHeightScale * 100).round()}%)',
+                  value: _currentStage.environment.mountainHeightScale,
+                  min: 0.3,
+                  max: 2.0,
+                  color: const Color(0xFFA78BFA),
+                  onChanged: (v) {
+                    setState(() {
+                      _currentStage.environment.mountainHeightScale =
+                          (v * 20).round() / 20.0;
+                      _hasUnsavedChanges = true;
+                    });
+                  },
+                ),
+                SwitchListTile.adaptive(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text(
+                    '도로 경고 표지판 표시',
+                    style: TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                  value: _currentStage.environment.showWarningPosts,
+                  activeThumbColor: _emerald,
+                  onChanged: (v) {
+                    setState(() {
+                      _currentStage.environment.showWarningPosts = v;
+                      _hasUnsavedChanges = true;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Individual 3D Props Placement Card
+          _sectionCard(
+            title: '개별 지형지물 배치 (${_currentStage.props.length}개)',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: Map3DEditorService.knownPropKinds.map((k) {
+                    final active = _propBrushKind == k;
+                    return InkWell(
+                      onTap: () => setState(() => _propBrushKind = k),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? _emerald.withValues(alpha: 0.25)
+                              : _bgDark,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: active ? _emerald : _border,
+                          ),
+                        ),
+                        child: Text(
+                          Map3DEditorService.propLabelKo(k),
+                          style: TextStyle(
+                            color: active ? Colors.white : Colors.white60,
+                            fontSize: 10,
+                            fontWeight:
+                                active ? FontWeight.w700 : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 6),
+                _actionSmallBtn(
+                  '선택 노드 옆에 [${Map3DEditorService.propLabelKo(_propBrushKind)}] 배치',
+                  Icons.add_location_alt_rounded,
+                  () => _addPropNearSelectedNode(_propBrushKind),
+                ),
+                if (_selectedPropIdx != null &&
+                    _selectedPropIdx! < _currentStage.props.length) ...[
+                  const SizedBox(height: 8),
+                  const Divider(height: 1, color: _border),
+                  const SizedBox(height: 6),
+                  Text(
+                    '선택 오브젝트: ${Map3DEditorService.propLabelKo(_currentStage.props[_selectedPropIdx!].kind)}',
+                    style: const TextStyle(
+                      color: Color(0xFFFBBF24),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  _axisSlider(
+                    label: '크기 (Scale)',
+                    value: _currentStage.props[_selectedPropIdx!].scale,
+                    min: 0.3,
+                    max: 3.5,
+                    color: const Color(0xFF34D399),
+                    onChanged: (v) {
+                      setState(() {
+                        _currentStage.props[_selectedPropIdx!].scale =
+                            (v * 20).round() / 20.0;
+                        _hasUnsavedChanges = true;
+                      });
+                    },
+                  ),
+                  _axisSlider(
+                    label: '회전 (Yaw °)',
+                    value: _currentStage.props[_selectedPropIdx!].yawDeg,
+                    min: -180,
+                    max: 180,
+                    color: const Color(0xFF60A5FA),
+                    onChanged: (v) {
+                      setState(() {
+                        _currentStage.props[_selectedPropIdx!].yawDeg =
+                            v.roundToDouble();
+                        _hasUnsavedChanges = true;
+                      });
+                    },
+                  ),
+                  _actionSmallBtn(
+                    '선택 오브젝트 삭제',
+                    Icons.delete_outline_rounded,
+                    _deleteSelectedProp,
+                  ),
+                ],
               ],
             ),
           ),
@@ -1638,6 +1926,7 @@ class _Map3DEditorModalState extends State<Map3DEditorModal> {
 class _CliffMap3DPainter extends CustomPainter {
   final Map3DStage stage;
   final int selectedNodeIdx;
+  final int? selectedPropIdx;
   final double yaw;
   final double pitch;
   final double zoom;
@@ -1646,11 +1935,16 @@ class _CliffMap3DPainter extends CustomPainter {
   final bool showRoadRibbon;
   final bool showDropLines;
   final bool showSlopeColors;
-  final void Function(List<Offset> nodes, List<Offset> midpoints) onProjected;
+  final void Function(
+    List<Offset> nodes,
+    List<Offset> midpoints,
+    List<Offset> props,
+  ) onProjected;
 
   _CliffMap3DPainter({
     required this.stage,
     required this.selectedNodeIdx,
+    required this.selectedPropIdx,
     required this.yaw,
     required this.pitch,
     required this.zoom,
@@ -1868,6 +2162,97 @@ class _CliffMap3DPainter extends CustomPainter {
       );
     }
 
+    // 3.5 Procedural roadside preview trees & rocks reflecting treeDensity / rockDensity
+    final treeCountPerSeg = (stage.environment.treeDensity * 4).round();
+    final rockCountPerSeg = (stage.environment.rockDensity * 2).round();
+    if (treeCountPerSeg > 0 || rockCountPerSeg > 0) {
+      for (int i = 0; i < wps.length - 1; i++) {
+        for (int tIdx = 0; tIdx < treeCountPerSeg; tIdx++) {
+          final t = (tIdx + 0.5) / math.max(1, treeCountPerSeg);
+          final c = Map3DEditorService.evalCatmullRom(wps, i, t);
+          final side = (i + tIdx).isEven ? 1.0 : -1.0;
+          final offset = halfW + 4.5 + ((i * 7 + tIdx * 13) % 9);
+          final basePt = project(c.x + side * offset, c.y - 0.5, c.z);
+          final topPt = project(c.x + side * offset, c.y + 7.0, c.z);
+          final treePath = Path()
+            ..moveTo(topPt.dx, topPt.dy)
+            ..lineTo(basePt.dx - 4.5, basePt.dy)
+            ..lineTo(basePt.dx + 4.5, basePt.dy)
+            ..close();
+          canvas.drawPath(
+            treePath,
+            Paint()..color = const Color(0xFF15803D).withValues(alpha: 0.72),
+          );
+        }
+        for (int rIdx = 0; rIdx < rockCountPerSeg; rIdx++) {
+          final t = (rIdx + 0.35) / math.max(1, rockCountPerSeg);
+          final c = Map3DEditorService.evalCatmullRom(wps, i, t);
+          final side = (i + rIdx).isOdd ? 1.0 : -1.0;
+          final offset = halfW + 3.2 + ((i * 5 + rIdx * 11) % 6);
+          final rPt = project(c.x + side * offset, c.y, c.z);
+          canvas.drawCircle(
+            rPt,
+            3.6,
+            Paint()..color = const Color(0xFF64748B).withValues(alpha: 0.75),
+          );
+        }
+      }
+    }
+
+    // 3.6 Individually placed 3D props
+    final projectedProps = <Offset>[];
+    for (int i = 0; i < stage.props.length; i++) {
+      final pr = stage.props[i];
+      final p = project(pr.x, pr.y, pr.z);
+      projectedProps.add(p);
+      final isSel = selectedPropIdx == i;
+      final r = (6.5 * pr.scale).clamp(4.5, 16.0);
+      final Color pColor = switch (pr.kind) {
+        'pine_tree' => const Color(0xFF22C55E),
+        'boulder' => const Color(0xFF94A3B8),
+        'warning_post' => const Color(0xFFFACC15),
+        'rock_arch' => const Color(0xFFA855F7),
+        'jump_ramp' => const Color(0xFFF97316),
+        'log_bridge' => const Color(0xFFB45309),
+        _ => const Color(0xFF38BDF8),
+      };
+      if (isSel) {
+        canvas.drawCircle(
+          p,
+          r + 5,
+          Paint()..color = const Color(0xFFFBBF24).withValues(alpha: 0.28),
+        );
+      }
+      if (pr.kind == 'pine_tree') {
+        final tri = Path()
+          ..moveTo(p.dx, p.dy - r * 1.6)
+          ..lineTo(p.dx - r, p.dy + r * 0.6)
+          ..lineTo(p.dx + r, p.dy + r * 0.6)
+          ..close();
+        canvas.drawPath(tri, Paint()..color = pColor);
+        canvas.drawPath(
+          tri,
+          Paint()
+            ..color = isSel ? Colors.white : Colors.black45
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = isSel ? 1.8 : 1.0,
+        );
+      } else {
+        final rect = Rect.fromCenter(center: p, width: r * 1.6, height: r * 1.6);
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+          Paint()..color = pColor,
+        );
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+          Paint()
+            ..color = isSel ? Colors.white : Colors.black45
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = isSel ? 1.8 : 1.0,
+        );
+      }
+    }
+
     // 4. Waypoint nodes + labels
     final projectedNodes = <Offset>[];
     for (int i = 0; i < wps.length; i++) {
@@ -1919,7 +2304,7 @@ class _CliffMap3DPainter extends CustomPainter {
       tp.paint(canvas, p + Offset(-tp.width * 0.5, -23));
     }
 
-    onProjected(projectedNodes, midpoints);
+    onProjected(projectedNodes, midpoints, projectedProps);
   }
 
   @override

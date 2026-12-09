@@ -49,6 +49,7 @@ class FigmaToolbar extends StatelessWidget {
   final VoidCallback? onOpenFigJam;
   final VoidCallback? onOpen3DStudio;
   final VoidCallback? onOpen3DMapEditor;
+  final VoidCallback? onOpenUnityUiEditor;
   final VoidCallback? onOpenMotionStudio;
 
   const FigmaToolbar({
@@ -90,6 +91,7 @@ class FigmaToolbar extends StatelessWidget {
     this.onOpenFigJam,
     this.onOpen3DStudio,
     this.onOpen3DMapEditor,
+    this.onOpenUnityUiEditor,
     this.onOpenMotionStudio,
   });
 
@@ -251,9 +253,19 @@ class FigmaToolbar extends StatelessWidget {
             _buildActionChip(
               icon: Icons.terrain_rounded,
               label: '3D Map',
-              tooltip: '3D Map Editor (chapters.json 웨이포인트 · 고도 · 도로 폭 직접 편집)',
+              tooltip: '3D Map Editor (chapters.json 웨이포인트 · 나무/지형지물 직접 편집)',
               accentColor: const Color(0xFF34D399),
               onPressed: onOpen3DMapEditor!,
+            ),
+          ],
+          if (onOpenUnityUiEditor != null) ...[
+            const SizedBox(width: 4),
+            _buildActionChip(
+              icon: Icons.gamepad_rounded,
+              label: 'Unity UI',
+              tooltip: 'Unity In-Game HUD / UI 비주얼 편집기 (unity_ui_layout.json)',
+              accentColor: const Color(0xFFA78BFA),
+              onPressed: onOpenUnityUiEditor!,
             ),
           ],
           if (onOpenMotionStudio != null) ...[

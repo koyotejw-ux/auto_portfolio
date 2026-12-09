@@ -56,6 +56,20 @@ void main() {
       expect(reparsed.extraFields['customRootMeta'], 'keep-me');
       expect(reparsed.chapters.first.extraFields['customChapterFlag'], true);
       expect(reparsed.chapters.first.stages.first.extraFields['customStageTag'], 'alpha');
+
+      // Environment density & custom props round-trip
+      stage.environment.treeDensity = 0.35;
+      stage.environment.showWarningPosts = false;
+      stage.props.add(Map3DProp(id: 'p1', kind: 'pine_tree', x: 10, y: 2, z: 50, scale: 1.5, yawDeg: 45));
+      final envReparsed = Map3DEditorService.loadFromJsonString(
+        Map3DEditorService.encodePrettyJson(doc),
+      );
+      final envStage = envReparsed.chapters.first.stages.first;
+      expect(envStage.environment.treeDensity, closeTo(0.35, 0.01));
+      expect(envStage.environment.showWarningPosts, isFalse);
+      expect(envStage.props.length, 1);
+      expect(envStage.props.first.kind, 'pine_tree');
+      expect(envStage.props.first.scale, closeTo(1.5, 0.01));
     });
 
     test('computes accurate 3D length, max slope, Catmull-Rom spline, and height smoothing', () {
