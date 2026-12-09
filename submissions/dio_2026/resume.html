@@ -21,6 +21,74 @@
     flex-direction: column;
     justify-content: space-between;
     overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  /* Page 2 Self-Introduction Blocks */
+  .essay-item {
+    border-top: 1px solid #d4d4d8;
+    padding: 11px 4px 12px 4px;
+  }
+  .essay-item:first-child {
+    border-top: 1.5px solid #111111;
+  }
+  .essay-item:last-child {
+    border-bottom: 1px solid #d4d4d8;
+  }
+  .essay-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #111111;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .essay-num {
+    display: inline-block;
+    background: #111111;
+    color: #ffffff;
+    font-size: 8.5px;
+    font-weight: 800;
+    padding: 1.5px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.04em;
+  }
+  .essay-body {
+    font-size: 9.8px;
+    line-height: 1.72;
+    color: #18181b;
+    padding-left: 2px;
+  }
+  .essay-body p {
+    margin-bottom: 5px;
+  }
+  .essay-body p:last-child {
+    margin-bottom: 0;
+  }
+  .essay-list {
+    list-style: none;
+    margin-top: 2px;
+  }
+  .essay-list li {
+    position: relative;
+    padding-left: 12px;
+    margin-bottom: 4.5px;
+  }
+  .essay-list li:last-child {
+    margin-bottom: 0;
+  }
+  .essay-list li::before {
+    content: "▪";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #111111;
+    font-size: 8.5px;
   }
   /* Formal Document Title Bar */
   .doc-top {
@@ -311,7 +379,64 @@
 
   <div class="sign-bar">
     <span>위 기재 사항은 사실과 다름이 없음을 확인합니다.</span>
-    <span>2026년 12월 &nbsp;·&nbsp; 작성자 : <strong>정 재 웅</strong></span>
+    <span>2026년 12월 &nbsp;·&nbsp; 작성자 : <strong>정 재 웅</strong> &nbsp;&nbsp;|&nbsp;&nbsp; 1 / 2</span>
+  </div>
+</div>
+
+<!-- PAGE 2: 자기소개서 -->
+<div class="page">
+  <div>
+    <div class="doc-top">
+      <div class="doc-h1">자 기 소 개 서</div>
+      <div class="doc-sub">정 재 웅 &nbsp;|&nbsp; 실무형 프로덕트 디자이너 (기획 · UX/UI · 디자인시스템 · AI 프로토타이핑)</div>
+    </div>
+
+    <div class="essay-wrap">
+      <div class="essay-item">
+        <div class="essay-title"><span class="essay-num">01</span> 인사말 : 기획·디자인·개발의 간극을 줄이는 실무형 프로덕트 디자이너</div>
+        <div class="essay-body">
+          <p>기획의 의도를 정확히 구조화하고, 개발자와 같은 언어로 소통하며, 실제 제품 출시까지 책임지는 프로덕트 디자이너 정재웅입니다. 게임(넥슨), 스마트홈 IoT OS(현대에이치티), 금융(AIA생명), 제조 B2B SaaS(MES/ERP)까지 다양한 도메인에서 Web·Mobile은 물론 전용 임베디드 단말기까지 폭넓은 UX 설계 경험을 쌓아왔습니다.</p>
+          <p>최근에는 생성형 AI(Claude, Gemini)와 Flutter 기반 실동작 프로토타이핑을 실무 파이프라인에 접목해 Google Play 19종 정식 출시까지 직접 검증하며, 빠르게 가설을 검증하고 개발팀과 밀도 높게 협업하는 역량을 더욱 고도화했습니다.</p>
+        </div>
+      </div>
+
+      <div class="essay-item">
+        <div class="essay-title"><span class="essay-num">02</span> 성장과정 : 시각적 완성도에서 UX 구조와 비즈니스 논리로</div>
+        <div class="essay-body">
+          <p>3D 애니메이션을 전공하며 시각적 디테일과 표현의 깊이를 익혔고, 실무에 입문한 뒤에는 사용자의 문제를 정의하고 정보 구조(IA)와 흐름을 설계하는 UX 논리에 집중하며 커리어를 확장했습니다. 이러한 배경 덕분에 심미적 완성도 위에 기획 논리와 개발 구현 가능성까지 함께 고려하는 프로덕트 디자이너로 성장할 수 있었습니다.</p>
+        </div>
+      </div>
+
+      <div class="essay-item">
+        <div class="essay-title"><span class="essay-num">03</span> 성격 및 장점 : 납기 신뢰도와 변화에 기민한 학습 유연성</div>
+        <div class="essay-body">
+          <p>저의 강점은 대규모 프로젝트에서도 흔들리지 않는 일정 준수력과 책임감입니다. 현대에이치티에서 1군 건설사 맞춤형 라인업을 동시 대응할 때나, AIA생명 규제 기반 금융 개편처럼 변수가 많은 환경에서도 유관부서와 긴밀히 조율해 목표 산출물을 완결해 왔습니다. 또한 Flash에서 Figma로, 다시 AI 기반 워크플로우로 변화하는 실무 환경을 주도적으로 학습하고 적용하는 유연함을 갖추고 있습니다.</p>
+        </div>
+      </div>
+
+      <div class="essay-item">
+        <div class="essay-title"><span class="essay-num">04</span> 핵심역량 : 복합 도메인 UX 설계 · 전사 디자인 시스템 · AI 프로토타이핑</div>
+        <div class="essay-body">
+          <ul class="essay-list">
+            <li><strong>복합 도메인 UX 아키텍처</strong> : 스마트홈 임베디드 OS부터 고령자 친화 금융 앱, 제조 MES/ERP까지 복잡한 업무와 규제를 직관적인 User Flow와 정보 구조(IA)로 단순화합니다.</li>
+            <li><strong>디자인 시스템 거버넌스</strong> : 현대에이치티에서 7~24인치 전 라인업 공용 안드로이드 디자인 시스템을 구축해 멀티 디바이스 일관성과 제작 효율을 동시에 확보했으며, 금융(Qi)·코드 기반 B2B 시스템까지 실무 적용 경험을 보유하고 있습니다.</li>
+            <li><strong>AI 기반 고속 프로토타이핑</strong> : Figma 심화 설계는 물론, 최신 AI 도구와 Flutter/Web 기반 실동작 프로토타입 구현으로 기획·개발 간 의사결정 속도를 획기적으로 높입니다.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="essay-item">
+        <div class="essay-title"><span class="essay-num">05</span> 입사 후 포부 : 경력을 넘어 성과로 증명하는 프로페셔널</div>
+        <div class="essay-body">
+          <p>귀사에 합류한다면 오랜 실무 경험에서 쌓은 문제 해결력을 바탕으로 비즈니스 목표에 가장 효율적인 UX 솔루션을 제시하겠습니다. 관리 업무에 머무르기보다 현장에서 직접 손으로 설계하고, PM·개발·QA 유관부서와 기민하게 소통하며 제품의 완성도를 끌어올리는 핵심 실무자 역할을 수행하겠습니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sign-bar">
+    <span>포트폴리오 허브 : <strong>https://koyotejw-ux.github.io/auto_portfolio/</strong></span>
+    <span>2026년 12월 &nbsp;·&nbsp; 작성자 : <strong>정 재 웅</strong> &nbsp;&nbsp;|&nbsp;&nbsp; 2 / 2</span>
   </div>
 </div>
 </body>
