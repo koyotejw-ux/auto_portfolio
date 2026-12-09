@@ -167,7 +167,8 @@ def main():
     build_single_web_thumb(
         "nexon_game_uxui_clean_devices.png",
         (0, 140, 210),   # #008CD2 Nexon Azure Blue
-        os.path.join(ROOT, "nexon_game_uxui", "assets", "sliced", "hero30_world_lg.png"),
+        os.path.join(ROOT, "nexon_game_uxui", "assets", "sliced", "srpg_combat.png"),
+        fit_mode='contain',
     )
     build_single_web_thumb(
         "soulark_clean_devices.png",
