@@ -291,7 +291,7 @@ def make_page_02_index():
 
     # Left Pure Typographic Anchor (Zero top header, zero bullets, zero underline bars)
     draw.text((110, 212), "Case Studies", font=get_font(36, 'bold'), fill=TXT_WHT)
-    draw.text((110, 278), f"7 Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
+    draw.text((110, 278), f"{len(PROJECTS)} Projects  ·  {TOTAL_PAGES} Pages", font=get_font(12.5, 'regular'), fill=TXT_MUT)
 
     # Right Ultra-Clean Single-Line 7-Project List (Unified Product-Only Descriptions)
     rx = 540
@@ -305,7 +305,7 @@ def make_page_02_index():
         "1군 건설사 차세대 스마트홈 월패드 OS 및 연동 모바일 앱",
     ]
     cur_p = 3
-    row_h = 98
+    row_h = 98 if len(PROJECTS) >= 7 else 112
     start_y = 200
     for idx, proj in enumerate(PROJECTS):
         ry = start_y + idx * row_h
@@ -330,7 +330,7 @@ def make_page_02_index():
 
     draw.line([(rx, start_y + len(PROJECTS) * row_h), (1810, start_y + len(PROJECTS) * row_h)], fill=LINE_DARK, width=1)
 
-    draw_master_footer(draw, 2, "정재웅 포트폴리오", f"7대 핵심 프로젝트 엄선본 ({TOTAL_PAGES}페이지)", CYAN_BRT, dark_mode=True)
+    draw_master_footer(draw, 2, "정재웅 포트폴리오", f"{len(PROJECTS)}대 핵심 프로젝트 엄선본 ({TOTAL_PAGES}페이지)", CYAN_BRT, dark_mode=True)
     out_p = os.path.join(SLIDES_DIR, "slide_02.png")
     im.save(out_p, quality=95)
     return im
