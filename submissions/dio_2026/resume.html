@@ -215,7 +215,11 @@
   .td-role { width: 16%; text-align: center; font-weight: 600; color: #111111; }
   .td-work { width: 48%; }
 
-  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px; }
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px; align-items: stretch; }
+  .col-stack { display: flex; flex-direction: column; gap: 8px; }
+  .sec-fill { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
+  .sec-fill .doc-table { flex: 1; height: 100%; }
+  .sec-fill .doc-table td, .sec-fill .doc-table th { vertical-align: middle; }
 
   .sign-bar {
     text-align: center;
@@ -335,7 +339,7 @@
     </section>
 
     <div class="grid-2">
-      <div style="display:flex; flex-direction:column; gap:8px;">
+      <div class="col-stack">
         <section class="sec" style="margin-bottom:0;">
           <div class="sec-head">학력 사항 <span>Education</span></div>
           <table class="doc-table">
@@ -350,7 +354,7 @@
           </table>
         </section>
 
-        <section class="sec" style="margin-bottom:0;">
+        <section class="sec sec-fill">
           <div class="sec-head">핵심 성과 지표 <span>Key Achievements</span></div>
           <table class="doc-table">
             <tbody>
@@ -363,7 +367,7 @@
         </section>
       </div>
 
-      <div style="display:flex; flex-direction:column; gap:8px;">
+      <div class="col-stack">
         <section class="sec" style="margin-bottom:0;">
           <div class="sec-head">자격 사항 <span>Certification</span></div>
           <table class="doc-table">
@@ -376,7 +380,7 @@
           </table>
         </section>
 
-        <section class="sec" style="margin-bottom:0;">
+        <section class="sec sec-fill">
           <div class="sec-head">보유 스킬 및 도구 <span>Skills &amp; Tools</span></div>
           <table class="doc-table">
             <tbody>
