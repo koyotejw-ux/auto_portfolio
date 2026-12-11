@@ -47,11 +47,14 @@ GENERAL_PROJECTS = [
         "pill_bg": (255, 241, 244),
         "slides": [
             (1, "프로젝트 개요"),
+            (3, "사용자 리서치 · 페르소나 & 여정"),
             (5, "정보 구조 (IA) 및 방문자 플로우"),
             (7, "Adobe XD 디자인 시스템"),
-            (10, "핵심 상용 UI · 소통/제어"),
+            (10, "핵심 상용 UI · 소통/제어 5종"),
+            (11, "핵심 상용 UI · 냉난방/HEMS 6종"),
             (12, "모바일 앱 연동 (imazu 2.0)"),
             (14, "건설사 B2B 확장 · 멀티 폼팩터 & UX개발팀 디렉팅"),
+            (15, "핵심 성과 지표 & STAR 회고"),
         ],
     },
     {
@@ -138,6 +141,7 @@ GENERAL_PROJECTS = [
 
 ep.PROJECTS = GENERAL_PROJECTS
 ep.TOTAL_PAGES = 2 + sum(len(p["slides"]) for p in GENERAL_PROJECTS)
+ep.PDF_QUALITY = 84
 ep.OUT_BASE = OUT_DIR
 ep.SLIDES_DIR = os.path.join(OUT_DIR, "_tmp_slides")
 os.makedirs(ep.SLIDES_DIR, exist_ok=True)
