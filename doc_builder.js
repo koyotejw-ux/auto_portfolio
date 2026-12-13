@@ -254,6 +254,8 @@
         <table class="doc-table">
           <thead><tr><th>취득일</th><th>자격명</th><th>발행기관</th></tr></thead>
           <tbody>
+            <tr><td class="tc">2026.06</td><td class="tc"><strong>한국사능력검정시험 3급</strong></td><td class="tc">국사편찬위원회</td></tr>
+            <tr><td class="tc">2006.11</td><td class="tc"><strong>유통관리사</strong></td><td class="tc">대한상공회의소</td></tr>
             <tr><td class="tc">2006.05</td><td class="tc"><strong>시각디자인산업기사</strong></td><td class="tc">한국산업인력공단</td></tr>
           </tbody>
         </table>
