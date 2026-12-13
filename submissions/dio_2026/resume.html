@@ -215,9 +215,8 @@
   .td-role { width: 16%; text-align: center; font-weight: 600; color: #111111; }
   .td-work { width: 48%; }
 
-  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 10px; align-items: stretch; }
-  .col-stack { display: flex; flex-direction: column; gap: 8px; }
-  .sec-fill { flex: 1; display: flex; flex-direction: column; margin-bottom: 0; }
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; column-gap: 10px; row-gap: 10px; align-items: stretch; }
+  .sec-fill { display: flex; flex-direction: column; margin-bottom: 0; height: 100%; }
   .sec-fill .doc-table { flex: 1; height: 100%; }
   .sec-fill .doc-table td, .sec-fill .doc-table th { vertical-align: middle; }
 
@@ -339,59 +338,61 @@
     </section>
 
     <div class="grid-2">
-      <div class="col-stack">
-        <section class="sec" style="margin-bottom:0;">
-          <div class="sec-head">학력 사항 <span>Education</span></div>
-          <table class="doc-table">
-            <thead>
-              <tr><th>재학기간</th><th>학교명</th><th>전공 / 학점</th></tr>
-            </thead>
-            <tbody>
-              <tr><td class="tc">2006.08–2008.02</td><td class="tc"><strong>학점은행제 (학사)</strong></td><td>시각디자인학과 (4.25/4.5)</td></tr>
-              <tr><td class="tc">1999.03–2004.02</td><td class="tc">청강문화산업대학</td><td>애니메이션과 (3.34/4.3)</td></tr>
-              <tr><td class="tc">1998.02 졸업</td><td class="tc">백신고등학교</td><td>인문계 졸업</td></tr>
-            </tbody>
-          </table>
-        </section>
+      <!-- Row 1 Left -->
+      <section class="sec sec-fill">
+        <div class="sec-head">학력 사항 <span>Education</span></div>
+        <table class="doc-table">
+          <thead>
+            <tr><th>재학기간</th><th>학교명</th><th>전공 / 학점</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="tc">2006.08–2008.02</td><td class="tc"><strong>학점은행제 (학사)</strong></td><td>시각디자인학과 (4.25/4.5)</td></tr>
+            <tr><td class="tc">1999.03–2004.02</td><td class="tc">청강문화산업대학</td><td>애니메이션과 (3.34/4.3)</td></tr>
+            <tr><td class="tc">1998.02 졸업</td><td class="tc">백신고등학교</td><td>인문계 졸업</td></tr>
+          </tbody>
+        </table>
+      </section>
 
-        <section class="sec sec-fill">
-          <div class="sec-head">핵심 성과 지표 <span>Key Achievements</span></div>
-          <table class="doc-table">
-            <tbody>
-              <tr><th style="width:24%;">스토어 출시</th><td>Google Play 프로덕션 <strong>19종 정식 출시</strong> (반려 0건 · 22개국 로컬라이징)</td></tr>
-              <tr><th>AI 공정 혁신</th><td>GenAI 실무 파이프라인 도입으로 설계·프로토타이핑 <strong>공수 50% 단축</strong></td></tr>
-              <tr><th>OS · 팀 빌딩</th><td>현대HT Android OS 단독 구축 후 <strong>UX개발팀 신설·리딩</strong> (7~24" 양산)</td></tr>
-              <tr><th>규제 · 반응형</th><td>AIA+ 금융위 접근성 <strong>100% 통과</strong> · 넥슨 사내 최초 6단계 풀 반응형 웹</td></tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
+      <!-- Row 1 Right -->
+      <section class="sec sec-fill">
+        <div class="sec-head">자격 및 등록 <span>Certification &amp; Publishing</span></div>
+        <table class="doc-table">
+          <thead>
+            <tr><th>취득/운영</th><th>자격 및 등록명</th><th>기관 / 플랫폼</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="tc">2006.05</td><td class="tc"><strong>시각디자인산업기사</strong></td><td class="tc">한국산업인력공단</td></tr>
+            <tr><td class="tc">2026.01–현재</td><td class="tc"><strong>Google Play 개발자</strong></td><td class="tc">19종 정식 출시</td></tr>
+            <tr><td class="tc">2025.01–현재</td><td class="tc"><strong>GitHub 웹 허브</strong></td><td class="tc">12개 케이스 운영</td></tr>
+          </tbody>
+        </table>
+      </section>
 
-      <div class="col-stack">
-        <section class="sec" style="margin-bottom:0;">
-          <div class="sec-head">자격 사항 <span>Certification</span></div>
-          <table class="doc-table">
-            <thead>
-              <tr><th>취득일</th><th>자격명</th><th>발행기관</th></tr>
-            </thead>
-            <tbody>
-              <tr><td class="tc">2006.05</td><td class="tc"><strong>시각디자인산업기사</strong></td><td class="tc">한국산업인력공단</td></tr>
-            </tbody>
-          </table>
-        </section>
+      <!-- Row 2 Left -->
+      <section class="sec sec-fill">
+        <div class="sec-head">핵심 성과 지표 <span>Key Achievements</span></div>
+        <table class="doc-table">
+          <tbody>
+            <tr><th style="width:24%;">스토어 출시</th><td>Google Play 프로덕션 <strong>19종 정식 출시</strong> (반려 0건 · 22개국 로컬라이징)</td></tr>
+            <tr><th>AI 공정 혁신</th><td>GenAI 실무 파이프라인 도입으로 설계·프로토타이핑 <strong>공수 50% 단축</strong></td></tr>
+            <tr><th>OS · 팀 빌딩</th><td>현대HT Android OS 단독 구축 후 <strong>UX개발팀 신설·리딩</strong> (7~24" 양산)</td></tr>
+            <tr><th>규제 · 반응형</th><td>AIA+ 금융위 접근성 <strong>100% 통과</strong> · 넥슨 사내 최초 6단계 풀 반응형 웹</td></tr>
+          </tbody>
+        </table>
+      </section>
 
-        <section class="sec sec-fill">
-          <div class="sec-head">보유 스킬 및 도구 <span>Skills &amp; Tools</span></div>
-          <table class="doc-table">
-            <tbody>
-              <tr><th style="width:27%;">UX / UI</th><td>Figma, Adobe XD, ProtoPie, IA, Flowchart, Wireframe, GUI</td></tr>
-              <tr><th>시스템</th><td>Design System, 반응형 웹, 접근성(고대비·고령자 UX)</td></tr>
-              <tr><th>구현 / 협업</th><td>HTML5, CSS3, Git / GitHub, Flutter, Unity3D</td></tr>
-              <tr><th>AI / 그래픽</th><td>GenAI (Claude · Gemini), Photoshop, Illustrator</td></tr>
-            </tbody>
-          </table>
-        </section>
-      </div>
+      <!-- Row 2 Right -->
+      <section class="sec sec-fill">
+        <div class="sec-head">보유 스킬 및 도구 <span>Skills &amp; Tools</span></div>
+        <table class="doc-table">
+          <tbody>
+            <tr><th style="width:27%;">UX / UI</th><td>Figma, Adobe XD, ProtoPie, IA, Flowchart, Wireframe, GUI</td></tr>
+            <tr><th>시스템</th><td>Design System, 반응형 웹, 접근성(고대비·고령자 UX)</td></tr>
+            <tr><th>구현 / 협업</th><td>HTML5, CSS3, Git / GitHub, Flutter, Unity3D</td></tr>
+            <tr><th>AI / 그래픽</th><td>GenAI (Claude · Gemini), Photoshop, Illustrator</td></tr>
+          </tbody>
+        </table>
+      </section>
     </div>
   </div>
 
