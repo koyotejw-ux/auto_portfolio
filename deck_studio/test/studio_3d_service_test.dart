@@ -149,6 +149,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('UV 텍스처 페인트 브러시'), findsOneWidget);
       expect(find.text('UV 텍스처 PNG 저장'), findsOneWidget);
+      expect(find.text('페인트 → 노멀맵 변환'), findsOneWidget);
 
       // Verify Undo & 3D Model Import buttons exist
       expect(find.text('실행취소'), findsOneWidget);
@@ -306,6 +307,12 @@ end_header
         final bundle = await Studio3DService.exportResourceBundle(project: proj, format: 'obj', outputDir: tmpDir.path);
         final normFileName = bakedPath.replaceAll(r'\', '/').split('/').last;
         expect(File('${bundle.exportDir}/Textures/$normFileName').existsSync(), isTrue);
+
+        // 7. Paint strokes -> Heightmap -> Tangent-Space Normal Map PNG baking
+        hero.paintStrokes.add(PaintStroke3D(colorValue: 0xFFFFFFFF, strokeWidth: 12, points: [[0.2, 0.2], [0.8, 0.8]]));
+        final paintedNormPath = await Studio3DService.bakePaintStrokesToNormalMapToDisk(hero, tmpDir.path, size: 64);
+        expect(File(paintedNormPath).existsSync(), isTrue);
+        expect(File(paintedNormPath).readAsBytesSync().sublist(0, 4), equals([137, 80, 78, 71]));
       } finally {
         if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
       }

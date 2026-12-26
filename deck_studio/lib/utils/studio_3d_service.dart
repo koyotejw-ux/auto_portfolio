@@ -1798,6 +1798,88 @@ except Exception:
     return _encodeRgbPng(w, h, rgb);
   }
 
+  /// Rasterize freehand UV paint strokes into a smooth heightmap and convert directly to a Tangent-Space Normal Map PNG.
+  /// Brighter brush strokes emboss outward; darker strokes engrave inward.
+  static Uint8List generateNormalMapFromPaintStrokes(
+    List<PaintStroke3D> strokes, {
+    int size = 128,
+    double strength = 1.0,
+    bool flipY = false,
+  }) {
+    final s = size.clamp(16, 512);
+    final grid = List.generate(s, (_) => List<double>.filled(s, 0.5));
+
+    void stampDisc(double cx, double cy, double radiusPx, double delta) {
+      final rCeil = radiusPx.ceil();
+      final minX = math.max(0, (cx - rCeil).floor());
+      final maxX = math.min(s - 1, (cx + rCeil).ceil());
+      final minY = math.max(0, (cy - rCeil).floor());
+      final maxY = math.min(s - 1, (cy + rCeil).ceil());
+      for (int y = minY; y <= maxY; y++) {
+        for (int x = minX; x <= maxX; x++) {
+          final d = math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+          if (d <= radiusPx) {
+            final falloff = math.cos((d / radiusPx) * (math.pi * 0.5));
+            grid[y][x] = (grid[y][x] + delta * falloff * falloff).clamp(0.0, 1.0);
+          }
+        }
+      }
+    }
+
+    for (final st in strokes) {
+      if (st.points.isEmpty) continue;
+      final r = ((st.colorValue >> 16) & 0xFF) / 255.0;
+      final g = ((st.colorValue >> 8) & 0xFF) / 255.0;
+      final b = (st.colorValue & 0xFF) / 255.0;
+      final lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      // Bright strokes raise (+), very dark strokes carve (-)
+      final delta = (lum >= 0.25 ? (0.15 + lum * 0.35) : -0.35);
+      final radPx = (st.strokeWidth / 256.0 * s).clamp(1.5, s * 0.18);
+
+      for (int i = 0; i < st.points.length; i++) {
+        final p0 = st.points[i];
+        final x0 = p0[0].clamp(0.0, 1.0) * (s - 1);
+        final y0 = p0[1].clamp(0.0, 1.0) * (s - 1);
+        if (i == 0 || st.points.length == 1) {
+          stampDisc(x0, y0, radPx, delta);
+        } else {
+          final prev = st.points[i - 1];
+          final px = prev[0].clamp(0.0, 1.0) * (s - 1);
+          final py = prev[1].clamp(0.0, 1.0) * (s - 1);
+          final dist = math.sqrt((x0 - px) * (x0 - px) + (y0 - py) * (y0 - py));
+          final steps = math.max(1, (dist / math.max(1.0, radPx * 0.4)).ceil());
+          for (int k = 1; k <= steps; k++) {
+            final t = k / steps;
+            stampDisc(px + (x0 - px) * t, py + (y0 - py) * t, radPx, delta * 0.45);
+          }
+        }
+      }
+    }
+
+    return generateNormalMapFromHeightGrid(grid, strength: strength, flipY: flipY);
+  }
+
+  /// Bake an object's UV paint strokes directly into a Tangent-Space Normal Map PNG and bind `normalMapPath`.
+  static Future<String> bakePaintStrokesToNormalMapToDisk(
+    Scene3DObject obj,
+    String outputDir, {
+    int size = 128,
+  }) async {
+    final dir = Directory(outputDir);
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    final png = generateNormalMapFromPaintStrokes(
+      obj.paintStrokes,
+      size: size,
+      strength: obj.material.normalStrength,
+      flipY: obj.material.normalFlipY,
+    );
+    final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+    final outPath = '${dir.path}/${safe}_painted_normal_${DateTime.now().millisecondsSinceEpoch}.png';
+    await File(outPath).writeAsBytes(png);
+    obj.material.normalMapPath = outPath;
+    return outPath;
+  }
+
   /// Bake and save an object's current procedural normal map settings to a PNG file and bind `normalMapPath`.
   static Future<String> bakeNormalMapToDisk(
     Scene3DObject obj,

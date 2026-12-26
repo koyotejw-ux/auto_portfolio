@@ -33,6 +33,7 @@ import 'utils/all_in_one_exporter.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
 import 'utils/design_system_sync_service.dart';
+import 'utils/figma_url_import_service.dart';
 
 void main() {
   runApp(const DeckStudioApp());
@@ -379,6 +380,61 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
     );
   }
 
+  Future<void> _exportFigmaSvg() async {
+    try {
+      final slide = _project.slides[_activeSlideIndex];
+      final svg = FigmaUrlImportService.exportSlideToSvg(slide);
+      final safeName = slide.title.replaceAll(RegExp(r'[^a-zA-Z0-9가-힣_\-]'), '_');
+      final savedUri = await FilePicker.saveFile(
+        dialogTitle: 'Figma 호환 SVG 저장 (Figma 캔버스에 드래그 가능)',
+        fileName: '${safeName.isEmpty ? "slide" : safeName}.svg',
+        bytes: Uint8List.fromList(utf8.encode(svg)),
+        type: FileType.custom,
+        allowedExtensions: ['svg'],
+      );
+      if (savedUri == null || !mounted) return;
+      final outPath = savedUri.scheme == 'file' ? savedUri.toFilePath() : savedUri.toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ Figma SVG 저장 완료! Figma로 드래그해 바로 편집할 수 있습니다.\n$outPath'),
+          backgroundColor: const Color(0xFF10B981),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Figma SVG 내보내기 오류: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
+  Future<void> _exportFigmaJson() async {
+    try {
+      final jsonStr = FigmaUrlImportService.exportProjectToFigmaJson(_project);
+      final safeName = _project.title.replaceAll(RegExp(r'[^a-zA-Z0-9가-힣_\-]'), '_');
+      final savedUri = await FilePicker.saveFile(
+        dialogTitle: 'Figma 호환 JSON 저장',
+        fileName: '${safeName.isEmpty ? "deck_project" : safeName}.figma.json',
+        bytes: Uint8List.fromList(utf8.encode(jsonStr)),
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+      );
+      if (savedUri == null || !mounted) return;
+      final outPath = savedUri.scheme == 'file' ? savedUri.toFilePath() : savedUri.toString();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ Figma JSON 저장 완료!\n$outPath'),
+          backgroundColor: const Color(0xFF10B981),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Figma JSON 내보내기 오류: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
   void _openStoreMockupModal() {
     showDialog(
       context: context,
@@ -436,7 +492,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
       CommandPaletteAction(id: 'save', title: '원본 코드에 저장 (Flutter / React)', category: 'File', shortcut: 'Ctrl+S', icon: Icons.save_outlined, onExecute: _saveChangesToFlutterFiles),
       CommandPaletteAction(id: 'import_flutter', title: 'Flutter UI 프로젝트 불러오기', category: 'File', icon: Icons.folder_open_outlined, onExecute: _openFlutterProjectLoader),
       CommandPaletteAction(id: 'import_react', title: 'React 프로젝트 불러오기 (TSX/JSX/Next)', category: 'File', icon: Icons.code_rounded, onExecute: _openReactProjectLoader),
-      CommandPaletteAction(id: 'import_figma', title: 'Figma URL 직접 가져오기', category: 'File', icon: Icons.link_rounded, onExecute: _openFigmaImportModal),
+      CommandPaletteAction(id: 'import_figma', title: 'Figma URL / 로컬 파일(.svg/.json/.fig) 가져오기', category: 'File', icon: Icons.link_rounded, onExecute: _openFigmaImportModal),
+      CommandPaletteAction(id: 'export_figma_svg', title: 'Figma 호환 SVG 내보내기 (드래그 편집)', category: 'Export', icon: Icons.polyline_rounded, onExecute: _exportFigmaSvg),
+      CommandPaletteAction(id: 'export_figma_json', title: 'Figma 호환 JSON 내보내기', category: 'Export', icon: Icons.data_object_rounded, onExecute: _exportFigmaJson),
       CommandPaletteAction(id: 'present', title: '인터랙티브 프로토타입 실행 (Present)', category: 'Prototype', icon: Icons.play_arrow_rounded, onExecute: _openPrototypePlayer),
       CommandPaletteAction(id: 'figjam_flow', title: 'FigJam: 유저 플로우 (Flowchart) 자동 분석', category: 'FigJam', icon: Icons.alt_route_rounded, onExecute: () => _openFigJamStudioModal(initialMode: 'flowchart')),
       CommandPaletteAction(id: 'figjam_ia', title: 'FigJam: 정보 구조도 (IA 트리)', category: 'FigJam', icon: Icons.account_tree_outlined, onExecute: () => _openFigJamStudioModal(initialMode: 'ia')),
@@ -2463,6 +2521,12 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                 case 'import_figma':
                   _openFigmaImportModal();
                   break;
+                case 'export_figma_svg':
+                  _exportFigmaSvg();
+                  break;
+                case 'export_figma_json':
+                  _exportFigmaJson();
+                  break;
                 case 'save_flutter':
                   _saveChangesToFlutterFiles();
                   break;
@@ -2533,7 +2597,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
               const PopupMenuDivider(height: 8),
               _figmaMenuItem('import_flutter', Icons.folder_open_outlined, 'Flutter UI 불러오기', ''),
               _figmaMenuItem('import_react', Icons.code_rounded, 'React 프로젝트 불러오기 (TSX/JSX/Next)', ''),
-              _figmaMenuItem('import_figma', Icons.link_rounded, 'Figma URL 가져오기', ''),
+              _figmaMenuItem('import_figma', Icons.link_rounded, 'Figma 가져오기 (URL / .svg / .json / .fig)', ''),
+              _figmaMenuItem('export_figma_svg', Icons.polyline_rounded, 'Figma SVG 내보내기 (드래그 편집)', ''),
+              _figmaMenuItem('export_figma_json', Icons.data_object_rounded, 'Figma JSON 내보내기', ''),
               _figmaMenuItem('save_flutter', Icons.save_outlined, '원본 코드에 저장 (Flutter/React)', 'Ctrl+S'),
               _figmaMenuItem('history', Icons.history_rounded, '버전 히스토리 / 복원', ''),
               _figmaMenuItem('refresh', Icons.refresh_rounded, '실제 화면 다시 캡처', ''),
