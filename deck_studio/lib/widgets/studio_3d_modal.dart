@@ -211,6 +211,280 @@ class _Studio3DModalState extends State<Studio3DModal> {
     }
   }
 
+  Future<({int width, int height, Uint8List rgba})?> _decodeImageFileToRgba(
+    String filePath, {
+    int maxDim = 256,
+  }) async {
+    final file = File(filePath);
+    if (!file.existsSync()) return null;
+    final bytes = await file.readAsBytes();
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: maxDim);
+    final frame = await codec.getNextFrame();
+    final img = frame.image;
+    final bd = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (bd == null) return null;
+    return (width: img.width, height: img.height, rgba: bd.buffer.asUint8List());
+  }
+
+  Future<void> _convertImageToNormalMap(Scene3DObject obj) async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: '노멀맵으로 변환할 사진/알베도/하이트맵(.png / .jpg) 선택',
+      type: FileType.image,
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+    final srcPath = picked.first.path!;
+
+    try {
+      final decoded = await _decodeImageFileToRgba(srcPath, maxDim: 256);
+      if (decoded == null || !mounted) return;
+      final png = Studio3DService.convertImageRgbaToNormalMapPng(
+        width: decoded.width,
+        height: decoded.height,
+        rgba: decoded.rgba,
+        strength: obj.material.normalStrength,
+        flipY: obj.material.normalFlipY,
+        smoothPasses: 1,
+      );
+      final texDir = Directory('${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures');
+      if (!texDir.existsSync()) texDir.createSync(recursive: true);
+      final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      final outPath = '${texDir.path}/${safe}_img2norm_${DateTime.now().millisecondsSinceEpoch}.png';
+      await File(outPath).writeAsBytes(png);
+      if (!mounted) return;
+      _recordUndo();
+      setState(() => obj.material.normalMapPath = outPath);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ 사진/텍스처 → 노멀맵 변환 완료! (${decoded.width}x${decoded.height})\n$outPath'),
+          backgroundColor: const Color(0xFF8B5CF6),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('이미지→노멀맵 변환 오류: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
+  Future<void> _blendPaintOntoNormalMap(Scene3DObject obj, {required bool flattenMode}) async {
+    if (obj.paintStrokes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('먼저 UV 캔버스에 브러시 스트로크를 그려주세요.'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    try {
+      ({int width, int height, Uint8List rgba})? base;
+      if (obj.material.normalMapPath != null && File(obj.material.normalMapPath!).existsSync()) {
+        base = await _decodeImageFileToRgba(obj.material.normalMapPath!, maxDim: 256);
+      } else {
+        final pat = obj.material.normalPattern == 'none' ? 'noise' : obj.material.normalPattern;
+        final basePng = Studio3DService.generateProceduralNormalMapPng(
+          pat,
+          size: 128,
+          strength: obj.material.normalStrength,
+          flipY: obj.material.normalFlipY,
+        );
+        base = Studio3DService.decodePngToRgba(basePng);
+      }
+      if (base == null || !mounted) return;
+
+      final blended = Studio3DService.blendNormalMapWithPaintStrokesRnm(
+        width: base.width,
+        height: base.height,
+        baseRgba: base.rgba,
+        strokes: obj.paintStrokes,
+        detailStrength: obj.material.normalStrength,
+        flipY: obj.material.normalFlipY,
+        flattenMode: flattenMode,
+      );
+      final texDir = Directory('${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures');
+      if (!texDir.existsSync()) texDir.createSync(recursive: true);
+      final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      final tag = flattenMode ? 'flat' : 'rnm';
+      final outPath = '${texDir.path}/${safe}_${tag}_normal_${DateTime.now().millisecondsSinceEpoch}.png';
+      await File(outPath).writeAsBytes(blended);
+      if (!mounted) return;
+      _recordUndo();
+      setState(() => obj.material.normalMapPath = outPath);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            flattenMode
+                ? '✅ 선택 스트로크 부위 평탄화(Flat 지우개) 저장 완료!\n$outPath'
+                : '✅ 기존 노멀맵 위 브러시 RNM 합성 저장 완료!\n$outPath',
+          ),
+          backgroundColor: const Color(0xFF8B5CF6),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('노멀맵 합성 오류: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
+  Future<void> _openNormalMapPixelEditorDialog(Scene3DObject obj) async {
+    ({int width, int height, Uint8List rgba})? decoded;
+    Uint8List? beforePng;
+
+    if (obj.material.normalMapPath != null && File(obj.material.normalMapPath!).existsSync()) {
+      beforePng = await File(obj.material.normalMapPath!).readAsBytes();
+      decoded = await _decodeImageFileToRgba(obj.material.normalMapPath!, maxDim: 192);
+    } else {
+      final pat = obj.material.normalPattern == 'none' ? 'brick' : obj.material.normalPattern;
+      beforePng = Studio3DService.generateProceduralNormalMapPng(
+        pat,
+        size: 128,
+        strength: obj.material.normalStrength,
+        flipY: obj.material.normalFlipY,
+      );
+      decoded = Studio3DService.decodePngToRgba(beforePng);
+    }
+    if (decoded == null || !mounted) return;
+
+    double strength = 1.0;
+    int smoothPasses = 0;
+    double sharpen = 0.0;
+    bool flipX = false;
+    bool flipY = false;
+    bool renormalize = true;
+
+    Uint8List buildAfter() => Studio3DService.editNormalMapPixels(
+          width: decoded!.width,
+          height: decoded.height,
+          rgba: decoded.rgba,
+          strength: strength,
+          flipX: flipX,
+          flipY: flipY,
+          smoothPasses: smoothPasses,
+          sharpen: sharpen,
+          renormalize: renormalize,
+        );
+
+    Uint8List afterPng = buildAfter();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          backgroundColor: const Color(0xFF1F222A),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          title: const Text('노멀맵 픽셀 정밀 편집기', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold)),
+          content: SizedBox(
+            width: 460,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Column(
+                      children: [
+                        const Text('원본 (Before)', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11)),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(beforePng!, width: 150, height: 150, fit: BoxFit.cover),
+                        ),
+                      ],
+                    ),
+                    const Icon(Icons.arrow_forward_rounded, color: Color(0xFFA78BFA)),
+                    Column(
+                      children: [
+                        const Text('편집 결과 (After)', style: TextStyle(color: Color(0xFFC4B5FD), fontSize: 11, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.memory(afterPng, width: 150, height: 150, fit: BoxFit.cover, gaplessPlayback: true),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _sliderRow('강도', strength, 0.1, 3.0, (v) => setDlg(() { strength = v; afterPng = buildAfter(); })),
+                _sliderRow('블러', smoothPasses.toDouble(), 0, 3, (v) => setDlg(() { smoothPasses = v.round(); afterPng = buildAfter(); })),
+                _sliderRow('샤픈', sharpen, 0.0, 2.0, (v) => setDlg(() { sharpen = v; afterPng = buildAfter(); })),
+                Wrap(
+                  spacing: 12,
+                  children: [
+                    FilterChip(
+                      label: const Text('X 반전 (R-)', style: TextStyle(fontSize: 11)),
+                      selected: flipX,
+                      onSelected: (v) => setDlg(() { flipX = v; afterPng = buildAfter(); }),
+                    ),
+                    FilterChip(
+                      label: const Text('Y 반전 (OpenGL↔DX)', style: TextStyle(fontSize: 11)),
+                      selected: flipY,
+                      onSelected: (v) => setDlg(() { flipY = v; afterPng = buildAfter(); }),
+                    ),
+                    FilterChip(
+                      label: const Text('재정규화', style: TextStyle(fontSize: 11)),
+                      selected: renormalize,
+                      onSelected: (v) => setDlg(() { renormalize = v; afterPng = buildAfter(); }),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('취소')),
+            ElevatedButton.icon(
+              onPressed: () async {
+                final texDir = Directory('${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures');
+                if (!texDir.existsSync()) texDir.createSync(recursive: true);
+                final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+                final outPath = '${texDir.path}/${safe}_edited_normal_${DateTime.now().millisecondsSinceEpoch}.png';
+                await File(outPath).writeAsBytes(afterPng);
+                if (!mounted) return;
+                _recordUndo();
+                setState(() => obj.material.normalMapPath = outPath);
+                if (ctx.mounted) Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('✅ 정밀 편집된 노멀맵 PNG 저장 & 적용 완료!\n$outPath'), backgroundColor: const Color(0xFF8B5CF6)),
+                );
+              },
+              icon: const Icon(Icons.save_rounded, size: 15),
+              label: const Text('수정본 PNG 저장 & 적용'),
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF7C3AED), foregroundColor: Colors.white),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _bakePaintStrokesToNormalMap(Scene3DObject obj) async {
+    if (obj.paintStrokes.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('먼저 UV 캔버스에 브러시로 요철을 그려주세요.'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    try {
+      final texDir = '${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures';
+      _recordUndo();
+      final outPath = await Studio3DService.bakePaintStrokesToNormalMapToDisk(obj, texDir, size: 256);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ 브러시 페인트 → 노멀맵 PNG(256x256) 변환 및 적용 완료!\n$outPath'),
+          backgroundColor: const Color(0xFF8B5CF6),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('페인트 노멀맵 변환 오류: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
   Future<void> _bakeUvPaintToPng(Scene3DObject obj) async {
     try {
       final boundary = _uvCanvasCaptureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
@@ -1474,6 +1748,49 @@ class _Studio3DModalState extends State<Studio3DModal> {
                 ),
                 const SizedBox(height: 6),
                 _sliderRow('굵기', _paintWidth, 2, 36, (v) => setState(() => _paintWidth = v)),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _bakePaintStrokesToNormalMap(obj),
+                    icon: const Icon(Icons.auto_fix_high_rounded, size: 13),
+                    label: const Text('페인트 → 노멀맵 변환', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFC4B5FD),
+                      side: const BorderSide(color: Color(0xFF7C3AED)),
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _blendPaintOntoNormalMap(obj, flattenMode: false),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF38BDF8),
+                          side: const BorderSide(color: Color(0xFF0284C7)),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                        ),
+                        child: const Text('RNM 덧그리기', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _blendPaintOntoNormalMap(obj, flattenMode: true),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFFFBBF24),
+                          side: const BorderSide(color: Color(0xFFD97706)),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                        ),
+                        child: const Text('평탄화 지우개', style: TextStyle(fontSize: 10)),
+                      ),
+                    ),
+                  ],
+                ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -1862,6 +2179,36 @@ class _Studio3DModalState extends State<Studio3DModal> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
             ),
           ),
+        ),
+        const SizedBox(height: 5),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _convertImageToNormalMap(obj),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF38BDF8),
+                  side: const BorderSide(color: Color(0xFF0284C7)),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                ),
+                child: const Text('사진→노멀맵', style: TextStyle(fontSize: 10)),
+              ),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _openNormalMapPixelEditorDialog(obj),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFA78BFA),
+                  side: const BorderSide(color: Color(0xFF7C3AED)),
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                ),
+                child: const Text('픽셀 정밀편집', style: TextStyle(fontSize: 10)),
+              ),
+            ),
+          ],
         ),
       ],
     );

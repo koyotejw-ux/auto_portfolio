@@ -2051,6 +2051,53 @@ except Exception:
     return _encodeRgbPng(w, h, rgb);
   }
 
+  /// Rasterize freehand UV paint strokes onto a flat tangent-space base to produce a new Normal Map PNG.
+  static Uint8List generateNormalMapFromPaintStrokes(
+    List<PaintStroke3D> strokes, {
+    int size = 128,
+    double strength = 1.0,
+    bool flipY = false,
+  }) {
+    final s = size.clamp(16, 512);
+    final flatRgba = Uint8List(s * s * 4);
+    for (int i = 0; i < s * s; i++) {
+      flatRgba[i * 4] = 128;
+      flatRgba[i * 4 + 1] = 128;
+      flatRgba[i * 4 + 2] = 255;
+      flatRgba[i * 4 + 3] = 255;
+    }
+    return blendNormalMapWithPaintStrokesRnm(
+      width: s,
+      height: s,
+      baseRgba: flatRgba,
+      strokes: strokes,
+      detailStrength: strength,
+      flipY: flipY,
+      flattenMode: false,
+    );
+  }
+
+  /// Bake an object's UV paint strokes directly into a Tangent-Space Normal Map PNG and bind `normalMapPath`.
+  static Future<String> bakePaintStrokesToNormalMapToDisk(
+    Scene3DObject obj,
+    String outputDir, {
+    int size = 128,
+  }) async {
+    final dir = Directory(outputDir);
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    final png = generateNormalMapFromPaintStrokes(
+      obj.paintStrokes,
+      size: size,
+      strength: obj.material.normalStrength,
+      flipY: obj.material.normalFlipY,
+    );
+    final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+    final outPath = '${dir.path}/${safe}_painted_normal_${DateTime.now().millisecondsSinceEpoch}.png';
+    await File(outPath).writeAsBytes(png);
+    obj.material.normalMapPath = outPath;
+    return outPath;
+  }
+
   /// Bake and save an object's current procedural normal map settings to a PNG file and bind `normalMapPath`.
   static Future<String> bakeNormalMapToDisk(
     Scene3DObject obj,
@@ -2071,6 +2118,365 @@ except Exception:
     await File(outPath).writeAsBytes(png);
     obj.material.normalMapPath = outPath;
     return outPath;
+  }
+
+  /// Convert any RGBA image buffer (Albedo texture, photo, heightmap) into a Tangent-Space RGB Normal Map PNG.
+  static Uint8List convertImageRgbaToNormalMapPng({
+    required int width,
+    required int height,
+    required Uint8List rgba,
+    double strength = 1.5,
+    bool flipY = false,
+    bool invertHeight = false,
+    int smoothPasses = 0,
+  }) {
+    if (width <= 0 || height <= 0 || rgba.length < width * height * 4) return Uint8List(0);
+    var grid = List.generate(height, (y) {
+      return List<double>.generate(width, (x) {
+        final i = (y * width + x) * 4;
+        final lum = (0.299 * rgba[i] + 0.587 * rgba[i + 1] + 0.114 * rgba[i + 2]) / 255.0;
+        return invertHeight ? (1.0 - lum) : lum;
+      });
+    });
+
+    for (int pass = 0; pass < smoothPasses.clamp(0, 4); pass++) {
+      final next = List.generate(height, (_) => List<double>.filled(width, 0.5));
+      for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+          double sum = 0;
+          for (int dy = -1; dy <= 1; dy++) {
+            final wy = ((y + dy) % height + height) % height;
+            for (int dx = -1; dx <= 1; dx++) {
+              final wx = ((x + dx) % width + width) % width;
+              sum += grid[wy][wx];
+            }
+          }
+          next[y][x] = sum / 9.0;
+        }
+      }
+      grid = next;
+    }
+
+    return generateNormalMapFromHeightGrid(grid, strength: strength, flipY: flipY);
+  }
+
+  /// Precision pixel-level Normal Map editor for an existing Normal Map RGBA buffer:
+  /// supports intensity scaling, OpenGL<->DirectX G-channel flip, R-channel flip,
+  /// box/gaussian smoothing, unsharp-mask detail sharpening, and unit-vector re-normalization.
+  static Uint8List editNormalMapPixels({
+    required int width,
+    required int height,
+    required Uint8List rgba,
+    double strength = 1.0,
+    bool flipX = false,
+    bool flipY = false,
+    int smoothPasses = 0,
+    double sharpen = 0.0,
+    bool renormalize = true,
+  }) {
+    if (width <= 0 || height <= 0 || rgba.length < width * height * 4) return Uint8List(0);
+
+    var nx = Float64List(width * height);
+    var ny = Float64List(width * height);
+    var nz = Float64List(width * height);
+
+    for (int i = 0; i < width * height; i++) {
+      nx[i] = (rgba[i * 4] / 255.0) * 2.0 - 1.0;
+      ny[i] = (rgba[i * 4 + 1] / 255.0) * 2.0 - 1.0;
+      nz[i] = ((rgba[i * 4 + 2] / 255.0) * 2.0 - 1.0).clamp(0.01, 1.0);
+    }
+
+    // Optional smoothing passes
+    for (int pass = 0; pass < smoothPasses.clamp(0, 4); pass++) {
+      final snx = Float64List(width * height);
+      final sny = Float64List(width * height);
+      final snz = Float64List(width * height);
+      for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+          double ax = 0, ay = 0, az = 0;
+          for (int dy = -1; dy <= 1; dy++) {
+            final wy = ((y + dy) % height + height) % height;
+            for (int dx = -1; dx <= 1; dx++) {
+              final wx = ((x + dx) % width + width) % width;
+              final k = wy * width + wx;
+              ax += nx[k];
+              ay += ny[k];
+              az += nz[k];
+            }
+          }
+          final idx = y * width + x;
+          snx[idx] = ax / 9.0;
+          sny[idx] = ay / 9.0;
+          snz[idx] = az / 9.0;
+        }
+      }
+      nx = snx;
+      ny = sny;
+      nz = snz;
+    }
+
+    // Optional detail sharpening (unsharp mask on X/Y derivatives)
+    if (sharpen > 0.01) {
+      final amt = sharpen.clamp(0.0, 2.5);
+      final shx = Float64List(width * height);
+      final shy = Float64List(width * height);
+      for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+          double ax = 0, ay = 0;
+          for (int dy = -1; dy <= 1; dy++) {
+            final wy = ((y + dy) % height + height) % height;
+            for (int dx = -1; dx <= 1; dx++) {
+              final wx = ((x + dx) % width + width) % width;
+              final k = wy * width + wx;
+              ax += nx[k];
+              ay += ny[k];
+            }
+          }
+          final idx = y * width + x;
+          shx[idx] = nx[idx] + (nx[idx] - ax / 9.0) * amt;
+          shy[idx] = ny[idx] + (ny[idx] - ay / 9.0) * amt;
+        }
+      }
+      nx = shx;
+      ny = shy;
+    }
+
+    // Apply strength, channel flips, and re-normalization
+    final outRgb = Uint8List(width * height * 3);
+    final str = strength.clamp(0.0, 4.0);
+    for (int i = 0; i < width * height; i++) {
+      double vx = nx[i] * str * (flipX ? -1.0 : 1.0);
+      double vy = ny[i] * str * (flipY ? -1.0 : 1.0);
+      double vz = nz[i];
+      if (renormalize) {
+        final len = math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (len > 1e-6) {
+          vx /= len;
+          vy /= len;
+          vz /= len;
+        } else {
+          vx = 0;
+          vy = 0;
+          vz = 1;
+        }
+      }
+      outRgb[i * 3] = ((vx * 0.5 + 0.5) * 255.0).round().clamp(0, 255);
+      outRgb[i * 3 + 1] = ((vy * 0.5 + 0.5) * 255.0).round().clamp(0, 255);
+      outRgb[i * 3 + 2] = ((vz * 0.5 + 0.5) * 255.0).round().clamp(0, 255);
+    }
+
+    return _encodeRgbPng(width, height, outRgb);
+  }
+
+  /// Reoriented Normal Mapping (RNM) blender:
+  /// Paints emboss/engrave brush strokes directly ON TOP of an existing Normal Map while preserving base details,
+  /// OR when `flattenMode == true`, acts as a Normal Map Eraser that flattens painted areas toward (128, 128, 255).
+  static Uint8List blendNormalMapWithPaintStrokesRnm({
+    required int width,
+    required int height,
+    required Uint8List baseRgba,
+    required List<PaintStroke3D> strokes,
+    double detailStrength = 1.0,
+    bool flipY = false,
+    bool flattenMode = false,
+  }) {
+    if (width <= 0 || height <= 0 || baseRgba.length < width * height * 4) return Uint8List(0);
+
+    // 1. Build stroke height & mask grids
+    final heightGrid = List.generate(height, (_) => List<double>.filled(width, 0.5));
+    final maskGrid = List.generate(height, (_) => List<double>.filled(width, 0.0));
+
+    void stamp(double cx, double cy, double radPx, double delta) {
+      final rCeil = radPx.ceil();
+      final minX = math.max(0, (cx - rCeil).floor());
+      final maxX = math.min(width - 1, (cx + rCeil).ceil());
+      final minY = math.max(0, (cy - rCeil).floor());
+      final maxY = math.min(height - 1, (cy + rCeil).ceil());
+      for (int y = minY; y <= maxY; y++) {
+        for (int x = minX; x <= maxX; x++) {
+          final d = math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+          if (d <= radPx) {
+            final falloff = math.cos((d / radPx) * (math.pi * 0.5));
+            final w = falloff * falloff;
+            heightGrid[y][x] = (heightGrid[y][x] + delta * w).clamp(0.0, 1.0);
+            maskGrid[y][x] = math.max(maskGrid[y][x], w);
+          }
+        }
+      }
+    }
+
+    for (final st in strokes) {
+      if (st.points.isEmpty) continue;
+      final r = ((st.colorValue >> 16) & 0xFF) / 255.0;
+      final g = ((st.colorValue >> 8) & 0xFF) / 255.0;
+      final b = (st.colorValue & 0xFF) / 255.0;
+      final lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      final delta = lum >= 0.25 ? (0.15 + lum * 0.35) : -0.35;
+      final radPx = (st.strokeWidth / 256.0 * math.min(width, height)).clamp(1.5, math.min(width, height) * 0.18);
+
+      for (int i = 0; i < st.points.length; i++) {
+        final x0 = st.points[i][0].clamp(0.0, 1.0) * (width - 1);
+        final y0 = st.points[i][1].clamp(0.0, 1.0) * (height - 1);
+        if (i == 0 || st.points.length == 1) {
+          stamp(x0, y0, radPx, delta);
+        } else {
+          final px = st.points[i - 1][0].clamp(0.0, 1.0) * (width - 1);
+          final py = st.points[i - 1][1].clamp(0.0, 1.0) * (height - 1);
+          final dist = math.sqrt((x0 - px) * (x0 - px) + (y0 - py) * (y0 - py));
+          final steps = math.max(1, (dist / math.max(1.0, radPx * 0.4)).ceil());
+          for (int k = 1; k <= steps; k++) {
+            final t = k / steps;
+            stamp(px + (x0 - px) * t, py + (y0 - py) * t, radPx, delta * 0.45);
+          }
+        }
+      }
+    }
+
+    // 2. Blend base normal with detail normal via RNM (or flatten toward (0,0,1))
+    final outRgb = Uint8List(width * height * 3);
+    final str = detailStrength.clamp(0.0, 5.0) * 2.5;
+
+    double sampleH(int x, int y) =>
+        heightGrid[((y % height) + height) % height][((x % width) + width) % width];
+
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        final i = y * width + x;
+        double bx = (baseRgba[i * 4] / 255.0) * 2.0 - 1.0;
+        double by = (baseRgba[i * 4 + 1] / 255.0) * 2.0 - 1.0;
+        double bz = ((baseRgba[i * 4 + 2] / 255.0) * 2.0 - 1.0).clamp(0.01, 1.0);
+        final bLen = math.sqrt(bx * bx + by * by + bz * bz);
+        if (bLen > 1e-6) {
+          bx /= bLen;
+          by /= bLen;
+          bz /= bLen;
+        }
+
+        double rx = bx, ry = by, rz = bz;
+        if (flattenMode) {
+          final m = maskGrid[y][x].clamp(0.0, 1.0);
+          rx = bx * (1.0 - m);
+          ry = by * (1.0 - m);
+          rz = bz * (1.0 - m) + 1.0 * m;
+        } else {
+          final dX = (sampleH(x + 1, y - 1) + 2 * sampleH(x + 1, y) + sampleH(x + 1, y + 1)) -
+              (sampleH(x - 1, y - 1) + 2 * sampleH(x - 1, y) + sampleH(x - 1, y + 1));
+          final dY = (sampleH(x - 1, y + 1) + 2 * sampleH(x, y + 1) + sampleH(x + 1, y + 1)) -
+              (sampleH(x - 1, y - 1) + 2 * sampleH(x, y - 1) + sampleH(x + 1, y - 1));
+          double ux = -dX * str;
+          double uy = (flipY ? dY : -dY) * str;
+          double uz = 1.0;
+          final uLen = math.sqrt(ux * ux + uy * uy + uz * uz);
+          if (uLen > 1e-6) {
+            ux /= uLen;
+            uy /= uLen;
+            uz /= uLen;
+          }
+          // RNM formula: t = base + (0,0,1), u = (-ux,-uy,uz), r = t * dot(t,u)/t.z - u
+          final tx = bx, ty = by, tz = bz + 1.0;
+          final dot = tx * (-ux) + ty * (-uy) + tz * uz;
+          rx = tx * (dot / tz) + ux;
+          ry = ty * (dot / tz) + uy;
+          rz = tz * (dot / tz) - uz;
+        }
+
+        final rLen = math.sqrt(rx * rx + ry * ry + rz * rz);
+        if (rLen > 1e-6) {
+          rx /= rLen;
+          ry /= rLen;
+          rz /= rLen;
+        }
+        outRgb[i * 3] = ((rx * 0.5 + 0.5) * 255.0).round().clamp(0, 255);
+        outRgb[i * 3 + 1] = ((ry * 0.5 + 0.5) * 255.0).round().clamp(0, 255);
+        outRgb[i * 3 + 2] = ((rz * 0.5 + 0.5) * 255.0).round().clamp(0, 255);
+      }
+    }
+
+    return _encodeRgbPng(width, height, outRgb);
+  }
+
+  /// Pure-Dart PNG decoder for standard 8-bit RGB/RGBA PNGs (filter 0..4) for headless pixel editing & testing.
+  static ({int width, int height, Uint8List rgba})? decodePngToRgba(Uint8List pngBytes) {
+    if (pngBytes.length < 33) return null;
+    if (pngBytes[0] != 137 || pngBytes[1] != 80 || pngBytes[2] != 78 || pngBytes[3] != 71) return null;
+    final bd = ByteData.sublistView(pngBytes);
+    int offset = 8;
+    int width = 0, height = 0, bitDepth = 0, colorType = 0;
+    final idat = BytesBuilder();
+
+    while (offset + 12 <= pngBytes.length) {
+      final len = bd.getUint32(offset, Endian.big);
+      final type = ascii.decode(pngBytes.sublist(offset + 4, offset + 8));
+      final dataStart = offset + 8;
+      if (dataStart + len + 4 > pngBytes.length) break;
+      if (type == 'IHDR' && len >= 13) {
+        width = bd.getUint32(dataStart, Endian.big);
+        height = bd.getUint32(dataStart + 4, Endian.big);
+        bitDepth = pngBytes[dataStart + 8];
+        colorType = pngBytes[dataStart + 9];
+      } else if (type == 'IDAT') {
+        idat.add(pngBytes.sublist(dataStart, dataStart + len));
+      } else if (type == 'IEND') {
+        break;
+      }
+      offset = dataStart + len + 4;
+    }
+
+    if (width <= 0 || height <= 0 || bitDepth != 8 || (colorType != 2 && colorType != 6)) return null;
+    final bpp = colorType == 6 ? 4 : 3;
+    final raw = Uint8List.fromList(ZLibDecoder().convert(idat.toBytes()));
+    final stride = width * bpp;
+    if (raw.length < height * (stride + 1)) return null;
+
+    final recon = Uint8List(height * stride);
+    int paeth(int a, int b, int c) {
+      final p = a + b - c;
+      final pa = (p - a).abs();
+      final pb = (p - b).abs();
+      final pc = (p - c).abs();
+      if (pa <= pb && pa <= pc) return a;
+      if (pb <= pc) return b;
+      return c;
+    }
+
+    for (int y = 0; y < height; y++) {
+      final filter = raw[y * (stride + 1)];
+      final srcRow = y * (stride + 1) + 1;
+      final dstRow = y * stride;
+      for (int x = 0; x < stride; x++) {
+        final v = raw[srcRow + x];
+        final a = x >= bpp ? recon[dstRow + x - bpp] : 0;
+        final b = y > 0 ? recon[dstRow - stride + x] : 0;
+        final c = (x >= bpp && y > 0) ? recon[dstRow - stride + x - bpp] : 0;
+        int out;
+        switch (filter) {
+          case 1:
+            out = (v + a) & 0xFF;
+            break;
+          case 2:
+            out = (v + b) & 0xFF;
+            break;
+          case 3:
+            out = (v + ((a + b) >> 1)) & 0xFF;
+            break;
+          case 4:
+            out = (v + paeth(a, b, c)) & 0xFF;
+            break;
+          default:
+            out = v;
+        }
+        recon[dstRow + x] = out;
+      }
+    }
+
+    final rgba = Uint8List(width * height * 4);
+    for (int i = 0; i < width * height; i++) {
+      rgba[i * 4] = recon[i * bpp];
+      rgba[i * 4 + 1] = recon[i * bpp + 1];
+      rgba[i * 4 + 2] = recon[i * bpp + 2];
+      rgba[i * 4 + 3] = bpp == 4 ? recon[i * bpp + 3] : 255;
+    }
+    return (width: width, height: height, rgba: rgba);
   }
 
   /// Minimal pure-Dart RGB PNG encoder (colorType=2, bitDepth=8, ZLib compressed IDAT).

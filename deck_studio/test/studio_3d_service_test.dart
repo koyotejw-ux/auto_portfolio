@@ -150,16 +150,29 @@ void main() {
       expect(find.text('UV 텍스처 페인트 브러시'), findsOneWidget);
       expect(find.text('UV 텍스처 PNG 저장'), findsOneWidget);
       expect(find.text('페인트 → 노멀맵 변환'), findsOneWidget);
+      expect(find.text('RNM 덧그리기'), findsOneWidget);
+      expect(find.text('평탄화 지우개'), findsOneWidget);
 
       // Verify Undo & 3D Model Import buttons exist
       expect(find.text('실행취소'), findsOneWidget);
       expect(find.text('3D 모델 불러오기'), findsOneWidget);
 
       // Scroll right-side PBR inspector down to verify Normal Map editor UI exists cleanly
-      await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+      await tester.drag(find.byType(ListView).last, const Offset(0, -750));
       await tester.pumpAndSettle();
       expect(find.text('노멀맵 (Normal Map)'), findsOneWidget);
       expect(find.text('노멀맵 PNG 베이크 & 적용'), findsOneWidget);
+      expect(find.text('사진→노멀맵'), findsOneWidget);
+      expect(find.text('픽셀 정밀편집'), findsOneWidget);
+
+      // Open the Precision Normal Map Pixel Editor dialog and verify Before/After UI renders cleanly
+      await tester.tap(find.text('픽셀 정밀편집'));
+      await tester.pumpAndSettle();
+      expect(find.text('노멀맵 픽셀 정밀 편집기'), findsOneWidget);
+      expect(find.text('원본 (Before)'), findsOneWidget);
+      expect(find.text('편집 결과 (After)'), findsOneWidget);
+      await tester.tap(find.text('취소'));
+      await tester.pumpAndSettle();
     });
 
     test('imports & exports Binary/ASCII STL, Binary GLB, glTF, PLY and supports mesh editing ops', () async {
@@ -313,6 +326,71 @@ end_header
         final paintedNormPath = await Studio3DService.bakePaintStrokesToNormalMapToDisk(hero, tmpDir.path, size: 64);
         expect(File(paintedNormPath).existsSync(), isTrue);
         expect(File(paintedNormPath).readAsBytesSync().sublist(0, 4), equals([137, 80, 78, 71]));
+
+        // 8. Image RGBA -> Normal Map conversion (Photo/Albedo to Normal)
+        const w = 32, h = 32;
+        final photoRgba = Uint8List(w * h * 4);
+        for (int y = 0; y < h; y++) {
+          for (int x = 0; x < w; x++) {
+            final v = ((x + y) * 4).clamp(0, 255);
+            final i = (y * w + x) * 4;
+            photoRgba[i] = v;
+            photoRgba[i + 1] = v;
+            photoRgba[i + 2] = v;
+            photoRgba[i + 3] = 255;
+          }
+        }
+        final img2NormPng = Studio3DService.convertImageRgbaToNormalMapPng(
+          width: w,
+          height: h,
+          rgba: photoRgba,
+          strength: 2.0,
+          smoothPasses: 1,
+        );
+        expect(img2NormPng.sublist(0, 4), equals([137, 80, 78, 71]));
+
+        // 9. Decode PNG -> Pixel-level Normal Map Edit (Intensity, FlipY OpenGL<->DirectX, Smooth, Sharpen, Re-normalize)
+        final decoded = Studio3DService.decodePngToRgba(img2NormPng);
+        expect(decoded, isNotNull);
+        expect(decoded!.width, equals(w));
+        expect(decoded.height, equals(h));
+
+        final editedPng = Studio3DService.editNormalMapPixels(
+          width: decoded.width,
+          height: decoded.height,
+          rgba: decoded.rgba,
+          strength: 1.6,
+          flipX: true,
+          flipY: true,
+          smoothPasses: 1,
+          sharpen: 0.5,
+          renormalize: true,
+        );
+        expect(editedPng.sublist(0, 4), equals([137, 80, 78, 71]));
+
+        // 10. RNM Brush Overlay & Flat Eraser on top of existing Normal Map
+        final rnmPng = Studio3DService.blendNormalMapWithPaintStrokesRnm(
+          width: decoded.width,
+          height: decoded.height,
+          baseRgba: decoded.rgba,
+          strokes: hero.paintStrokes,
+          detailStrength: 1.5,
+          flattenMode: false,
+        );
+        expect(rnmPng.sublist(0, 4), equals([137, 80, 78, 71]));
+
+        final flatPng = Studio3DService.blendNormalMapWithPaintStrokesRnm(
+          width: decoded.width,
+          height: decoded.height,
+          baseRgba: decoded.rgba,
+          strokes: [PaintStroke3D(colorValue: 0xFFFFFFFF, strokeWidth: 40, points: [[0.5, 0.5]])],
+          flattenMode: true,
+        );
+        final flatDec = Studio3DService.decodePngToRgba(flatPng)!;
+        final centerIdx = ((h ~/ 2) * w + (w ~/ 2)) * 4;
+        expect(flatDec.rgba[centerIdx], inInclusiveRange(122, 134));
+        expect(flatDec.rgba[centerIdx + 1], inInclusiveRange(122, 134));
+        expect(flatDec.rgba[centerIdx + 2], greaterThanOrEqualTo(250));
       } finally {
         if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
       }
