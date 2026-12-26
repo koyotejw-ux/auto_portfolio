@@ -1309,6 +1309,259 @@ except Exception:
     obj.customFaces = newFaces;
   }
 
+  /// 3ds Max "Convert to Editable Poly": converts any primitive (Cube, Sphere, Cylinder, Cone, Plane)
+  /// into an editable polygon mesh (`Mesh3DType.customObj`) with real local vertices & faces.
+  static void convertPrimitiveToEditablePoly(Scene3DObject obj) {
+    if (obj.meshType == Mesh3DType.customObj && obj.customVertices.isNotEmpty) return;
+    if (obj.meshType == Mesh3DType.light || obj.meshType == Mesh3DType.camera) return;
+
+    final verts = <List<double>>[];
+    final faces = <List<int>>[];
+
+    switch (obj.meshType) {
+      case Mesh3DType.cube:
+      case Mesh3DType.plane:
+        final hy = obj.meshType == Mesh3DType.plane ? 0.05 : 0.5;
+        verts.addAll([
+          [-0.5, -hy, -0.5],
+          [0.5, -hy, -0.5],
+          [0.5, hy, -0.5],
+          [-0.5, hy, -0.5],
+          [-0.5, -hy, 0.5],
+          [0.5, -hy, 0.5],
+          [0.5, hy, 0.5],
+          [-0.5, hy, 0.5],
+        ]);
+        faces.addAll([
+          [0, 3, 2, 1],
+          [4, 5, 6, 7],
+          [0, 4, 7, 3],
+          [1, 2, 6, 5],
+          [3, 7, 6, 2],
+          [0, 1, 5, 4],
+        ]);
+        break;
+      case Mesh3DType.cylinder:
+        const segs = 12;
+        for (int i = 0; i < segs; i++) {
+          final a = 2 * math.pi * i / segs;
+          verts.add([math.cos(a) * 0.5, -0.5, math.sin(a) * 0.5]);
+          verts.add([math.cos(a) * 0.5, 0.5, math.sin(a) * 0.5]);
+        }
+        final topCenter = verts.length;
+        verts.add([0, 0.5, 0]);
+        final botCenter = verts.length;
+        verts.add([0, -0.5, 0]);
+        for (int i = 0; i < segs; i++) {
+          final next = (i + 1) % segs;
+          final b0 = i * 2, t0 = i * 2 + 1, b1 = next * 2, t1 = next * 2 + 1;
+          faces.add([b0, b1, t1, t0]);
+          faces.add([topCenter, t0, t1]);
+          faces.add([botCenter, b1, b0]);
+        }
+        break;
+      case Mesh3DType.cone:
+        const segs = 12;
+        for (int i = 0; i < segs; i++) {
+          final a = 2 * math.pi * i / segs;
+          verts.add([math.cos(a) * 0.5, -0.5, math.sin(a) * 0.5]);
+        }
+        final apex = verts.length;
+        verts.add([0, 0.6, 0]);
+        final botCenter = verts.length;
+        verts.add([0, -0.5, 0]);
+        for (int i = 0; i < segs; i++) {
+          final next = (i + 1) % segs;
+          faces.add([i, next, apex]);
+          faces.add([botCenter, next, i]);
+        }
+        break;
+      case Mesh3DType.sphere:
+      default:
+        const rings = 6;
+        const sectors = 10;
+        for (int r = 0; r <= rings; r++) {
+          final phi = math.pi * r / rings;
+          for (int s = 0; s <= sectors; s++) {
+            final theta = 2 * math.pi * s / sectors;
+            verts.add([
+              math.sin(phi) * math.cos(theta) * 0.55,
+              math.cos(phi) * 0.55,
+              math.sin(phi) * math.sin(theta) * 0.55,
+            ]);
+          }
+        }
+        for (int r = 0; r < rings; r++) {
+          for (int s = 0; s < sectors; s++) {
+            final a = r * (sectors + 1) + s;
+            final b = (r + 1) * (sectors + 1) + s;
+            final c = (r + 1) * (sectors + 1) + (s + 1);
+            final d = r * (sectors + 1) + (s + 1);
+            faces.add([a, b, c, d]);
+          }
+        }
+        break;
+    }
+
+    obj.meshType = Mesh3DType.customObj;
+    obj.customVertices = verts;
+    obj.customFaces = faces;
+  }
+
+  /// 3ds Max Edit Poly: Extrude a specific polygon face outward along its face normal.
+  static void extrudeFace(Scene3DObject obj, int faceIndex, double distance) {
+    convertPrimitiveToEditablePoly(obj);
+    if (faceIndex < 0 || faceIndex >= obj.customFaces.length) return;
+    final face = obj.customFaces[faceIndex];
+    if (face.length < 3) return;
+
+    final v0 = obj.customVertices[face[0]];
+    final v1 = obj.customVertices[face[1]];
+    final v2 = obj.customVertices[face[2]];
+    final ux = v1[0] - v0[0], uy = v1[1] - v0[1], uz = v1[2] - v0[2];
+    final vx = v2[0] - v0[0], vy = v2[1] - v0[1], vz = v2[2] - v0[2];
+    double nx = uy * vz - uz * vy;
+    double ny = uz * vx - ux * vz;
+    double nz = ux * vy - uy * vx;
+    final len = math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len > 1e-6) {
+      nx /= len;
+      ny /= len;
+      nz /= len;
+    } else {
+      ny = 1.0;
+    }
+
+    final newVertIndices = <int>[];
+    for (final vi in face) {
+      final p = obj.customVertices[vi];
+      newVertIndices.add(obj.customVertices.length);
+      obj.customVertices.add([p[0] + nx * distance, p[1] + ny * distance, p[2] + nz * distance]);
+    }
+
+    // Replace original cap with extruded cap
+    obj.customFaces[faceIndex] = newVertIndices;
+    // Build side quad walls
+    for (int i = 0; i < face.length; i++) {
+      final next = (i + 1) % face.length;
+      obj.customFaces.add([face[i], face[next], newVertIndices[next], newVertIndices[i]]);
+    }
+  }
+
+  /// 3ds Max Edit Poly: Bevel / Chamfer modifier (insets faces and connects beveled edges).
+  static void bevelMesh(Scene3DObject obj, {double inset = 0.18, double extrude = 0.06}) {
+    convertPrimitiveToEditablePoly(obj);
+    if (obj.customFaces.isEmpty || obj.customFaces.length > 300) return;
+
+    final origFaces = obj.customFaces.map((f) => List<int>.from(f)).toList();
+    final newFaces = <List<int>>[];
+
+    for (final f in origFaces) {
+      if (f.length < 3) continue;
+      double cx = 0, cy = 0, cz = 0;
+      for (final vi in f) {
+        cx += obj.customVertices[vi][0];
+        cy += obj.customVertices[vi][1];
+        cz += obj.customVertices[vi][2];
+      }
+      cx /= f.length;
+      cy /= f.length;
+      cz /= f.length;
+
+      final v0 = obj.customVertices[f[0]], v1 = obj.customVertices[f[1]], v2 = obj.customVertices[f[2]];
+      final ux = v1[0] - v0[0], uy = v1[1] - v0[1], uz = v1[2] - v0[2];
+      final vx = v2[0] - v0[0], vy = v2[1] - v0[1], vz = v2[2] - v0[2];
+      double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      final len = math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (len > 1e-6) {
+        nx /= len;
+        ny /= len;
+        nz /= len;
+      }
+
+      final inner = <int>[];
+      for (final vi in f) {
+        final p = obj.customVertices[vi];
+        inner.add(obj.customVertices.length);
+        obj.customVertices.add([
+          p[0] + (cx - p[0]) * inset + nx * extrude,
+          p[1] + (cy - p[1]) * inset + ny * extrude,
+          p[2] + (cz - p[2]) * inset + nz * extrude,
+        ]);
+      }
+      newFaces.add(inner);
+      for (int i = 0; i < f.length; i++) {
+        final next = (i + 1) % f.length;
+        newFaces.add([f[i], f[next], inner[next], inner[i]]);
+      }
+    }
+    obj.customFaces = newFaces;
+  }
+
+  /// 3ds Max Twist Modifier: rotates vertices around the Y axis proportionally to vertex Y height.
+  static void applyTwistModifier(Scene3DObject obj, double angleDeg) {
+    convertPrimitiveToEditablePoly(obj);
+    if (obj.customVertices.isEmpty) return;
+    double minY = obj.customVertices[0][1], maxY = obj.customVertices[0][1];
+    for (final v in obj.customVertices) {
+      if (v[1] < minY) minY = v[1];
+      if (v[1] > maxY) maxY = v[1];
+    }
+    final spanY = (maxY - minY).clamp(0.001, double.infinity);
+    final radTotal = angleDeg * math.pi / 180.0;
+    for (final v in obj.customVertices) {
+      final t = (v[1] - minY) / spanY - 0.5;
+      final a = t * radTotal;
+      final c = math.cos(a), s = math.sin(a);
+      final nx = v[0] * c - v[2] * s;
+      final nz = v[0] * s + v[2] * c;
+      v[0] = nx;
+      v[2] = nz;
+    }
+  }
+
+  /// 3ds Max Taper Modifier: tapers X/Z width smoothly along the Y axis.
+  static void applyTaperModifier(Scene3DObject obj, double amount) {
+    convertPrimitiveToEditablePoly(obj);
+    if (obj.customVertices.isEmpty) return;
+    double minY = obj.customVertices[0][1], maxY = obj.customVertices[0][1];
+    for (final v in obj.customVertices) {
+      if (v[1] < minY) minY = v[1];
+      if (v[1] > maxY) maxY = v[1];
+    }
+    final spanY = (maxY - minY).clamp(0.001, double.infinity);
+    for (final v in obj.customVertices) {
+      final t = (v[1] - minY) / spanY;
+      final factor = (1.0 - t * amount).clamp(0.15, 2.5);
+      v[0] *= factor;
+      v[2] *= factor;
+    }
+  }
+
+  /// 3ds Max Spherify Modifier: morphs mesh vertices toward a uniform sphere.
+  static void applySpherifyModifier(Scene3DObject obj, double factor) {
+    convertPrimitiveToEditablePoly(obj);
+    if (obj.customVertices.isEmpty) return;
+    final f = factor.clamp(0.0, 1.0);
+    double maxR = 0.001;
+    for (final v in obj.customVertices) {
+      final r = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+      if (r > maxR) maxR = r;
+    }
+    final targetR = maxR * 0.72;
+    for (final v in obj.customVertices) {
+      final r = math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+      if (r > 1e-6) {
+        final sx = v[0] / r * targetR;
+        final sy = v[1] / r * targetR;
+        final sz = v[2] / r * targetR;
+        v[0] = v[0] * (1 - f) + sx * f;
+        v[1] = v[1] * (1 - f) + sy * f;
+        v[2] = v[2] * (1 - f) + sz * f;
+      }
+    }
+  }
+
   /// Extract world-space vertices & triangle indices from any Scene3DProject (used by Binary STL & Binary GLB exporters).
   static ({List<List<double>> verts, List<List<int>> tris}) _collectWorldTriangles(Scene3DProject project) {
     final objStr = generateWavefrontObjAndMtl(project).obj;
@@ -1796,88 +2049,6 @@ except Exception:
     }
 
     return _encodeRgbPng(w, h, rgb);
-  }
-
-  /// Rasterize freehand UV paint strokes into a smooth heightmap and convert directly to a Tangent-Space Normal Map PNG.
-  /// Brighter brush strokes emboss outward; darker strokes engrave inward.
-  static Uint8List generateNormalMapFromPaintStrokes(
-    List<PaintStroke3D> strokes, {
-    int size = 128,
-    double strength = 1.0,
-    bool flipY = false,
-  }) {
-    final s = size.clamp(16, 512);
-    final grid = List.generate(s, (_) => List<double>.filled(s, 0.5));
-
-    void stampDisc(double cx, double cy, double radiusPx, double delta) {
-      final rCeil = radiusPx.ceil();
-      final minX = math.max(0, (cx - rCeil).floor());
-      final maxX = math.min(s - 1, (cx + rCeil).ceil());
-      final minY = math.max(0, (cy - rCeil).floor());
-      final maxY = math.min(s - 1, (cy + rCeil).ceil());
-      for (int y = minY; y <= maxY; y++) {
-        for (int x = minX; x <= maxX; x++) {
-          final d = math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
-          if (d <= radiusPx) {
-            final falloff = math.cos((d / radiusPx) * (math.pi * 0.5));
-            grid[y][x] = (grid[y][x] + delta * falloff * falloff).clamp(0.0, 1.0);
-          }
-        }
-      }
-    }
-
-    for (final st in strokes) {
-      if (st.points.isEmpty) continue;
-      final r = ((st.colorValue >> 16) & 0xFF) / 255.0;
-      final g = ((st.colorValue >> 8) & 0xFF) / 255.0;
-      final b = (st.colorValue & 0xFF) / 255.0;
-      final lum = 0.299 * r + 0.587 * g + 0.114 * b;
-      // Bright strokes raise (+), very dark strokes carve (-)
-      final delta = (lum >= 0.25 ? (0.15 + lum * 0.35) : -0.35);
-      final radPx = (st.strokeWidth / 256.0 * s).clamp(1.5, s * 0.18);
-
-      for (int i = 0; i < st.points.length; i++) {
-        final p0 = st.points[i];
-        final x0 = p0[0].clamp(0.0, 1.0) * (s - 1);
-        final y0 = p0[1].clamp(0.0, 1.0) * (s - 1);
-        if (i == 0 || st.points.length == 1) {
-          stampDisc(x0, y0, radPx, delta);
-        } else {
-          final prev = st.points[i - 1];
-          final px = prev[0].clamp(0.0, 1.0) * (s - 1);
-          final py = prev[1].clamp(0.0, 1.0) * (s - 1);
-          final dist = math.sqrt((x0 - px) * (x0 - px) + (y0 - py) * (y0 - py));
-          final steps = math.max(1, (dist / math.max(1.0, radPx * 0.4)).ceil());
-          for (int k = 1; k <= steps; k++) {
-            final t = k / steps;
-            stampDisc(px + (x0 - px) * t, py + (y0 - py) * t, radPx, delta * 0.45);
-          }
-        }
-      }
-    }
-
-    return generateNormalMapFromHeightGrid(grid, strength: strength, flipY: flipY);
-  }
-
-  /// Bake an object's UV paint strokes directly into a Tangent-Space Normal Map PNG and bind `normalMapPath`.
-  static Future<String> bakePaintStrokesToNormalMapToDisk(
-    Scene3DObject obj,
-    String outputDir, {
-    int size = 128,
-  }) async {
-    final dir = Directory(outputDir);
-    if (!dir.existsSync()) dir.createSync(recursive: true);
-    final png = generateNormalMapFromPaintStrokes(
-      obj.paintStrokes,
-      size: size,
-      strength: obj.material.normalStrength,
-      flipY: obj.material.normalFlipY,
-    );
-    final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
-    final outPath = '${dir.path}/${safe}_painted_normal_${DateTime.now().millisecondsSinceEpoch}.png';
-    await File(outPath).writeAsBytes(png);
-    obj.material.normalMapPath = outPath;
-    return outPath;
   }
 
   /// Bake and save an object's current procedural normal map settings to a PNG file and bind `normalMapPath`.

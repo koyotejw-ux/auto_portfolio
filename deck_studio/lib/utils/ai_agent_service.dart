@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import '../models/deck_model.dart';
 import 'design_system_sync_service.dart';
 
 enum AiProvider {
@@ -57,19 +58,71 @@ class AiAgentConfig {
   }
 }
 
+class AiFilePatch {
+  final String relativePath;
+  final String? searchBlock;
+  final String replaceBlock;
+
+  const AiFilePatch({
+    required this.relativePath,
+    this.searchBlock,
+    required this.replaceBlock,
+  });
+
+  bool get isFullReplace => searchBlock == null || searchBlock!.isEmpty;
+
+  int get removedLines => searchBlock == null || searchBlock!.isEmpty
+      ? 0
+      : const LineSplitter().convert(searchBlock!).length;
+
+  int get addedLines => replaceBlock.isEmpty
+      ? 0
+      : const LineSplitter().convert(replaceBlock).length;
+}
+
+class AiPatchApplyResult {
+  final List<String> appliedFiles;
+  final List<String> failedReasons;
+
+  const AiPatchApplyResult({
+    required this.appliedFiles,
+    required this.failedReasons,
+  });
+
+  bool get hasChanges => appliedFiles.isNotEmpty;
+}
+
+class AiVerificationResult {
+  final bool passed;
+  final String toolName;
+  final String summary;
+  final String rawOutput;
+
+  const AiVerificationResult({
+    required this.passed,
+    required this.toolName,
+    required this.summary,
+    required this.rawOutput,
+  });
+}
+
 class AiChatMessage {
   final String role; // 'user' | 'assistant' | 'system'
   final String content;
   final String? extractedDartCode;
+  final List<AiFilePatch> extractedPatches;
   final DateTime timestamp;
   bool isApplied;
+  AiVerificationResult? verificationResult;
 
   AiChatMessage({
     required this.role,
     required this.content,
     this.extractedDartCode,
+    this.extractedPatches = const [],
     DateTime? timestamp,
     this.isApplied = false,
+    this.verificationResult,
   }) : timestamp = timestamp ?? DateTime.now();
 }
 
@@ -221,22 +274,268 @@ class AiAgentService {
     return code;
   }
 
-  /// Build rich Flutter context prompt including current screen source file & selected element
+  /// Extract multi-file structured patches from AI output:
+  /// Format A (Search/Replace):
+  /// ```
+  /// <<<FILE: lib/screens/home.dart>>>
+  /// <<<SEARCH>>>
+  /// old code
+  /// <<<REPLACE>>>
+  /// new code
+  /// <<<END>>>
+  /// ```
+  /// Format B (Full file create/replace):
+  /// ```
+  /// <<<FILE: lib/services/auth_service.dart>>>
+  /// <<<CONTENT>>>
+  /// full file content
+  /// <<<END>>>
+  /// ```
+  static List<AiFilePatch> extractFilePatches(String markdown) {
+    final patches = <AiFilePatch>[];
+
+    final srRegex = RegExp(
+      r'<<<FILE:\s*([^\r\n>]+?)>>>\s*[\r\n]+<<<SEARCH>>>[\r\n]+([\s\S]*?)[\r\n]+<<<REPLACE>>>[\r\n]+([\s\S]*?)[\r\n]+<<<END>>>',
+    );
+    for (final m in srRegex.allMatches(markdown)) {
+      final path = m.group(1)!.trim();
+      final search = m.group(2)!;
+      final replace = m.group(3)!;
+      if (path.isNotEmpty && search.isNotEmpty) {
+        patches.add(AiFilePatch(relativePath: path, searchBlock: search, replaceBlock: replace));
+      }
+    }
+
+    final fullRegex = RegExp(
+      r'<<<FILE:\s*([^\r\n>]+?)>>>\s*[\r\n]+<<<CONTENT>>>[\r\n]+([\s\S]*?)[\r\n]+<<<END>>>',
+    );
+    for (final m in fullRegex.allMatches(markdown)) {
+      final path = m.group(1)!.trim();
+      final content = m.group(2)!;
+      if (path.isNotEmpty && content.trim().isNotEmpty) {
+        patches.add(AiFilePatch(relativePath: path, searchBlock: null, replaceBlock: content));
+      }
+    }
+
+    return patches;
+  }
+
+  /// Apply multi-file patches safely inside `projectRoot` (supports search/replace and new file creation).
+  static AiPatchApplyResult applyFilePatches({
+    required String projectRoot,
+    required List<AiFilePatch> patches,
+  }) {
+    final normRoot = projectRoot.replaceAll(r'\', '/').replaceAll(RegExp(r'/+$'), '');
+    final applied = <String>{};
+    final failed = <String>[];
+
+    for (final p in patches) {
+      final rel = p.relativePath.replaceAll(r'\', '/').replaceFirst(RegExp(r'^/+'), '');
+      if (rel.contains('..')) {
+        failed.add('$rel: 프로젝트 외부 경로는 수정할 수 없습니다.');
+        continue;
+      }
+      final absPath = '$normRoot/$rel';
+      final file = File(absPath);
+
+      if (p.isFullReplace) {
+        if (!file.parent.existsSync()) file.parent.createSync(recursive: true);
+        file.writeAsStringSync(p.replaceBlock);
+        applied.add(absPath);
+      } else {
+        if (!file.existsSync()) {
+          failed.add('$rel: 대상 파일이 존재하지 않습니다.');
+          continue;
+        }
+        final orig = file.readAsStringSync();
+        final normOrig = orig.replaceAll('\r\n', '\n');
+        final normSearch = p.searchBlock!.replaceAll('\r\n', '\n');
+        final normReplace = p.replaceBlock.replaceAll('\r\n', '\n');
+        if (!normOrig.contains(normSearch)) {
+          failed.add('$rel: SEARCH 블록이 원본 코드와 일치하지 않습니다.');
+          continue;
+        }
+        final updated = normOrig.replaceFirst(normSearch, normReplace);
+        file.writeAsStringSync(updated);
+        applied.add(absPath);
+      }
+    }
+
+    return AiPatchApplyResult(
+      appliedFiles: applied.toList(),
+      failedReasons: failed,
+    );
+  }
+
+  /// Build a structured Visual Diff Manifest of all manual canvas edits on the active slide
+  /// (text/style/color/radius modifications + newly added manual elements) so AI can finish coding them.
+  static String buildVisualDiffManifest(DeckSlide slide) {
+    final diffs = <String>[];
+
+    for (final el in slide.elements) {
+      final src = el.props['sourceFilePath'] as String?;
+      final origText = el.props['originalCodeText'] as String?;
+      final curText = (el.props['title'] ?? el.props['meta'] ?? el.name).toString().trim();
+
+      if (src == null || src.isEmpty) {
+        diffs.add(
+          '- [신규 추가 요소] "${el.name}" (type:${el.type.name}, label:"$curText", pos:(${el.x.round()},${el.y.round()}), size:${el.width.round()}x${el.height.round()}, bg:#${el.boxStyle.backgroundColor.toARGB32().toRadixString(16).toUpperCase()}, radius:${el.boxStyle.borderRadius.round()})',
+        );
+        continue;
+      }
+
+      final changes = <String>[];
+      if (origText != null && origText.isNotEmpty && curText.isNotEmpty && origText != curText) {
+        changes.add('텍스트 "$origText" -> "$curText"');
+      }
+      final origFs = (el.props['originalFontSize'] as num?)?.toDouble();
+      if (origFs != null && (el.textStyle.fontSize - origFs).abs() >= 0.5) {
+        changes.add('폰트크기 ${origFs.round()} -> ${el.textStyle.fontSize.round()}');
+      }
+      final origCol = el.props['originalColorHex'] as String?;
+      final curCol = el.textStyle.color.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase();
+      if (origCol != null && origCol != curCol) {
+        changes.add('텍스트색 #$origCol -> #$curCol');
+      }
+      final origBg = el.props['originalBgColorHex'] as String?;
+      final curBg = el.boxStyle.backgroundColor.toARGB32().toRadixString(16).padLeft(8, '0').toUpperCase();
+      if (origBg != null && origBg != curBg) {
+        changes.add('배경색 #$origBg -> #$curBg');
+      }
+      final origRad = (el.props['originalBorderRadius'] as num?)?.toDouble();
+      if (origRad != null && (el.boxStyle.borderRadius - origRad).abs() >= 0.5) {
+        changes.add('라운딩 ${origRad.round()} -> ${el.boxStyle.borderRadius.round()}');
+      }
+
+      if (changes.isNotEmpty) {
+        diffs.add('- [수정됨] "${el.name}" (${src.replaceAll(r'\', '/').split('/').last}): ${changes.join(', ')}');
+      }
+    }
+
+    if (diffs.isEmpty) return '';
+    return '[사용자가 캔버스에서 직접 편집한 Visual Diff 내역]:\n${diffs.join('\n')}';
+  }
+
+  /// List source files inside a Flutter/React/Unity project so AI can make coordinated multi-file edits.
+  static List<String> listProjectSourceFiles(String projectRoot, {int maxFiles = 60}) {
+    final normRoot = projectRoot.replaceAll(r'\', '/').replaceAll(RegExp(r'/+$'), '');
+    final result = <String>[];
+    final exts = {'.dart', '.tsx', '.ts', '.jsx', '.cs', '.json'};
+    for (final sub in ['lib', 'src', 'Assets/Scripts']) {
+      final dir = Directory('$normRoot/$sub');
+      if (!dir.existsSync()) continue;
+      for (final entity in dir.listSync(recursive: true)) {
+        if (entity is! File) continue;
+        final p = entity.path.replaceAll(r'\', '/');
+        if (p.contains('/.dart_tool/') || p.contains('/node_modules/') || p.contains('/build/')) continue;
+        final dot = p.lastIndexOf('.');
+        if (dot >= 0 && exts.contains(p.substring(dot).toLowerCase())) {
+          final rel = p.startsWith('$normRoot/') ? p.substring(normRoot.length + 1) : p;
+          result.add(rel);
+          if (result.length >= maxFiles) return result;
+        }
+      }
+    }
+    return result;
+  }
+
+  /// Run automatic static analysis verification (`flutter analyze` or `tsc --noEmit`) for the Self-Healing loop.
+  static Future<AiVerificationResult> runProjectVerification(String projectRoot) async {
+    final isFlutter = File('$projectRoot/pubspec.yaml').existsSync();
+    final isNode = File('$projectRoot/package.json').existsSync();
+
+    if (isFlutter) {
+      try {
+        final proc = await Process.run(
+          'flutter',
+          ['analyze', '--no-pub'],
+          workingDirectory: projectRoot,
+          runInShell: true,
+        ).timeout(const Duration(seconds: 60));
+        final out = '${proc.stdout}\n${proc.stderr}'.trim();
+        final ok = proc.exitCode == 0;
+        return AiVerificationResult(
+          passed: ok,
+          toolName: 'flutter analyze',
+          summary: ok ? '✅ flutter analyze 통과 (0 errors)' : '❌ flutter analyze 오류 발견',
+          rawOutput: out.length > 3000 ? out.substring(0, 3000) : out,
+        );
+      } catch (e) {
+        return AiVerificationResult(
+          passed: false,
+          toolName: 'flutter analyze',
+          summary: '⚠️ 검증 실행 실패: $e',
+          rawOutput: '$e',
+        );
+      }
+    }
+
+    if (isNode) {
+      try {
+        final proc = await Process.run(
+          'npx',
+          ['tsc', '--noEmit'],
+          workingDirectory: projectRoot,
+          runInShell: true,
+        ).timeout(const Duration(seconds: 60));
+        final out = '${proc.stdout}\n${proc.stderr}'.trim();
+        final ok = proc.exitCode == 0;
+        return AiVerificationResult(
+          passed: ok,
+          toolName: 'tsc --noEmit',
+          summary: ok ? '✅ TypeScript 타입 검사 통과' : '❌ TypeScript 컴파일 오류 발견',
+          rawOutput: out.length > 3000 ? out.substring(0, 3000) : out,
+        );
+      } catch (e) {
+        return AiVerificationResult(
+          passed: false,
+          toolName: 'tsc --noEmit',
+          summary: '⚠️ 검증 실행 실패: $e',
+          rawOutput: '$e',
+        );
+      }
+    }
+
+    return const AiVerificationResult(
+      passed: true,
+      toolName: 'none',
+      summary: 'ℹ️ 자동 검증 대상(pubspec.yaml / package.json) 없음',
+      rawOutput: '',
+    );
+  }
+
+  /// Build rich Flutter/React/Unity context prompt including current screen source file,
+  /// visual canvas diff manifest, project file tree, and multi-file patch protocol.
   static String buildSystemPrompt({
     String? sourceFilePath,
     String? sourceCode,
     String? selectedElementSummary,
+    String? visualDiffManifest,
+    List<String> projectFiles = const [],
   }) {
     final buf = StringBuffer();
-    buf.writeln('당신은 DeckStudio에 내장된 시니어 Flutter UI/UX & 코드 아키텍트 AI 에이전트입니다.');
-    buf.writeln('사용자는 현재 DeckStudio 캔버스에서 Flutter 앱 화면을 수동 편집하면서 동시에 당신에게 UI 수정, 디자인 개선, 버튼 기능/로직 연결을 요청하고 있습니다.');
+    buf.writeln('당신은 DeckStudio에 내장된 시니어 풀스택 UI/UX & 앱 개발 마무리 AI 에이전트입니다.');
+    buf.writeln('사용자는 DeckStudio 캔버스에서 Figma/3ds Max급 정밀 편집을 직접 수행한 뒤, 당신에게 다중 파일 코드 수정·기능 연결·개발 마무리를 맡깁니다.');
     buf.writeln('');
     buf.writeln('규칙:');
     buf.writeln('1. 한국어로 간결하고 명확하게 설명하세요.');
-    buf.writeln('2. 원본 Dart 파일을 수정해야 하는 요청이라면, 기존 import와 구조를 유지한 **완전한 수정본 전체 코드**를 반드시 ```dart ... ``` 블록 하나로 출력하세요. (생략 주석 `// ... 기존 코드 생략` 절대 금지)');
-    buf.writeln('3. 사용자가 버튼이나 새 컴포넌트의 기능 연결을 요청하면 실제 동작하는 Flutter 코드(setState, Navigator, showDialog, Riverpod 등)로 완성하세요.');
-    buf.writeln('4. 아래의 현재 회사 Figma 디자인 토큰 네이밍 규칙과 색상·폰트·라운딩·간격 토큰 값을 최우선으로 준수해 일관성 있는 UI 코드를 작성하세요.');
+    buf.writeln('2. 하나 이상의 파일을 정밀하게 수정할 때는 아래 멀티파일 Search/Replace 패치 형식을 우선 사용하세요:');
+    buf.writeln('<<<FILE: lib/screens/example.dart>>>');
+    buf.writeln('<<<SEARCH>>>');
+    buf.writeln('(원본에서 정확히 일치하는 기존 코드)');
+    buf.writeln('<<<REPLACE>>>');
+    buf.writeln('(수정된 새 코드)');
+    buf.writeln('<<<END>>>');
+    buf.writeln('새 파일을 생성할 때는 <<<SEARCH>>> 대신 <<<CONTENT>>> ... <<<END>>>를 사용하세요.');
+    buf.writeln('3. 단일 Dart 파일 전체 교체가 더 명확할 경우 ```dart ... ``` 블록 하나로 완전한 코드를 출력해도 됩니다. (생략 주석 절대 금지)');
+    buf.writeln('4. 사용자가 캔버스에서 추가·수정한 Visual Diff 내역이 있다면 이를 실제 동작하는 코드(상태관리, 라우팅, 이벤트, 디자인 토큰)로 완벽히 구현하세요.');
     buf.writeln('\n${DesignSystemSyncService.buildAiTokenContextSummary()}');
+    if (projectFiles.isNotEmpty) {
+      buf.writeln('\n[프로젝트 소스 파일 트리 (${projectFiles.length}개)]:\n${projectFiles.join('\n')}');
+    }
+    if (visualDiffManifest != null && visualDiffManifest.isNotEmpty) {
+      buf.writeln('\n$visualDiffManifest');
+    }
     if (sourceFilePath != null) {
       buf.writeln('\n[현재 활성 화면 파일]: $sourceFilePath');
     }
@@ -245,7 +544,7 @@ class AiAgentService {
     }
     if (sourceCode != null && sourceCode.isNotEmpty) {
       final clipped = sourceCode.length > 18000 ? '${sourceCode.substring(0, 18000)}\n// (truncated)' : sourceCode;
-      buf.writeln('\n[현재 원본 Dart 소스 코드]:\n```dart\n$clipped\n```');
+      buf.writeln('\n[현재 원본 소스 코드]:\n```dart\n$clipped\n```');
     }
     return buf.toString();
   }

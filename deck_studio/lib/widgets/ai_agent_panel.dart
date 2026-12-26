@@ -93,10 +93,19 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
             '${e.name} (type: ${e.type.name}, title: "${e.props['title'] ?? ''}", x:${e.x.round()}, y:${e.y.round()}, w:${e.width.round()}, h:${e.height.round()}, anchor:${e.horizontalAnchor.name}/${e.verticalAnchor.name})';
       }
 
+      final rootForAi = widget.projectRoot ??
+          (sourcePath != null ? FlutterProjectParser.findProjectRoot(File(sourcePath)) : null);
+      final visualDiff = AiAgentService.buildVisualDiffManifest(widget.activeSlide);
+      final projectFiles = (rootForAi != null && Directory(rootForAi).existsSync())
+          ? AiAgentService.listProjectSourceFiles(rootForAi)
+          : const <String>[];
+
       final systemPrompt = AiAgentService.buildSystemPrompt(
         sourceFilePath: sourcePath,
         sourceCode: sourceCode,
         selectedElementSummary: selectedSummary,
+        visualDiffManifest: visualDiff,
+        projectFiles: projectFiles,
       );
 
       final reply = await AiAgentService.sendPrompt(
@@ -104,14 +113,16 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
         systemPrompt: systemPrompt,
         history: _messages.sublist(0, _messages.length - 1),
         userMessage: text,
-        workingDirectory: widget.projectRoot,
+        workingDirectory: rootForAi,
       );
 
+      final patches = AiAgentService.extractFilePatches(reply);
       final dartCode = AiAgentService.extractDartCodeBlock(reply);
       final assistantMsg = AiChatMessage(
         role: 'assistant',
         content: reply,
         extractedDartCode: dartCode,
+        extractedPatches: patches,
       );
 
       if (!mounted) return;
@@ -121,9 +132,11 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
       });
       _scrollToBottom();
 
-      // If auto-apply is enabled and AI produced full Dart code, apply immediately!
-      if (_config.autoApplyCode && dartCode != null && sourcePath != null) {
-        await _applyCodeToSource(assistantMsg, sourcePath);
+      // If auto-apply is enabled, apply multi-file patches or full Dart code + verify automatically!
+      if (_config.autoApplyCode && patches.isNotEmpty && rootForAi != null) {
+        await _applyPatchesAndVerify(assistantMsg, rootForAi, autoSelfHeal: true);
+      } else if (_config.autoApplyCode && dartCode != null && sourcePath != null) {
+        await _applyCodeToSource(assistantMsg, sourcePath, autoSelfHeal: true);
       }
     } catch (e) {
       if (!mounted) return;
@@ -140,7 +153,69 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
     }
   }
 
-  Future<void> _applyCodeToSource(AiChatMessage msg, String sourceFilePath) async {
+  Future<void> _applyPatchesAndVerify(
+    AiChatMessage msg,
+    String projectRoot, {
+    bool autoSelfHeal = false,
+  }) async {
+    if (msg.extractedPatches.isEmpty) return;
+
+    // 1. Backup every target file before applying multi-file patches
+    final normRoot = projectRoot.replaceAll(r'\', '/').replaceAll(RegExp(r'/+$'), '');
+    final toBackup = msg.extractedPatches
+        .map((p) => '$normRoot/${p.relativePath.replaceAll(r'\', '/').replaceFirst(RegExp(r'^/+'), '')}')
+        .where((p) => File(p).existsSync())
+        .toSet()
+        .toList();
+
+    if (toBackup.isNotEmpty) {
+      VersionHistoryService.createSnapshot(
+        project: widget.currentProject,
+        projectRoot: projectRoot,
+        label: 'AI 멀티파일 패치 전 자동 백업',
+        summary: '${toBackup.length}개 파일 멀티패치 전 자동 보존',
+        filesToBackup: toBackup,
+      );
+    }
+
+    // 2. Apply patches
+    final res = AiAgentService.applyFilePatches(projectRoot: projectRoot, patches: msg.extractedPatches);
+    if (!mounted) return;
+    setState(() => msg.isApplied = res.hasChanges);
+
+    // 3. Verify with flutter analyze / tsc
+    final verify = await AiAgentService.runProjectVerification(projectRoot);
+    if (!mounted) return;
+    setState(() => msg.verificationResult = verify);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          res.failedReasons.isEmpty
+              ? '✨ ${res.appliedFiles.length}개 파일 패치 적용 완료! ${verify.summary}'
+              : '⚠️ ${res.appliedFiles.length}개 적용 / ${res.failedReasons.length}개 실패 (${res.failedReasons.first})',
+        ),
+        backgroundColor: verify.passed ? const Color(0xFF10B981) : Colors.orange,
+        duration: const Duration(seconds: 4),
+      ),
+    );
+
+    if (res.hasChanges) {
+      await widget.onRefreshLiveScreen();
+    }
+
+    if (!verify.passed && autoSelfHeal && mounted) {
+      await _sendMessage(
+        '방금 적용한 코드에서 `${verify.toolName}` 오류가 발생했습니다. 아래 오류 로그를 보고 멀티파일 패치로 즉시 수정해줘:\n\n${verify.rawOutput}',
+      );
+    }
+  }
+
+  Future<void> _applyCodeToSource(
+    AiChatMessage msg,
+    String sourceFilePath, {
+    bool autoSelfHeal = false,
+  }) async {
     final code = msg.extractedDartCode;
     if (code == null || !File(sourceFilePath).existsSync()) return;
 
@@ -160,20 +235,29 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
 
     setState(() => msg.isApplied = true);
 
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '✨ AI 코드가 ${File(sourceFilePath).uri.pathSegments.last}에 적용되었습니다! (이전 버전 자동 백업 완료) 화면을 갱신합니다...',
-          ),
-          backgroundColor: const Color(0xFF10B981),
-          duration: const Duration(seconds: 3),
+    // 3. Auto-verify via flutter analyze / tsc
+    final verify = await AiAgentService.runProjectVerification(root);
+    if (!mounted) return;
+    setState(() => msg.verificationResult = verify);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '✨ ${File(sourceFilePath).uri.pathSegments.last} 적용 완료! ${verify.summary}',
         ),
+        backgroundColor: verify.passed ? const Color(0xFF10B981) : Colors.orange,
+        duration: const Duration(seconds: 3),
+      ),
+    );
+
+    // 4. Trigger live screen re-capture so user immediately sees the real updated UI!
+    await widget.onRefreshLiveScreen();
+
+    if (!verify.passed && autoSelfHeal && mounted) {
+      await _sendMessage(
+        '방금 적용한 코드에서 `${verify.toolName}` 오류가 발생했습니다. 아래 오류를 수정한 패치를 작성해줘:\n\n${verify.rawOutput}',
       );
     }
-
-    // 3. Trigger live screen re-capture so user immediately sees the real updated UI!
-    await widget.onRefreshLiveScreen();
   }
 
   void _openSettingsDialog() {
@@ -549,6 +633,8 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
+                  _buildQuickChip('🚀 편집 내역 AI 개발 마무리', '방금 내가 캔버스에서 직접 편집·추가한 Visual Diff 내역을 원본 프로젝트 코드(필요시 멀티파일 패치)에 반영하고 동작하는 로직까지 마무리해줘.'),
+                  const SizedBox(width: 6),
                   _buildQuickChip('✨ 다크 UI 고급화', '현재 화면의 카드와 버튼 디자인을 더 세련된 다크 글래스모피즘 스타일로 다듬어 전체 Dart 코드를 작성해줘.'),
                   const SizedBox(width: 6),
                   _buildQuickChip('🔗 버튼 로직 연결', '현재 선택된 버튼이나 주요 액션 버튼에 실제 동작하는 다이얼로그/스낵바 인터랙션 코드를 연결해줘.'),
@@ -599,7 +685,60 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
                           msg.content,
                           style: const TextStyle(color: Colors.white, fontSize: 11.5, height: 1.45),
                         ),
-                        if (msg.extractedDartCode != null && activeSource != null) ...[
+                        if (msg.extractedPatches.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF111827),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: const Color(0xFF38BDF8).withValues(alpha: 0.4)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '📦 멀티파일 패치 미리보기 (${msg.extractedPatches.length}건)',
+                                  style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 10.5, fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 4),
+                                ...msg.extractedPatches.map(
+                                  (p) => Padding(
+                                    padding: const EdgeInsets.only(bottom: 2),
+                                    child: Text(
+                                      '• ${p.relativePath}  (+${p.addedLines} / -${p.removedLines})',
+                                      style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 10, fontFamily: 'monospace'),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: (msg.isApplied || (widget.projectRoot == null && activeSource == null))
+                                        ? null
+                                        : () {
+                                            final root = widget.projectRoot ??
+                                                FlutterProjectParser.findProjectRoot(File(activeSource!));
+                                            _applyPatchesAndVerify(msg, root);
+                                          },
+                                    icon: Icon(msg.isApplied ? Icons.check_circle_rounded : Icons.bolt_rounded, size: 15),
+                                    label: Text(
+                                      msg.isApplied ? '멀티파일 패치 적용 완료' : '멀티파일 패치 적용 & 자동 검증',
+                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF0052FF),
+                                      foregroundColor: Colors.white,
+                                      padding: const EdgeInsets.symmetric(vertical: 8),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else if (msg.extractedDartCode != null && activeSource != null) ...[
                           const SizedBox(height: 8),
                           SizedBox(
                             width: double.infinity,
@@ -607,7 +746,7 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
                               onPressed: msg.isApplied ? null : () => _applyCodeToSource(msg, activeSource),
                               icon: Icon(msg.isApplied ? Icons.check_circle_rounded : Icons.auto_fix_high_rounded, size: 15),
                               label: Text(
-                                msg.isApplied ? '적용 & 화면 갱신 완료' : '원본 앱에 코드 적용 & 화면 갱신',
+                                msg.isApplied ? '적용 & 화면 갱신 완료' : '원본 앱에 코드 적용 & 자동 검증',
                                 style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800),
                               ),
                               style: ElevatedButton.styleFrom(
@@ -617,6 +756,45 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
                                 disabledForegroundColor: const Color(0xFF6EE7B7),
                                 padding: const EdgeInsets.symmetric(vertical: 8),
                               ),
+                            ),
+                          ),
+                        ],
+                        if (msg.verificationResult != null) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(7),
+                            decoration: BoxDecoration(
+                              color: msg.verificationResult!.passed
+                                  ? const Color(0xFF064E3B).withValues(alpha: 0.5)
+                                  : const Color(0xFF7F1D1D).withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  msg.verificationResult!.summary,
+                                  style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.bold),
+                                ),
+                                if (!msg.verificationResult!.passed) ...[
+                                  const SizedBox(height: 4),
+                                  OutlinedButton.icon(
+                                    onPressed: _isSending
+                                        ? null
+                                        : () => _sendMessage(
+                                              '아래 `${msg.verificationResult!.toolName}` 오류를 멀티파일 패치로 즉시 수정해줘:\n\n${msg.verificationResult!.rawOutput}',
+                                            ),
+                                    icon: const Icon(Icons.healing_rounded, size: 13),
+                                    label: const Text('AI 자가수정 (Self-Heal)', style: TextStyle(fontSize: 10.5)),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFFFCA5A5),
+                                      side: const BorderSide(color: Color(0xFFF87171)),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ],

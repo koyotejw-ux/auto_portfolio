@@ -33,12 +33,14 @@ class _Studio3DModalState extends State<Studio3DModal> {
   late Scene3DProject _project;
   String? _selectedObjectId;
 
-  // Interactive 3D Orbit Camera + Wireframe + Pan
+  // Interactive 3D Orbit Camera + Wireframe + Pan + 3ds Max Snapping
   double _yaw = -0.65;
   double _pitch = 0.42;
   double _zoom = 1.0;
   Offset _panOffset = Offset.zero;
   bool _wireframeMode = false;
+  bool _gridSnap = false;
+  bool _angleSnap = false;
 
   // 3D Scene Undo / Redo Snapshot Stacks
   final List<String> _undoStack = [];
@@ -205,33 +207,6 @@ class _Studio3DModalState extends State<Studio3DModal> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('노멀맵 PNG 생성 오류: $e'), backgroundColor: Colors.redAccent),
-      );
-    }
-  }
-
-  Future<void> _bakePaintStrokesToNormalMap(Scene3DObject obj) async {
-    if (obj.paintStrokes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('먼저 UV 캔버스에 브러시로 요철을 그려주세요.'), backgroundColor: Colors.orange),
-      );
-      return;
-    }
-    try {
-      final texDir = '${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures';
-      _recordUndo();
-      final outPath = await Studio3DService.bakePaintStrokesToNormalMapToDisk(obj, texDir, size: 256);
-      if (!mounted) return;
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('✅ 브러시 페인트 → 노멀맵 PNG(256x256) 변환 및 적용 완료!\n$outPath'),
-          backgroundColor: const Color(0xFF8B5CF6),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('페인트 노멀맵 변환 오류: $e'), backgroundColor: Colors.redAccent),
       );
     }
   }
@@ -1499,21 +1474,6 @@ class _Studio3DModalState extends State<Studio3DModal> {
                 ),
                 const SizedBox(height: 6),
                 _sliderRow('굵기', _paintWidth, 2, 36, (v) => setState(() => _paintWidth = v)),
-                const SizedBox(height: 6),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
-                    onPressed: () => _bakePaintStrokesToNormalMap(obj),
-                    icon: const Icon(Icons.auto_fix_high_rounded, size: 13),
-                    label: const Text('페인트 → 노멀맵 변환', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFC4B5FD),
-                      side: const BorderSide(color: Color(0xFF7C3AED)),
-                      padding: const EdgeInsets.symmetric(vertical: 7),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                    ),
-                  ),
-                ),
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
@@ -1536,7 +1496,7 @@ class _Studio3DModalState extends State<Studio3DModal> {
           ),
           onChanged: (v) => setState(() => obj.name = v),
         ),
-        if (obj.meshType == Mesh3DType.customObj && obj.customFaces.isNotEmpty) ...[
+        if (obj.meshType != Mesh3DType.light && obj.meshType != Mesh3DType.camera) ...[
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(8),
@@ -1549,41 +1509,50 @@ class _Studio3DModalState extends State<Studio3DModal> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '커스텀 메시 (정점 ${obj.customVertices.length} · 면 ${obj.customFaces.length})',
+                  obj.meshType == Mesh3DType.customObj
+                      ? '3ds Max Edit Poly (정점 ${obj.customVertices.length} · 면 ${obj.customFaces.length})'
+                      : '3ds Max Edit Poly / Modifier Stack',
                   style: const TextStyle(color: Color(0xFF7DD3FC), fontSize: 10.5, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  spacing: 4,
+                  runSpacing: 4,
                   children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          _recordUndo();
-                          setState(() => Studio3DService.flipNormals(obj));
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFF475569)),
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                        ),
-                        child: const Text('노멀 반전', style: TextStyle(fontSize: 10.5)),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          _recordUndo();
-                          setState(() => Studio3DService.subdivideMesh(obj));
-                        },
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF38BDF8),
-                          side: const BorderSide(color: Color(0xFF38BDF8)),
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                        ),
-                        child: const Text('메시 세분화', style: TextStyle(fontSize: 10.5)),
-                      ),
-                    ),
+                    _modBtn('Extrude', () {
+                      _recordUndo();
+                      setState(() => Studio3DService.extrudeFace(obj, 0, 0.25));
+                    }),
+                    _modBtn('Bevel', () {
+                      _recordUndo();
+                      setState(() => Studio3DService.bevelMesh(obj));
+                    }),
+                    _modBtn('Twist 45°', () {
+                      _recordUndo();
+                      setState(() => Studio3DService.applyTwistModifier(obj, 45));
+                    }),
+                    _modBtn('Taper', () {
+                      _recordUndo();
+                      setState(() => Studio3DService.applyTaperModifier(obj, 0.35));
+                    }),
+                    _modBtn('Spherify', () {
+                      _recordUndo();
+                      setState(() => Studio3DService.applySpherifyModifier(obj, 0.45));
+                    }),
+                    _modBtn('세분화', () {
+                      _recordUndo();
+                      setState(() {
+                        Studio3DService.convertPrimitiveToEditablePoly(obj);
+                        Studio3DService.subdivideMesh(obj);
+                      });
+                    }),
+                    _modBtn('노멀 반전', () {
+                      _recordUndo();
+                      setState(() {
+                        Studio3DService.convertPrimitiveToEditablePoly(obj);
+                        Studio3DService.flipNormals(obj);
+                      });
+                    }),
                   ],
                 ),
               ],
@@ -1591,15 +1560,68 @@ class _Studio3DModalState extends State<Studio3DModal> {
           ),
         ],
         const SizedBox(height: 12),
-        const Text('위치 (Position)', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11)),
-        _sliderRow('X', obj.posX, -5, 5, (v) => setState(() => obj.posX = v)),
-        _sliderRow('Y', obj.posY, -3, 5, (v) => setState(() => obj.posY = v)),
-        _sliderRow('Z', obj.posZ, -5, 5, (v) => setState(() => obj.posZ = v)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Expanded(
+              child: Text(
+                '위치 (Position)',
+                style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(4),
+                  onTap: () => setState(() => _gridSnap = !_gridSnap),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: _gridSnap ? const Color(0xFF0C8CE9) : const Color(0xFF383838),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text('스냅 0.25', style: TextStyle(color: Colors.white, fontSize: 9.5)),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                InkWell(
+                  borderRadius: BorderRadius.circular(4),
+                  onTap: () => setState(() => _angleSnap = !_angleSnap),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: _angleSnap ? const Color(0xFF7C3AED) : const Color(0xFF383838),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text('각도 15°', style: TextStyle(color: Colors.white, fontSize: 9.5)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        _sliderRow('X', obj.posX, -5, 5, (v) => setState(() => obj.posX = _gridSnap ? (v * 4).round() / 4.0 : v)),
+        _sliderRow('Y', obj.posY, -3, 5, (v) => setState(() => obj.posY = _gridSnap ? (v * 4).round() / 4.0 : v)),
+        _sliderRow('Z', obj.posZ, -5, 5, (v) => setState(() => obj.posZ = _gridSnap ? (v * 4).round() / 4.0 : v)),
         const SizedBox(height: 8),
         const Text('회전 (Rotation °)', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11)),
-        _sliderRow('RX', obj.rotX, -180, 180, (v) => setState(() => obj.rotX = v)),
-        _sliderRow('RY', obj.rotY, -180, 180, (v) => setState(() => obj.rotY = v)),
-        _sliderRow('RZ', obj.rotZ, -180, 180, (v) => setState(() => obj.rotZ = v)),
+        _sliderRow('RX', obj.rotX, -180, 180, (v) => setState(() => obj.rotX = _angleSnap ? (v / 15).round() * 15.0 : v)),
+        _sliderRow('RY', obj.rotY, -180, 180, (v) => setState(() => obj.rotY = _angleSnap ? (v / 15).round() * 15.0 : v)),
+        _sliderRow('RZ', obj.rotZ, -180, 180, (v) => setState(() => obj.rotZ = _angleSnap ? (v / 15).round() * 15.0 : v)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            _modBtn('Persp', () => setState(() { _yaw = -0.65; _pitch = 0.42; _panOffset = Offset.zero; })),
+            _modBtn('Top', () => setState(() { _yaw = 0.0; _pitch = 1.48; _panOffset = Offset.zero; })),
+            _modBtn('Front', () => setState(() { _yaw = 0.0; _pitch = 0.0; _panOffset = Offset.zero; })),
+            _modBtn('Right', () => setState(() { _yaw = 1.57; _pitch = 0.0; _panOffset = Offset.zero; })),
+          ],
+        ),
         const SizedBox(height: 8),
         const Text('크기 (Scale)', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 11)),
         _sliderRow('W', obj.scaleX, 0.2, 8, (v) => setState(() => obj.scaleX = v)),
@@ -1845,6 +1867,22 @@ class _Studio3DModalState extends State<Studio3DModal> {
     );
   }
 
+  Widget _modBtn(String label, VoidCallback onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(5),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: const Color(0xFF334155),
+          borderRadius: BorderRadius.circular(5),
+          border: Border.all(color: const Color(0xFF475569)),
+        ),
+        child: Text(label, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+
   Widget _sliderRow(String label, double value, double min, double max, ValueChanged<double> onChanged) {
     return Row(
       children: [
@@ -1882,16 +1920,7 @@ class _Face3D {
   final double depth;
   final Color color;
   final bool isSelected;
-  final double normalBumpIntensity;
-  final String normalPattern;
-  _Face3D(
-    this.pts,
-    this.depth,
-    this.color,
-    this.isSelected, {
-    this.normalBumpIntensity = 0.0,
-    this.normalPattern = 'none',
-  });
+  _Face3D(this.pts, this.depth, this.color, this.isSelected);
 }
 
 /// Real-time 3D Perspective Projection Viewport with Z-sorting, Lambert shading, and 3D floor grid.
@@ -1984,16 +2013,8 @@ class _Viewport3DPainter extends CustomPainter {
           }
           if (!valid) continue;
           depth /= f.length;
-          final bump = _normalBumpShadeDelta(o, fIdx);
-          final shade = (0.58 + (fIdx % 5) * 0.08 + o.material.emissive * 0.25 + bump).clamp(0.25, 1.0);
-          faces.add(_Face3D(
-            pts,
-            depth,
-            _shadeColor(baseColor, shade),
-            isSel,
-            normalBumpIntensity: o.material.hasNormalMap ? o.material.normalStrength : 0.0,
-            normalPattern: o.material.normalPattern,
-          ));
+          final shade = (0.58 + (fIdx % 5) * 0.08 + o.material.emissive * 0.25).clamp(0.3, 1.0);
+          faces.add(_Face3D(pts, depth, _shadeColor(baseColor, shade), isSel));
         }
         continue;
       }
@@ -2096,15 +2117,12 @@ class _Viewport3DPainter extends CustomPainter {
       for (int f = 0; f < 6; f++) {
         final idx = quadIdx[f];
         final depth = (verts[idx[0]].z + verts[idx[1]].z + verts[idx[2]].z + verts[idx[3]].z) / 4.0;
-        final bump = _normalBumpShadeDelta(o, f);
-        final shade = (faceShades[f] + o.material.emissive * 0.25 + bump).clamp(0.25, 1.0);
+        final shade = (faceShades[f] + o.material.emissive * 0.25).clamp(0.3, 1.0);
         faces.add(_Face3D(
           idx.map((vi) => _project(verts[vi], size)).toList(),
           depth,
           _shadeColor(baseColor, shade),
           isSel,
-          normalBumpIntensity: o.material.hasNormalMap ? o.material.normalStrength : 0.0,
-          normalPattern: o.material.normalPattern,
         ));
       }
     }
@@ -2118,29 +2136,6 @@ class _Viewport3DPainter extends CustomPainter {
       path.close();
       if (!wireframeMode) {
         canvas.drawPath(path, Paint()..color = f.color);
-        // Real-time Normal Map surface micro-relief shading lines on quad faces
-        if (f.normalBumpIntensity > 0.05 && f.pts.length >= 4) {
-          final alpha = (f.normalBumpIntensity * 0.14).clamp(0.04, 0.36);
-          final hiPaint = Paint()
-            ..color = Colors.white.withValues(alpha: alpha)
-            ..strokeWidth = 1.0;
-          final loPaint = Paint()
-            ..color = Colors.black.withValues(alpha: alpha)
-            ..strokeWidth = 1.0;
-          final steps = f.normalPattern == 'grid' || f.normalPattern == 'carbon' ? 4 : 3;
-          for (int k = 1; k < steps; k++) {
-            final t = k / steps;
-            final a = Offset.lerp(f.pts[0], f.pts[3], t)!;
-            final b = Offset.lerp(f.pts[1], f.pts[2], t)!;
-            canvas.drawLine(a, b, hiPaint);
-            canvas.drawLine(a + const Offset(0, 1.2), b + const Offset(0, 1.2), loPaint);
-            if (f.normalPattern == 'brick' || f.normalPattern == 'grid' || f.normalPattern == 'carbon') {
-              final c = Offset.lerp(f.pts[0], f.pts[1], t)!;
-              final d = Offset.lerp(f.pts[3], f.pts[2], t)!;
-              canvas.drawLine(c, d, loPaint);
-            }
-          }
-        }
       }
       canvas.drawPath(
         path,
@@ -2173,13 +2168,6 @@ class _Viewport3DPainter extends CustomPainter {
         );
       }
     }
-  }
-
-  double _normalBumpShadeDelta(Scene3DObject o, int faceIdx) {
-    if (!o.material.hasNormalMap || o.material.normalStrength <= 0.01) return 0.0;
-    final sign = o.material.normalFlipY ? -1.0 : 1.0;
-    final wave = math.sin(yaw * 2.0 + pitch * 1.5 + faceIdx * 1.37) * sign;
-    return (wave * 0.09 * o.material.normalStrength).clamp(-0.22, 0.22);
   }
 
   Color _shadeColor(Color c, double factor) {
