@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../models/deck_model.dart';
 import '../utils/figma_url_import_service.dart';
@@ -15,7 +16,7 @@ class _FigmaImportModalState extends State<FigmaImportModal> {
   final TextEditingController _urlCtrl = TextEditingController();
   final TextEditingController _tokenCtrl = TextEditingController();
   bool _isLoading = false;
-  String _status = 'Figma 파일 또는 프레임 주소(URL)를 붙여넣으면 레이어·텍스트·오토레이아웃을 그대로 가져옵니다.';
+  String _status = 'Figma URL(REST API) 또는 로컬 파일(.svg / .json / .fig)을 불러와 레이어·텍스트·벡터·이미지를 그대로 편집합니다.';
 
   @override
   void initState() {
@@ -57,6 +58,38 @@ class _FigmaImportModalState extends State<FigmaImportModal> {
     }
   }
 
+  Future<void> _startLocalFileImport() async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: '로컬 Figma 파일 (.svg / .json / .fig) 선택',
+      type: FileType.custom,
+      allowedExtensions: ['svg', 'json', 'fig'],
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+
+    setState(() {
+      _isLoading = true;
+      _status = '📂 로컬 파일 분석 중: ${picked.first.name}';
+    });
+
+    try {
+      final project = await FigmaUrlImportService.importFromLocalFile(
+        picked.first.path!,
+        onLog: (m) {
+          if (mounted) setState(() => _status = m);
+        },
+      );
+      if (!mounted) return;
+      widget.onImported(project);
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _status = '❌ 로컬 파일 가져오기 실패: $e';
+      });
+    }
+  }
+
   @override
   void dispose() {
     _urlCtrl.dispose();
@@ -85,7 +118,7 @@ class _FigmaImportModalState extends State<FigmaImportModal> {
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFA259FF).withOpacity(0.18),
+                      color: const Color(0xFFA259FF).withValues(alpha: 0.18),
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(Icons.design_services_rounded, color: Color(0xFFA259FF), size: 20),
@@ -169,10 +202,22 @@ class _FigmaImportModalState extends State<FigmaImportModal> {
                     child: const Text('취소', style: TextStyle(color: Color(0xFF94A3B8))),
                   ),
                   const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    onPressed: _isLoading ? null : _startLocalFileImport,
+                    icon: const Icon(Icons.folder_open_rounded, size: 15),
+                    label: const Text('로컬 파일 (.svg/.json/.fig)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF38BDF8),
+                      side: const BorderSide(color: Color(0xFF38BDF8)),
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   ElevatedButton.icon(
                     onPressed: _isLoading ? null : _startImport,
                     icon: Icon(_isLoading ? Icons.hourglass_top_rounded : Icons.cloud_download_rounded, size: 16),
-                    label: Text(_isLoading ? 'Figma 레이어 가져오는 중...' : 'Figma 레이어 가져오기', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                    label: Text(_isLoading ? 'Figma 레이어 가져오는 중...' : 'Figma URL 가져오기', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFA259FF),
                       foregroundColor: Colors.white,

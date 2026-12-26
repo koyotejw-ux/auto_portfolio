@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'ai_agent_service.dart';
 
 enum Engine3DType {
@@ -775,6 +776,103 @@ animate();
     return [x + o.posX, y + o.posY, z + o.posZ];
   }
 
+  static Scene3DObject? _buildNormalizedCustomObject({
+    required String baseName,
+    required List<List<double>> rawVerts,
+    required List<List<int>> faces,
+    PbrMaterial3D? material,
+  }) {
+    if (rawVerts.isEmpty || faces.isEmpty) return null;
+
+    double minX = rawVerts[0][0], maxX = rawVerts[0][0];
+    double minY = rawVerts[0][1], maxY = rawVerts[0][1];
+    double minZ = rawVerts[0][2], maxZ = rawVerts[0][2];
+    for (final v in rawVerts) {
+      if (v[0] < minX) minX = v[0];
+      if (v[0] > maxX) maxX = v[0];
+      if (v[1] < minY) minY = v[1];
+      if (v[1] > maxY) maxY = v[1];
+      if (v[2] < minZ) minZ = v[2];
+      if (v[2] > maxZ) maxZ = v[2];
+    }
+    final cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
+    final maxExtent = math.max(maxX - minX, math.max(maxY - minY, maxZ - minZ)).clamp(0.001, double.infinity);
+    final normVerts = rawVerts
+        .map((v) => [(v[0] - cx) / maxExtent * 1.4, (v[1] - cy) / maxExtent * 1.4, (v[2] - cz) / maxExtent * 1.4])
+        .toList();
+
+    return Scene3DObject(
+      id: 'obj_import_${DateTime.now().microsecondsSinceEpoch}',
+      name: '$baseName (Imported)',
+      meshType: Mesh3DType.customObj,
+      posY: 0.2,
+      scaleX: 1.5,
+      scaleY: 1.5,
+      scaleZ: 1.5,
+      material: material ?? PbrMaterial3D(name: '${baseName}_Mat', albedoColor: 0xFF38BDF8, metallic: 0.25, roughness: 0.4),
+      customVertices: normVerts,
+      customFaces: faces.take(2400).toList(),
+    );
+  }
+
+  /// Universal 3D model importer supporting `.obj`, `.stl` (ASCII & Binary), `.gltf`, `.glb`, `.ply`.
+  static Scene3DObject? import3DModelFile(String filePath) {
+    final lower = filePath.toLowerCase();
+    if (lower.endsWith('.obj')) return importObjFile(filePath);
+    if (lower.endsWith('.stl')) return importStlFile(filePath);
+    if (lower.endsWith('.gltf')) return importGltfFile(filePath);
+    if (lower.endsWith('.glb')) return importGlbFile(filePath);
+    if (lower.endsWith('.ply')) return importPlyFile(filePath);
+    return null;
+  }
+
+  /// Async 3D model importer that also supports `.fbx`, `.blend`, `.dae` via local Blender CLI fallback.
+  static Future<Scene3DObject?> import3DModelFileAsync(String filePath) async {
+    final direct = import3DModelFile(filePath);
+    if (direct != null) return direct;
+
+    final lower = filePath.toLowerCase();
+    if (lower.endsWith('.fbx') || lower.endsWith('.blend') || lower.endsWith('.dae')) {
+      final blender = detectBlenderExecutable();
+      if (blender == null) return null;
+      final tmpDir = Directory.systemTemp.createTempSync('deck3d_blender_imp_');
+      try {
+        final outObj = '${tmpDir.path}/converted.obj'.replaceAll(r'\', '/');
+        final srcPath = filePath.replaceAll(r'\', '/');
+        String importCmd;
+        if (lower.endsWith('.fbx')) {
+          importCmd = 'bpy.ops.import_scene.fbx(filepath=r"$srcPath")';
+        } else if (lower.endsWith('.dae')) {
+          importCmd = 'bpy.ops.wm.collada_import(filepath=r"$srcPath")';
+        } else {
+          importCmd = 'bpy.ops.wm.open_mainfile(filepath=r"$srcPath")';
+        }
+        final py = '''
+import bpy
+bpy.ops.wm.read_factory_settings(use_empty=True)
+$importCmd
+try:
+    bpy.ops.wm.obj_export(filepath=r"$outObj")
+except Exception:
+    bpy.ops.export_scene.obj(filepath=r"$outObj")
+''';
+        final pyFile = File('${tmpDir.path}/convert.py')..writeAsStringSync(py);
+        await Process.run(blender, ['--background', '--python', pyFile.path]);
+        if (File(outObj).existsSync()) {
+          final imported = importObjFile(outObj);
+          if (imported != null) {
+            final baseName = filePath.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.[^.]+$'), '');
+            imported.name = '$baseName (Imported)';
+          }
+          return imported;
+        }
+      } finally {
+        if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
+      }
+    }
+    return null;
+  }
+
   /// Import an external Wavefront .obj 3D model file into a Scene3DObject (auto-centered & normalized)
   static Scene3DObject? importObjFile(String filePath) {
     final file = File(filePath);
@@ -814,39 +912,552 @@ animate();
       }
     }
 
-    if (rawVerts.isEmpty || faces.isEmpty) return null;
-
-    // Normalize to fit inside [-0.7, 0.7] centered at origin
-    double minX = rawVerts[0][0], maxX = rawVerts[0][0];
-    double minY = rawVerts[0][1], maxY = rawVerts[0][1];
-    double minZ = rawVerts[0][2], maxZ = rawVerts[0][2];
-    for (final v in rawVerts) {
-      if (v[0] < minX) minX = v[0];
-      if (v[0] > maxX) maxX = v[0];
-      if (v[1] < minY) minY = v[1];
-      if (v[1] > maxY) maxY = v[1];
-      if (v[2] < minZ) minZ = v[2];
-      if (v[2] > maxZ) maxZ = v[2];
-    }
-    final cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, cz = (minZ + maxZ) / 2;
-    final maxExtent = math.max(maxX - minX, math.max(maxY - minY, maxZ - minZ)).clamp(0.001, double.infinity);
-    final normVerts = rawVerts
-        .map((v) => [(v[0] - cx) / maxExtent * 1.4, (v[1] - cy) / maxExtent * 1.4, (v[2] - cz) / maxExtent * 1.4])
-        .toList();
-
     final baseName = file.path.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.obj$', caseSensitive: false), '');
-    return Scene3DObject(
-      id: 'obj_import_${DateTime.now().microsecondsSinceEpoch}',
-      name: '$baseName (Imported)',
-      meshType: Mesh3DType.customObj,
-      posY: 0.2,
-      scaleX: 1.5,
-      scaleY: 1.5,
-      scaleZ: 1.5,
-      material: PbrMaterial3D(name: '${baseName}_Mat', albedoColor: 0xFF38BDF8, metallic: 0.25, roughness: 0.4),
-      customVertices: normVerts,
-      customFaces: faces.take(1200).toList(),
+    return _buildNormalizedCustomObject(baseName: baseName, rawVerts: rawVerts, faces: faces);
+  }
+
+  /// Import an external `.stl` 3D model file (both ASCII STL and Binary STL supported).
+  static Scene3DObject? importStlFile(String filePath) {
+    final file = File(filePath);
+    if (!file.existsSync()) return null;
+    final bytes = file.readAsBytesSync();
+    if (bytes.length < 15) return null;
+
+    final rawVerts = <List<double>>[];
+    final faces = <List<int>>[];
+    final vertIndexMap = <String, int>{};
+
+    int addVert(double x, double y, double z) {
+      final key = '${(x * 10000).round()}_${(y * 10000).round()}_${(z * 10000).round()}';
+      return vertIndexMap.putIfAbsent(key, () {
+        final idx = rawVerts.length;
+        rawVerts.add([x, y, z]);
+        return idx;
+      });
+    }
+
+    bool isBinary = false;
+    if (bytes.length >= 84) {
+      final bd = ByteData.sublistView(bytes);
+      final triCount = bd.getUint32(80, Endian.little);
+      if (84 + triCount * 50 == bytes.length && triCount > 0) {
+        isBinary = true;
+      }
+    }
+
+    if (isBinary) {
+      final bd = ByteData.sublistView(bytes);
+      final triCount = bd.getUint32(80, Endian.little);
+      int offset = 84;
+      for (int t = 0; t < triCount && offset + 50 <= bytes.length; t++) {
+        // skip 12-byte normal
+        final v0 = addVert(
+          bd.getFloat32(offset + 12, Endian.little),
+          bd.getFloat32(offset + 16, Endian.little),
+          bd.getFloat32(offset + 20, Endian.little),
+        );
+        final v1 = addVert(
+          bd.getFloat32(offset + 24, Endian.little),
+          bd.getFloat32(offset + 28, Endian.little),
+          bd.getFloat32(offset + 32, Endian.little),
+        );
+        final v2 = addVert(
+          bd.getFloat32(offset + 36, Endian.little),
+          bd.getFloat32(offset + 40, Endian.little),
+          bd.getFloat32(offset + 44, Endian.little),
+        );
+        faces.add([v0, v1, v2]);
+        offset += 50;
+      }
+    } else {
+      final text = utf8.decode(bytes, allowMalformed: true);
+      final curTri = <int>[];
+      for (final rawLine in const LineSplitter().convert(text)) {
+        final line = rawLine.trim();
+        if (line.toLowerCase().startsWith('vertex ')) {
+          final parts = line.split(RegExp(r'\s+'));
+          if (parts.length >= 4) {
+            final x = double.tryParse(parts[1]);
+            final y = double.tryParse(parts[2]);
+            final z = double.tryParse(parts[3]);
+            if (x != null && y != null && z != null) {
+              curTri.add(addVert(x, y, z));
+              if (curTri.length == 3) {
+                faces.add(List<int>.from(curTri));
+                curTri.clear();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    final baseName = file.path.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.stl$', caseSensitive: false), '');
+    return _buildNormalizedCustomObject(baseName: baseName, rawVerts: rawVerts, faces: faces);
+  }
+
+  /// Import an external `.gltf` (glTF 2.0 JSON with embedded base64 or external `.bin` buffer).
+  static Scene3DObject? importGltfFile(String filePath) {
+    final file = File(filePath);
+    if (!file.existsSync()) return null;
+    try {
+      final json = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      final baseDir = file.parent.path;
+      final baseName = file.path.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.gltf$', caseSensitive: false), '');
+      return _parseGltfJsonAndBuffers(json, baseName: baseName, baseDir: baseDir);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Import an external `.glb` (glTF 2.0 Binary container).
+  static Scene3DObject? importGlbFile(String filePath) {
+    final file = File(filePath);
+    if (!file.existsSync()) return null;
+    try {
+      final bytes = file.readAsBytesSync();
+      if (bytes.length < 20) return null;
+      final bd = ByteData.sublistView(bytes);
+      final magic = bd.getUint32(0, Endian.little);
+      if (magic != 0x46546C67) return null; // 'glTF'
+
+      Map<String, dynamic>? gltfJson;
+      Uint8List? binChunk;
+      int offset = 12;
+      while (offset + 8 <= bytes.length) {
+        final chunkLen = bd.getUint32(offset, Endian.little);
+        final chunkType = bd.getUint32(offset + 4, Endian.little);
+        offset += 8;
+        if (offset + chunkLen > bytes.length) break;
+        final slice = bytes.sublist(offset, offset + chunkLen);
+        if (chunkType == 0x4E4F534A) {
+          // JSON
+          gltfJson = jsonDecode(utf8.decode(slice)) as Map<String, dynamic>;
+        } else if (chunkType == 0x004E4942) {
+          // BIN
+          binChunk = slice;
+        }
+        offset += chunkLen;
+      }
+      if (gltfJson == null) return null;
+      final baseName = file.path.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.glb$', caseSensitive: false), '');
+      return _parseGltfJsonAndBuffers(gltfJson, baseName: baseName, embeddedBin: binChunk);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Scene3DObject? _parseGltfJsonAndBuffers(
+    Map<String, dynamic> json, {
+    required String baseName,
+    String? baseDir,
+    Uint8List? embeddedBin,
+  }) {
+    final buffers = <Uint8List>[];
+    final rawBuffers = (json['buffers'] as List?) ?? [];
+    for (int i = 0; i < rawBuffers.length; i++) {
+      final b = rawBuffers[i] as Map?;
+      final uri = b?['uri']?.toString();
+      if (uri == null || uri.isEmpty) {
+        buffers.add(embeddedBin ?? Uint8List(0));
+      } else if (uri.startsWith('data:')) {
+        final comma = uri.indexOf(',');
+        buffers.add(comma >= 0 ? base64Decode(uri.substring(comma + 1)) : Uint8List(0));
+      } else if (baseDir != null) {
+        final f = File('$baseDir/$uri');
+        buffers.add(f.existsSync() ? f.readAsBytesSync() : Uint8List(0));
+      } else {
+        buffers.add(Uint8List(0));
+      }
+    }
+
+    final bufferViews = (json['bufferViews'] as List?) ?? [];
+    final accessors = (json['accessors'] as List?) ?? [];
+    final meshes = (json['meshes'] as List?) ?? [];
+
+    final rawVerts = <List<double>>[];
+    final faces = <List<int>>[];
+
+    for (final m in meshes) {
+      if (m is! Map) continue;
+      final primitives = (m['primitives'] as List?) ?? [];
+      for (final p in primitives) {
+        if (p is! Map) continue;
+        final attrs = p['attributes'] as Map?;
+        final posIdx = (attrs?['POSITION'] as num?)?.toInt();
+        if (posIdx == null || posIdx >= accessors.length) continue;
+
+        final posAcc = accessors[posIdx] as Map;
+        final bvIdx = (posAcc['bufferView'] as num?)?.toInt();
+        if (bvIdx == null || bvIdx >= bufferViews.length) continue;
+        final bv = bufferViews[bvIdx] as Map;
+        final bufIdx = (bv['buffer'] as num?)?.toInt() ?? 0;
+        if (bufIdx >= buffers.length) continue;
+
+        final buf = buffers[bufIdx];
+        final bd = ByteData.sublistView(buf);
+        final baseOffset = ((bv['byteOffset'] as num?)?.toInt() ?? 0) + ((posAcc['byteOffset'] as num?)?.toInt() ?? 0);
+        final stride = (bv['byteStride'] as num?)?.toInt() ?? 12;
+        final count = (posAcc['count'] as num?)?.toInt() ?? 0;
+
+        final vertBase = rawVerts.length;
+        for (int i = 0; i < count; i++) {
+          final off = baseOffset + i * stride;
+          if (off + 12 > buf.length) break;
+          rawVerts.add([
+            bd.getFloat32(off, Endian.little),
+            bd.getFloat32(off + 4, Endian.little),
+            bd.getFloat32(off + 8, Endian.little),
+          ]);
+        }
+
+        final idxAccIndex = (p['indices'] as num?)?.toInt();
+        if (idxAccIndex != null && idxAccIndex < accessors.length) {
+          final idxAcc = accessors[idxAccIndex] as Map;
+          final idxBvIdx = (idxAcc['bufferView'] as num?)?.toInt();
+          if (idxBvIdx != null && idxBvIdx < bufferViews.length) {
+            final idxBv = bufferViews[idxBvIdx] as Map;
+            final idxBufIdx = (idxBv['buffer'] as num?)?.toInt() ?? 0;
+            if (idxBufIdx < buffers.length) {
+              final ibuf = buffers[idxBufIdx];
+              final ibd = ByteData.sublistView(ibuf);
+              final ibase = ((idxBv['byteOffset'] as num?)?.toInt() ?? 0) + ((idxAcc['byteOffset'] as num?)?.toInt() ?? 0);
+              final icount = (idxAcc['count'] as num?)?.toInt() ?? 0;
+              final compType = (idxAcc['componentType'] as num?)?.toInt() ?? 5123;
+              final indices = <int>[];
+              for (int i = 0; i < icount; i++) {
+                if (compType == 5121 && ibase + i < ibuf.length) {
+                  indices.add(ibuf[ibase + i]);
+                } else if (compType == 5123 && ibase + i * 2 + 2 <= ibuf.length) {
+                  indices.add(ibd.getUint16(ibase + i * 2, Endian.little));
+                } else if (compType == 5125 && ibase + i * 4 + 4 <= ibuf.length) {
+                  indices.add(ibd.getUint32(ibase + i * 4, Endian.little));
+                }
+              }
+              for (int i = 0; i + 2 < indices.length; i += 3) {
+                faces.add([vertBase + indices[i], vertBase + indices[i + 1], vertBase + indices[i + 2]]);
+              }
+            }
+          }
+        } else {
+          for (int i = 0; i + 2 < count; i += 3) {
+            faces.add([vertBase + i, vertBase + i + 1, vertBase + i + 2]);
+          }
+        }
+      }
+    }
+
+    // Extract first PBR material if available
+    PbrMaterial3D? mat;
+    final mats = (json['materials'] as List?) ?? [];
+    if (mats.isNotEmpty && mats.first is Map) {
+      final m = mats.first as Map;
+      final pbr = m['pbrMetallicRoughness'] as Map?;
+      int colorVal = 0xFF38BDF8;
+      final bcf = pbr?['baseColorFactor'] as List?;
+      if (bcf != null && bcf.length >= 3) {
+        final r = (((bcf[0] as num).toDouble()) * 255).round().clamp(0, 255);
+        final g = (((bcf[1] as num).toDouble()) * 255).round().clamp(0, 255);
+        final b = (((bcf[2] as num).toDouble()) * 255).round().clamp(0, 255);
+        colorVal = 0xFF000000 | (r << 16) | (g << 8) | b;
+      }
+      mat = PbrMaterial3D(
+        name: m['name']?.toString() ?? '${baseName}_Mat',
+        albedoColor: colorVal,
+        metallic: (pbr?['metallicFactor'] as num?)?.toDouble() ?? 0.2,
+        roughness: (pbr?['roughnessFactor'] as num?)?.toDouble() ?? 0.45,
+      );
+    }
+
+    return _buildNormalizedCustomObject(baseName: baseName, rawVerts: rawVerts, faces: faces, material: mat);
+  }
+
+  /// Import an external ASCII `.ply` 3D polygon model file.
+  static Scene3DObject? importPlyFile(String filePath) {
+    final file = File(filePath);
+    if (!file.existsSync()) return null;
+    final lines = file.readAsLinesSync();
+    int vertCount = 0;
+    int faceCount = 0;
+    int headerEnd = -1;
+    bool isAscii = true;
+
+    for (int i = 0; i < lines.length; i++) {
+      final l = lines[i].trim();
+      if (l.startsWith('format ') && !l.contains('ascii')) isAscii = false;
+      if (l.startsWith('element vertex ')) vertCount = int.tryParse(l.split(RegExp(r'\s+')).last) ?? 0;
+      if (l.startsWith('element face ')) faceCount = int.tryParse(l.split(RegExp(r'\s+')).last) ?? 0;
+      if (l == 'end_header') {
+        headerEnd = i;
+        break;
+      }
+    }
+    if (!isAscii || headerEnd < 0 || vertCount <= 0) return null;
+
+    final rawVerts = <List<double>>[];
+    final faces = <List<int>>[];
+    int cursor = headerEnd + 1;
+
+    for (int i = 0; i < vertCount && cursor < lines.length; i++, cursor++) {
+      final parts = lines[cursor].trim().split(RegExp(r'\s+'));
+      if (parts.length >= 3) {
+        final x = double.tryParse(parts[0]);
+        final y = double.tryParse(parts[1]);
+        final z = double.tryParse(parts[2]);
+        if (x != null && y != null && z != null) rawVerts.add([x, y, z]);
+      }
+    }
+    for (int i = 0; i < faceCount && cursor < lines.length; i++, cursor++) {
+      final parts = lines[cursor].trim().split(RegExp(r'\s+'));
+      if (parts.length >= 4) {
+        final n = int.tryParse(parts[0]) ?? 0;
+        if (n >= 3 && parts.length >= 1 + n) {
+          final idxs = <int>[];
+          for (int k = 1; k <= n; k++) {
+            final idx = int.tryParse(parts[k]);
+            if (idx != null && idx >= 0 && idx < rawVerts.length) idxs.add(idx);
+          }
+          if (idxs.length >= 3) faces.add(idxs);
+        }
+      }
+    }
+
+    final baseName = file.path.replaceAll(r'\', '/').split('/').last.replaceAll(RegExp(r'\.ply$', caseSensitive: false), '');
+    return _buildNormalizedCustomObject(baseName: baseName, rawVerts: rawVerts, faces: faces);
+  }
+
+  /// Mesh editing helper: flip face winding (normals) on a custom 3D object.
+  static void flipNormals(Scene3DObject obj) {
+    obj.customFaces = obj.customFaces.map((f) => f.reversed.toList()).toList();
+  }
+
+  /// Mesh editing helper: midpoint triangle subdivision for smoother custom meshes.
+  static void subdivideMesh(Scene3DObject obj) {
+    if (obj.customVertices.isEmpty || obj.customFaces.isEmpty || obj.customFaces.length > 600) return;
+    final verts = obj.customVertices.map((v) => List<double>.from(v)).toList();
+    final newFaces = <List<int>>[];
+    final midCache = <String, int>{};
+
+    int midpoint(int a, int b) {
+      final lo = math.min(a, b), hi = math.max(a, b);
+      final key = '${lo}_$hi';
+      return midCache.putIfAbsent(key, () {
+        final va = verts[a], vb = verts[b];
+        final idx = verts.length;
+        verts.add([(va[0] + vb[0]) * 0.5, (va[1] + vb[1]) * 0.5, (va[2] + vb[2]) * 0.5]);
+        return idx;
+      });
+    }
+
+    for (final f in obj.customFaces) {
+      if (f.length < 3) continue;
+      for (int i = 1; i + 1 < f.length; i++) {
+        final a = f[0], b = f[i], c = f[i + 1];
+        final ab = midpoint(a, b);
+        final bc = midpoint(b, c);
+        final ca = midpoint(c, a);
+        newFaces.addAll([
+          [a, ab, ca],
+          [b, bc, ab],
+          [c, ca, bc],
+          [ab, bc, ca],
+        ]);
+      }
+    }
+    obj.customVertices = verts;
+    obj.customFaces = newFaces;
+  }
+
+  /// Extract world-space vertices & triangle indices from any Scene3DProject (used by Binary STL & Binary GLB exporters).
+  static ({List<List<double>> verts, List<List<int>> tris}) _collectWorldTriangles(Scene3DProject project) {
+    final objStr = generateWavefrontObjAndMtl(project).obj;
+    final verts = <List<double>>[];
+    final tris = <List<int>>[];
+    for (final rawLine in const LineSplitter().convert(objStr)) {
+      final line = rawLine.trim();
+      if (line.startsWith('v ')) {
+        final p = line.split(RegExp(r'\s+'));
+        if (p.length >= 4) {
+          verts.add([double.parse(p[1]), double.parse(p[2]), double.parse(p[3])]);
+        }
+      } else if (line.startsWith('f ')) {
+        final p = line.split(RegExp(r'\s+')).skip(1).map((t) => int.parse(t.split('/').first) - 1).toList();
+        for (int i = 1; i + 1 < p.length; i++) {
+          tris.add([p[0], p[i], p[i + 1]]);
+        }
+      }
+    }
+    return (verts: verts, tris: tris);
+  }
+
+  /// Export real Binary `.stl` bytes (ready for 3D printing, CAD, Blender, Unity).
+  static Uint8List generateBinaryStlBytes(Scene3DProject project) {
+    final geom = _collectWorldTriangles(project);
+    final triCount = geom.tris.length;
+    final out = Uint8List(84 + triCount * 50);
+    final bd = ByteData.sublistView(out);
+    final header = utf8.encode('DeckStudio 3D Binary STL Export');
+    for (int i = 0; i < header.length && i < 80; i++) {
+      out[i] = header[i];
+    }
+    bd.setUint32(80, triCount, Endian.little);
+
+    int off = 84;
+    for (final t in geom.tris) {
+      final v0 = geom.verts[t[0]], v1 = geom.verts[t[1]], v2 = geom.verts[t[2]];
+      final ux = v1[0] - v0[0], uy = v1[1] - v0[1], uz = v1[2] - v0[2];
+      final vx = v2[0] - v0[0], vy = v2[1] - v0[1], vz = v2[2] - v0[2];
+      double nx = uy * vz - uz * vy;
+      double ny = uz * vx - ux * vz;
+      double nz = ux * vy - uy * vx;
+      final len = math.sqrt(nx * nx + ny * ny + nz * nz);
+      if (len > 1e-6) {
+        nx /= len;
+        ny /= len;
+        nz /= len;
+      }
+      bd.setFloat32(off, nx, Endian.little);
+      bd.setFloat32(off + 4, ny, Endian.little);
+      bd.setFloat32(off + 8, nz, Endian.little);
+      bd.setFloat32(off + 12, v0[0], Endian.little);
+      bd.setFloat32(off + 16, v0[1], Endian.little);
+      bd.setFloat32(off + 20, v0[2], Endian.little);
+      bd.setFloat32(off + 24, v1[0], Endian.little);
+      bd.setFloat32(off + 28, v1[1], Endian.little);
+      bd.setFloat32(off + 32, v1[2], Endian.little);
+      bd.setFloat32(off + 36, v2[0], Endian.little);
+      bd.setFloat32(off + 40, v2[1], Endian.little);
+      bd.setFloat32(off + 44, v2[2], Endian.little);
+      bd.setUint16(off + 48, 0, Endian.little);
+      off += 50;
+    }
+    return out;
+  }
+
+  /// Export real self-contained glTF 2.0 Binary `.glb` bytes (embedded mesh geometry + PBR material).
+  static Uint8List generateBinaryGlbBytes(Scene3DProject project) {
+    final geom = _collectWorldTriangles(project);
+    final verts = geom.verts;
+    final tris = geom.tris;
+    final vertBytesLen = verts.length * 12;
+    final idxCount = tris.length * 3;
+    final idxBytesLen = idxCount * 4;
+    final rawBinLen = vertBytesLen + idxBytesLen;
+    final paddedBinLen = (rawBinLen + 3) & ~3;
+    final binBuf = Uint8List(paddedBinLen);
+    final binBd = ByteData.sublistView(binBuf);
+
+    double minX = double.infinity, minY = double.infinity, minZ = double.infinity;
+    double maxX = -double.infinity, maxY = -double.infinity, maxZ = -double.infinity;
+    for (int i = 0; i < verts.length; i++) {
+      final v = verts[i];
+      if (v[0] < minX) minX = v[0];
+      if (v[1] < minY) minY = v[1];
+      if (v[2] < minZ) minZ = v[2];
+      if (v[0] > maxX) maxX = v[0];
+      if (v[1] > maxY) maxY = v[1];
+      if (v[2] > maxZ) maxZ = v[2];
+      binBd.setFloat32(i * 12, v[0], Endian.little);
+      binBd.setFloat32(i * 12 + 4, v[1], Endian.little);
+      binBd.setFloat32(i * 12 + 8, v[2], Endian.little);
+    }
+    for (int i = 0; i < tris.length; i++) {
+      final off = vertBytesLen + i * 12;
+      binBd.setUint32(off, tris[i][0], Endian.little);
+      binBd.setUint32(off + 4, tris[i][1], Endian.little);
+      binBd.setUint32(off + 8, tris[i][2], Endian.little);
+    }
+
+    final firstMeshObj = project.objects.firstWhere(
+      (o) => o.isVisible && o.meshType != Mesh3DType.light && o.meshType != Mesh3DType.camera,
+      orElse: () => Scene3DObject(id: 'def', name: 'Default', meshType: Mesh3DType.cube),
     );
+    final r = ((firstMeshObj.material.albedoColor >> 16) & 0xFF) / 255.0;
+    final g = ((firstMeshObj.material.albedoColor >> 8) & 0xFF) / 255.0;
+    final b = (firstMeshObj.material.albedoColor & 0xFF) / 255.0;
+
+    final gltf = {
+      'asset': {'version': '2.0', 'generator': 'DeckStudio 3D Binary GLB Exporter'},
+      'scene': 0,
+      'scenes': [
+        {'name': project.name, 'nodes': [0]},
+      ],
+      'nodes': [
+        {'name': project.name, 'mesh': 0},
+      ],
+      'meshes': [
+        {
+          'name': '${project.name}_Mesh',
+          'primitives': [
+            {
+              'attributes': {'POSITION': 0},
+              'indices': 1,
+              'material': 0,
+            },
+          ],
+        },
+      ],
+      'materials': [
+        {
+          'name': firstMeshObj.material.name,
+          'pbrMetallicRoughness': {
+            'baseColorFactor': [r, g, b, 1.0],
+            'metallicFactor': firstMeshObj.material.metallic,
+            'roughnessFactor': firstMeshObj.material.roughness,
+          },
+        },
+      ],
+      'buffers': [
+        {'byteLength': rawBinLen},
+      ],
+      'bufferViews': [
+        {'buffer': 0, 'byteOffset': 0, 'byteLength': vertBytesLen, 'target': 34962},
+        {'buffer': 0, 'byteOffset': vertBytesLen, 'byteLength': idxBytesLen, 'target': 34963},
+      ],
+      'accessors': [
+        {
+          'bufferView': 0,
+          'componentType': 5126,
+          'count': verts.length,
+          'type': 'VEC3',
+          'min': verts.isEmpty ? [0, 0, 0] : [minX, minY, minZ],
+          'max': verts.isEmpty ? [0, 0, 0] : [maxX, maxY, maxZ],
+        },
+        {
+          'bufferView': 1,
+          'componentType': 5125,
+          'count': idxCount,
+          'type': 'SCALAR',
+        },
+      ],
+    };
+
+    final jsonBytesRaw = utf8.encode(jsonEncode(gltf));
+    final paddedJsonLen = (jsonBytesRaw.length + 3) & ~3;
+    final totalLen = 12 + 8 + paddedJsonLen + 8 + paddedBinLen;
+    final out = Uint8List(totalLen);
+    final outBd = ByteData.sublistView(out);
+
+    // GLB Header
+    outBd.setUint32(0, 0x46546C67, Endian.little); // 'glTF'
+    outBd.setUint32(4, 2, Endian.little); // version 2
+    outBd.setUint32(8, totalLen, Endian.little);
+
+    // JSON Chunk
+    outBd.setUint32(12, paddedJsonLen, Endian.little);
+    outBd.setUint32(16, 0x4E4F534A, Endian.little); // 'JSON'
+    out.setRange(20, 20 + jsonBytesRaw.length, jsonBytesRaw);
+    for (int i = 20 + jsonBytesRaw.length; i < 20 + paddedJsonLen; i++) {
+      out[i] = 0x20; // space padding per glTF spec
+    }
+
+    // BIN Chunk
+    final binChunkOffset = 20 + paddedJsonLen;
+    outBd.setUint32(binChunkOffset, paddedBinLen, Endian.little);
+    outBd.setUint32(binChunkOffset + 4, 0x004E4942, Endian.little); // 'BIN\0'
+    out.setRange(binChunkOffset + 8, binChunkOffset + 8 + paddedBinLen, binBuf);
+
+    return out;
   }
 
   /// Generate real Wavefront .obj (3D mesh vertices, UVs, faces) and .mtl (PBR materials)
@@ -1131,6 +1742,13 @@ Material:
       created.add(f.path);
     }
 
+    Future<void> writeBin(String rel, Uint8List bytes) async {
+      final f = File('${root.path}/$rel');
+      if (!f.parent.existsSync()) f.parent.createSync(recursive: true);
+      await f.writeAsBytes(bytes);
+      created.add(f.path);
+    }
+
     if (format == 'scene' || format == 'all') {
       await writeF('Scenes/$baseName.unity', generateUnitySceneYaml(project));
       await writeF('Scenes/$baseName.tscn', generateGodotTscn(project));
@@ -1138,9 +1756,11 @@ Material:
       await writeF('Scenes/$baseName.deck3d.json', const JsonEncoder.withIndent('  ').convert(project.toJson()));
     }
 
-    if (format == 'obj' || format == 'all') {
+    if (format == 'obj' || format == 'glb' || format == 'stl' || format == 'all') {
       await writeF('$baseName.obj', meshData.obj);
       await writeF('$baseName.mtl', meshData.mtl);
+      await writeBin('$baseName.glb', generateBinaryGlbBytes(project));
+      await writeBin('$baseName.stl', generateBinaryStlBytes(project));
     }
 
     if (format == 'unity' || format == 'all') {

@@ -131,16 +131,21 @@ class _Studio3DModalState extends State<Studio3DModal> {
 
   Future<void> _importExternalObjModel() async {
     final picked = await FilePicker.pickFiles(
-      dialogTitle: '3D 모델(.obj) 불러오기',
+      dialogTitle: '3D 모델(.obj / .stl / .gltf / .glb / .ply / .fbx / .blend) 불러오기',
       type: FileType.custom,
-      allowedExtensions: ['obj'],
+      allowedExtensions: ['obj', 'stl', 'gltf', 'glb', 'ply', 'fbx', 'blend', 'dae'],
     );
     if (picked.isEmpty || picked.first.path == null) return;
-    final imported = Studio3DService.importObjFile(picked.first.path!);
+    final path = picked.first.path!;
+    final imported = await Studio3DService.import3DModelFileAsync(path);
     if (!mounted) return;
     if (imported == null) {
+      final lower = path.toLowerCase();
+      final msg = (lower.endsWith('.fbx') || lower.endsWith('.blend') || lower.endsWith('.dae'))
+          ? 'FBX/BLEND/DAE 임포트는 로컬 Blender 설치가 필요합니다. (.obj / .stl / .gltf / .glb / .ply는 즉시 지원)'
+          : '유효한 3D 모델(.obj/.stl/.gltf/.glb/.ply) 메시를 읽지 못했습니다.';
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('유효한 Wavefront .obj 메시를 읽지 못했습니다.'), backgroundColor: Colors.redAccent),
+        SnackBar(content: Text(msg), backgroundColor: Colors.redAccent),
       );
       return;
     }
@@ -1074,7 +1079,7 @@ class _Studio3DModalState extends State<Studio3DModal> {
                   const SizedBox(width: 4),
                   _headerAction(Icons.folder_open_outlined, '열기', _openProjectPickerDialog),
                   const SizedBox(width: 4),
-                  _headerAction(Icons.upload_file_outlined, 'OBJ 불러오기', _importExternalObjModel),
+                  _headerAction(Icons.upload_file_outlined, '3D 모델 불러오기', _importExternalObjModel),
                   const SizedBox(width: 4),
                   _headerAction(Icons.save_outlined, '저장/동기화', _saveAndSyncProject),
                   const SizedBox(width: 4),

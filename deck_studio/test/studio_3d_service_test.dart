@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:deck_studio/utils/studio_3d_service.dart';
@@ -83,6 +85,8 @@ void main() {
         expect(File('${res.exportDir}/Unity_Resources/Scenes/HeroAsset.unity').existsSync(), isTrue);
         expect(File('${res.exportDir}/HeroAsset.obj').existsSync(), isTrue);
         expect(File('${res.exportDir}/HeroAsset.mtl').existsSync(), isTrue);
+        expect(File('${res.exportDir}/HeroAsset.glb').existsSync(), isTrue);
+        expect(File('${res.exportDir}/HeroAsset.stl').existsSync(), isTrue);
         expect(File('${res.exportDir}/Unity_Resources/Materials/Mat_0.mat').existsSync(), isTrue);
         expect(File('${res.exportDir}/Blender_Resources/build_scene.py').existsSync(), isTrue);
         expect(File('${res.exportDir}/Unreal_Resources/HeroAsset.uproject').existsSync(), isTrue);
@@ -146,9 +150,109 @@ void main() {
       expect(find.text('UV 텍스처 페인트 브러시'), findsOneWidget);
       expect(find.text('UV 텍스처 PNG 저장'), findsOneWidget);
 
-      // Verify Undo & OBJ Import buttons exist
+      // Verify Undo & 3D Model Import buttons exist
       expect(find.text('실행취소'), findsOneWidget);
-      expect(find.text('OBJ 불러오기'), findsOneWidget);
+      expect(find.text('3D 모델 불러오기'), findsOneWidget);
+    });
+
+    test('imports & exports Binary/ASCII STL, Binary GLB, glTF, PLY and supports mesh editing ops', () async {
+      final tmpDir = Directory.systemTemp.createTempSync('deck3d_formats_');
+      try {
+        final proj = Studio3DService.createDefaultProject(name: 'FormatTest');
+
+        // 1. Binary STL export -> round-trip import
+        final stlBytes = Studio3DService.generateBinaryStlBytes(proj);
+        final binStlFile = File('${tmpDir.path}/model_bin.stl')..writeAsBytesSync(stlBytes);
+        final fromBinStl = Studio3DService.import3DModelFile(binStlFile.path);
+        expect(fromBinStl, isNotNull);
+        expect(fromBinStl!.customVertices.length, greaterThan(6));
+        expect(fromBinStl.customFaces.length, greaterThan(6));
+
+        // 2. ASCII STL import
+        final asciiStl = File('${tmpDir.path}/tri_ascii.stl')
+          ..writeAsStringSync('''
+solid tri
+  facet normal 0 0 1
+    outer loop
+      vertex 0 0 0
+      vertex 1 0 0
+      vertex 0 1 0
+    endloop
+  endfacet
+endsolid tri
+''');
+        final fromAsciiStl = Studio3DService.import3DModelFile(asciiStl.path);
+        expect(fromAsciiStl, isNotNull);
+        expect(fromAsciiStl!.customFaces.length, equals(1));
+
+        // 3. Binary GLB export -> round-trip import (preserving PBR material)
+        final glbBytes = Studio3DService.generateBinaryGlbBytes(proj);
+        final glbFile = File('${tmpDir.path}/scene.glb')..writeAsBytesSync(glbBytes);
+        final fromGlb = Studio3DService.import3DModelFile(glbFile.path);
+        expect(fromGlb, isNotNull);
+        expect(fromGlb!.customVertices.length, greaterThan(6));
+        expect(fromGlb.customFaces.length, greaterThan(6));
+
+        // 4. Embedded glTF JSON import
+        final rawVerts = Float32List.fromList([0, 0, 0, 1, 0, 0, 0, 1, 0]);
+        final b64 = base64Encode(rawVerts.buffer.asUint8List());
+        final gltfFile = File('${tmpDir.path}/tri.gltf')
+          ..writeAsStringSync(jsonEncode({
+            'asset': {'version': '2.0'},
+            'buffers': [
+              {'uri': 'data:application/octet-stream;base64,$b64', 'byteLength': rawVerts.lengthInBytes}
+            ],
+            'bufferViews': [
+              {'buffer': 0, 'byteOffset': 0, 'byteLength': rawVerts.lengthInBytes}
+            ],
+            'accessors': [
+              {'bufferView': 0, 'componentType': 5126, 'count': 3, 'type': 'VEC3'}
+            ],
+            'meshes': [
+              {
+                'primitives': [
+                  {'attributes': {'POSITION': 0}}
+                ]
+              }
+            ],
+          }));
+        final fromGltf = Studio3DService.import3DModelFile(gltfFile.path);
+        expect(fromGltf, isNotNull);
+        expect(fromGltf!.customVertices.length, equals(3));
+        expect(fromGltf.customFaces.length, equals(1));
+
+        // 5. ASCII PLY import
+        final plyFile = File('${tmpDir.path}/quad.ply')
+          ..writeAsStringSync('''
+ply
+format ascii 1.0
+element vertex 4
+property float x
+property float y
+property float z
+element face 1
+property list uchar int vertex_index
+end_header
+0 0 0
+1 0 0
+1 1 0
+0 1 0
+4 0 1 2 3
+''');
+        final fromPly = Studio3DService.import3DModelFile(plyFile.path);
+        expect(fromPly, isNotNull);
+        expect(fromPly!.customVertices.length, equals(4));
+        expect(fromPly.customFaces.length, equals(1));
+
+        // 6. Mesh editing helpers: flipNormals & subdivideMesh
+        final origFirst = List<int>.from(fromAsciiStl.customFaces.first);
+        Studio3DService.flipNormals(fromAsciiStl);
+        expect(fromAsciiStl.customFaces.first, equals(origFirst.reversed.toList()));
+        Studio3DService.subdivideMesh(fromAsciiStl);
+        expect(fromAsciiStl.customFaces.length, equals(4));
+      } finally {
+        if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
+      }
     });
   });
 }
