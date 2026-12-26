@@ -57,6 +57,7 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
 
   final TextEditingController _idCtrl = TextEditingController();
   final TextEditingController _labelCtrl = TextEditingController();
+  final TextEditingController _onClickCtrl = TextEditingController();
 
   UnityUiElement? get _selected =>
       (_doc.elements.isNotEmpty &&
@@ -99,6 +100,7 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
   void dispose() {
     _idCtrl.dispose();
     _labelCtrl.dispose();
+    _onClickCtrl.dispose();
     super.dispose();
   }
 
@@ -107,6 +109,7 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
     if (sel == null) return;
     _idCtrl.text = sel.id;
     _labelCtrl.text = sel.label;
+    _onClickCtrl.text = sel.onClickAction;
   }
 
   void _recordUndo() {
@@ -187,6 +190,87 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
       _showSnack('불러오기 완료: ${picked.first.path}');
     } catch (e) {
       _showSnack('JSON 로드 실패: $e', isError: true);
+    }
+  }
+
+  void _createNewUguiCanvas({int w = 1920, int h = 1080}) {
+    _recordUndo();
+    setState(() {
+      _doc = UnityUiEditorService.createNewUguiCanvas(
+        canvasName: 'UguiCanvas_${w}x$h',
+        referenceWidth: w,
+        referenceHeight: h,
+        workspaceRoot: widget.workspaceRoot,
+      );
+      _selectedIdx = 0;
+      _syncTextControllers();
+    });
+    _showSnack('새 Unity uGUI Canvas (${w}x$h)를 생성했습니다!');
+  }
+
+  void _addUguiWidget(String uguiType) {
+    _recordUndo();
+    final idx = _doc.elements.length + 1;
+    final el = UnityUiEditorService.createUguiWidget(uguiType, idx);
+    setState(() {
+      _doc.elements.add(el);
+      _selectedIdx = _doc.elements.length - 1;
+      _syncTextControllers();
+    });
+  }
+
+  Future<void> _importUnityPrefab() async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: 'Unity .prefab 또는 .unity 씬 파일 선택',
+      type: FileType.custom,
+      allowedExtensions: ['prefab', 'unity'],
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+    final imported = UnityUiEditorService.importFromUnityPrefabYaml(picked.first.path!);
+    if (imported == null) {
+      _showSnack('선택한 파일에서 uGUI RectTransform 요소를 찾지 못했습니다.', isError: true);
+      return;
+    }
+    _recordUndo();
+    setState(() {
+      _doc = imported;
+      _selectedIdx = 0;
+      _syncTextControllers();
+    });
+    _showSnack('Unity Prefab에서 uGUI 요소 ${imported.elements.length}개를 불러왔습니다!');
+  }
+
+  Future<void> _exportUguiCSharp() async {
+    try {
+      final cs = UnityUiEditorService.generateUnityUguiCSharpScript(_doc);
+      final safeName = _doc.canvasName.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+      final uri = await FilePicker.saveFile(
+        dialogTitle: 'Unity C# uGUI Builder 스크립트 저장',
+        fileName: '${safeName.isEmpty ? "DeckStudioUguiBuilder" : safeName}.cs',
+        bytes: Uint8List.fromList(utf8.encode(cs)),
+      );
+      if (uri == null) return;
+      final outPath = uri.scheme == 'file' ? uri.toFilePath() : uri.toString();
+      _showSnack('✅ Unity C# uGUI 스크립트 저장 완료: $outPath');
+    } catch (e) {
+      _showSnack('C# 내보내기 실패: $e', isError: true);
+    }
+  }
+
+  Future<void> _exportUguiPrefab() async {
+    try {
+      final yaml = UnityUiEditorService.generateUnityUguiPrefabYaml(_doc);
+      final safeName = _doc.canvasName.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+      final uri = await FilePicker.saveFile(
+        dialogTitle: 'Unity uGUI .prefab 저장',
+        fileName: '${safeName.isEmpty ? "MainUguiCanvas" : safeName}.prefab',
+        bytes: Uint8List.fromList(utf8.encode(yaml)),
+      );
+      if (uri == null) return;
+      final outPath = uri.scheme == 'file' ? uri.toFilePath() : uri.toString();
+      _showSnack('✅ Unity .prefab 저장 완료: $outPath');
+    } catch (e) {
+      _showSnack('Prefab 내보내기 실패: $e', isError: true);
     }
   }
 
@@ -415,54 +499,84 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
               ),
             ),
           ),
-          const Spacer(),
-          _headerBtn(
-            icon: Icons.radar_rounded,
-            label: 'Unity C# UI 스캔',
-            onPressed: _scanProjectFolder,
-          ),
-          const SizedBox(width: 6),
-          _headerBtn(
-            icon: Icons.folder_open_rounded,
-            label: 'JSON 열기',
-            onPressed: _openLayoutJson,
-          ),
-          const SizedBox(width: 6),
-          _headerBtn(
-            icon: Icons.save_rounded,
-            label: '저장',
-            accent: _purple,
-            onPressed: () => _saveLayoutJson(saveAs: false),
-          ),
-          const SizedBox(width: 6),
-          _headerBtn(
-            icon: Icons.save_as_rounded,
-            label: '다른 이름으로 저장',
-            onPressed: () => _saveLayoutJson(saveAs: true),
-          ),
-          const SizedBox(width: 6),
-          IconButton(
-            tooltip: 'Undo',
-            onPressed: _undoStack.isEmpty ? null : _undo,
-            icon: const Icon(Icons.undo_rounded, size: 18),
-            color: Colors.white70,
-          ),
-          IconButton(
-            tooltip: 'Redo',
-            onPressed: _redoStack.isEmpty ? null : _redo,
-            icon: const Icon(Icons.redo_rounded, size: 18),
-            color: Colors.white70,
-          ),
-          if (widget.onInsertToCanvas != null) ...[
-            const SizedBox(width: 4),
-            _headerBtn(
-              icon: Icons.add_photo_alternate_rounded,
-              label: '슬라이드에 삽입',
-              accent: _accent,
-              onPressed: _insertSnapshotToCanvas,
+          const SizedBox(width: 8),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              reverse: true,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  _headerBtn(
+                    icon: Icons.add_box_outlined,
+                    label: '신규 uGUI',
+                    onPressed: () => _createNewUguiCanvas(w: 1920, h: 1080),
+                  ),
+                  const SizedBox(width: 5),
+                  _headerBtn(
+                    icon: Icons.radar_rounded,
+                    label: 'C# 스캔',
+                    onPressed: _scanProjectFolder,
+                  ),
+                  const SizedBox(width: 5),
+                  _headerBtn(
+                    icon: Icons.widgets_outlined,
+                    label: 'Prefab 열기',
+                    onPressed: _importUnityPrefab,
+                  ),
+                  const SizedBox(width: 5),
+                  _headerBtn(
+                    icon: Icons.folder_open_rounded,
+                    label: 'JSON 열기',
+                    onPressed: _openLayoutJson,
+                  ),
+                  const SizedBox(width: 5),
+                  _headerBtn(
+                    icon: Icons.code_rounded,
+                    label: 'C# 내보내기',
+                    accent: const Color(0xFF059669),
+                    onPressed: _exportUguiCSharp,
+                  ),
+                  const SizedBox(width: 5),
+                  _headerBtn(
+                    icon: Icons.inventory_2_outlined,
+                    label: 'Prefab 저장',
+                    onPressed: _exportUguiPrefab,
+                  ),
+                  const SizedBox(width: 5),
+                  _headerBtn(
+                    icon: Icons.save_rounded,
+                    label: '저장',
+                    accent: _purple,
+                    onPressed: () => _saveLayoutJson(saveAs: false),
+                  ),
+                  const SizedBox(width: 4),
+                  IconButton(
+                    tooltip: 'Undo',
+                    onPressed: _undoStack.isEmpty ? null : _undo,
+                    icon: const Icon(Icons.undo_rounded, size: 17),
+                    color: Colors.white70,
+                  ),
+                  IconButton(
+                    tooltip: 'Redo',
+                    onPressed: _redoStack.isEmpty ? null : _redo,
+                    icon: const Icon(Icons.redo_rounded, size: 17),
+                    color: Colors.white70,
+                  ),
+                  if (widget.onInsertToCanvas != null) ...[
+                    const SizedBox(width: 4),
+                    _headerBtn(
+                      icon: Icons.add_photo_alternate_rounded,
+                      label: '슬라이드에 삽입',
+                      accent: _accent,
+                      onPressed: _insertSnapshotToCanvas,
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ],
-          const SizedBox(width: 6),
+          ),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: '닫기',
             onPressed: () => Navigator.of(context).pop(),
@@ -518,16 +632,18 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
             padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
             child: Row(
               children: [
-                Text(
-                  'UNITY HUD LAYERS (${_doc.elements.length})',
-                  style: const TextStyle(
-                    color: Color(0xFF94A3B8),
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
+                Expanded(
+                  child: Text(
+                    'UNITY uGUI LAYERS (${_doc.elements.length})',
+                    style: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const Spacer(),
                 IconButton(
                   tooltip: '새 HUD 위젯 추가',
                   padding: EdgeInsets.zero,
@@ -543,6 +659,37 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                   icon: const Icon(Icons.delete_outline_rounded, size: 16, color: Color(0xFFF87171)),
                 ),
               ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: const [
+                ('panel', '+Panel'),
+                ('button', '+Button'),
+                ('text', '+TMP'),
+                ('image', '+Image'),
+                ('slider', '+Slider'),
+                ('toggle', '+Toggle'),
+                ('inputField', '+Input'),
+                ('scrollView', '+Scroll'),
+              ].map((entry) {
+                return InkWell(
+                  borderRadius: BorderRadius.circular(5),
+                  onTap: () => _addUguiWidget(entry.$1),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: _cardBg,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: _border),
+                    ),
+                    child: Text(entry.$2, style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 9.5, fontWeight: FontWeight.w600)),
+                  ),
+                );
+              }).toList(),
             ),
           ),
           Expanded(
@@ -862,6 +1009,57 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                         _hasUnsavedChanges = true;
                         setState(() {});
                       }),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          const Text('uGUI 타입', style: TextStyle(color: Colors.white60, fontSize: 10.5)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: DropdownButton<String>(
+                              isExpanded: true,
+                              isDense: true,
+                              dropdownColor: _cardBg,
+                              value: const [
+                                'panel',
+                                'button',
+                                'text',
+                                'image',
+                                'slider',
+                                'toggle',
+                                'inputField',
+                                'scrollView',
+                                'badge',
+                              ].contains(el.category)
+                                  ? el.category
+                                  : 'panel',
+                              style: const TextStyle(color: Colors.white, fontSize: 11),
+                              items: const [
+                                DropdownMenuItem(value: 'panel', child: Text('Panel (Image)')),
+                                DropdownMenuItem(value: 'button', child: Text('Button + TMP')),
+                                DropdownMenuItem(value: 'text', child: Text('TextMeshProUGUI')),
+                                DropdownMenuItem(value: 'image', child: Text('Image (Sprite)')),
+                                DropdownMenuItem(value: 'slider', child: Text('Slider / Bar')),
+                                DropdownMenuItem(value: 'toggle', child: Text('Toggle')),
+                                DropdownMenuItem(value: 'inputField', child: Text('TMP_InputField')),
+                                DropdownMenuItem(value: 'scrollView', child: Text('ScrollRect')),
+                                DropdownMenuItem(value: 'badge', child: Text('HUD Badge')),
+                              ],
+                              onChanged: (v) {
+                                if (v == null) return;
+                                _recordUndo();
+                                setState(() => el.category = v);
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (el.category == 'button') ...[
+                        const SizedBox(height: 6),
+                        _input('OnClick C# 메서드명', _onClickCtrl, (v) {
+                          el.onClickAction = v;
+                          _hasUnsavedChanges = true;
+                        }),
+                      ],
                       SwitchListTile.adaptive(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -875,6 +1073,36 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                           _recordUndo();
                           setState(() => el.visible = v);
                         },
+                      ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: CheckboxListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              title: const Text('Raycast', style: TextStyle(color: Colors.white70, fontSize: 10)),
+                              value: el.raycastTarget,
+                              onChanged: (v) {
+                                _recordUndo();
+                                setState(() => el.raycastTarget = v ?? true);
+                              },
+                            ),
+                          ),
+                          Expanded(
+                            child: CheckboxListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              title: const Text('Interact', style: TextStyle(color: Colors.white70, fontSize: 10)),
+                              value: el.interactable,
+                              onChanged: (v) {
+                                _recordUndo();
+                                setState(() => el.interactable = v ?? true);
+                              },
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -911,6 +1139,43 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                           _anchorBtn('우하', 1.0, 0.0, el),
                         ],
                       ),
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () {
+                                _recordUndo();
+                                setState(() { el.anchorX = 0.0; el.anchorMaxX = 1.0; });
+                              },
+                              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), side: const BorderSide(color: _border)),
+                              child: const Text('가로 Stretch', style: TextStyle(color: Colors.white70, fontSize: 9.5)),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () {
+                                _recordUndo();
+                                setState(() { el.anchorY = 0.0; el.anchorMaxY = 1.0; });
+                              },
+                              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), side: const BorderSide(color: _border)),
+                              child: const Text('세로 Stretch', style: TextStyle(color: Colors.white70, fontSize: 9.5)),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () {
+                                _recordUndo();
+                                setState(() { el.anchorX = 0.0; el.anchorMaxX = 1.0; el.anchorY = 0.0; el.anchorMaxY = 1.0; });
+                              },
+                              style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 4), side: const BorderSide(color: _border)),
+                              child: const Text('전체 Stretch', style: TextStyle(color: Colors.white70, fontSize: 9.5)),
+                            ),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 8),
                       _slider('Offset X', el.offsetX, -600, 600, (v) {
                         setState(() {
@@ -935,6 +1200,18 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                           el.height = v.roundToDouble();
                           _hasUnsavedChanges = true;
                         });
+                      }),
+                      _slider('Pivot X (${el.pivotX.toStringAsFixed(1)})', el.pivotX, 0.0, 1.0, (v) {
+                        setState(() { el.pivotX = (v * 10).round() / 10.0; _hasUnsavedChanges = true; });
+                      }),
+                      _slider('Pivot Y (${el.pivotY.toStringAsFixed(1)})', el.pivotY, 0.0, 1.0, (v) {
+                        setState(() { el.pivotY = (v * 10).round() / 10.0; _hasUnsavedChanges = true; });
+                      }),
+                      _slider('Rotation Z (${el.rotationZ.round()}°)', el.rotationZ, -180, 180, (v) {
+                        setState(() { el.rotationZ = v.roundToDouble(); _hasUnsavedChanges = true; });
+                      }),
+                      _slider('Scale (${el.scaleX.toStringAsFixed(2)}x)', el.scaleX, 0.2, 3.0, (v) {
+                        setState(() { el.scaleX = (v * 20).round() / 20.0; el.scaleY = el.scaleX; _hasUnsavedChanges = true; });
                       }),
                     ],
                   ),
@@ -997,6 +1274,76 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                           });
                         },
                       ),
+                      _slider(
+                        'Outline 두께 (${el.outlineThickness.toStringAsFixed(1)})',
+                        el.outlineThickness,
+                        0.0,
+                        6.0,
+                        (v) {
+                          setState(() {
+                            el.outlineThickness = (v * 2).round() / 2.0;
+                            _hasUnsavedChanges = true;
+                          });
+                        },
+                      ),
+                      if (el.category == 'slider')
+                        _slider(
+                          'Slider 값 (${(el.sliderValue * 100).round()}%)',
+                          el.sliderValue,
+                          0.0,
+                          1.0,
+                          (v) {
+                            setState(() {
+                              el.sliderValue = v;
+                              _hasUnsavedChanges = true;
+                            });
+                          },
+                        ),
+                      SwitchListTile.adaptive(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('uGUI Shadow 이펙트', style: TextStyle(color: Colors.white70, fontSize: 11)),
+                        value: el.hasShadow,
+                        activeThumbColor: _purple,
+                        onChanged: (v) {
+                          _recordUndo();
+                          setState(() => el.hasShadow = v);
+                        },
+                      ),
+                      const SizedBox(height: 6),
+                      const Text('Layout Group (Auto Layout)', style: TextStyle(color: Colors.white60, fontSize: 10.5)),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        spacing: 4,
+                        runSpacing: 4,
+                        children: const ['None', 'Horizontal', 'Vertical', 'Grid'].map((lg) {
+                          final active = el.layoutGroup == lg;
+                          return InkWell(
+                            borderRadius: BorderRadius.circular(5),
+                            onTap: () {
+                              _recordUndo();
+                              setState(() => el.layoutGroup = lg);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: active ? _purple : _cardBg,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              child: Text(lg, style: const TextStyle(color: Colors.white, fontSize: 10)),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                      if (el.layoutGroup != 'None') ...[
+                        const SizedBox(height: 6),
+                        _slider('Spacing (${el.layoutSpacing.round()})', el.layoutSpacing, 0, 40, (v) {
+                          setState(() { el.layoutSpacing = v.roundToDouble(); _hasUnsavedChanges = true; });
+                        }),
+                        _slider('Padding (${el.layoutPadding})', el.layoutPadding.toDouble(), 0, 40, (v) {
+                          setState(() { el.layoutPadding = v.round(); _hasUnsavedChanges = true; });
+                        }),
+                      ],
                     ],
                   ),
                 ),
@@ -1062,7 +1409,7 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
             ),
           ),
           const SizedBox(height: 8),
-          child,
+          Material(type: MaterialType.transparency, child: child),
         ],
       ),
     );
