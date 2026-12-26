@@ -31,6 +31,10 @@ class PbrMaterial3D {
   double emissive;
   String texturePattern; // 'none', 'checker', 'grid', 'wood', 'brick', 'noise'
   String? albedoTexturePath; // Optional external PNG/JPG texture file path
+  String? normalMapPath; // Optional external or generated tangent-space Normal Map PNG/JPG path
+  double normalStrength; // Normal map intensity (0.0 ~ 3.0)
+  String normalPattern; // 'none', 'brick', 'wood', 'noise', 'grid', 'waves', 'carbon'
+  bool normalFlipY; // false = OpenGL (Y+), true = DirectX / Unreal (Y-)
 
   PbrMaterial3D({
     this.name = 'Default PBR',
@@ -40,7 +44,14 @@ class PbrMaterial3D {
     this.emissive = 0.0,
     this.texturePattern = 'none',
     this.albedoTexturePath,
+    this.normalMapPath,
+    this.normalStrength = 1.0,
+    this.normalPattern = 'none',
+    this.normalFlipY = false,
   });
+
+  bool get hasNormalMap =>
+      (normalMapPath != null && normalMapPath!.isNotEmpty) || normalPattern != 'none';
 
   Map<String, dynamic> toJson() => {
         'name': name,
@@ -49,7 +60,11 @@ class PbrMaterial3D {
         'roughness': roughness,
         'emissive': emissive,
         'texturePattern': texturePattern,
-        if (albedoTexturePath != null) 'albedoTexturePath': albedoTexturePath,
+        'albedoTexturePath': ?albedoTexturePath,
+        'normalMapPath': ?normalMapPath,
+        'normalStrength': normalStrength,
+        'normalPattern': normalPattern,
+        'normalFlipY': normalFlipY,
       };
 
   factory PbrMaterial3D.fromJson(Map<String, dynamic> j) => PbrMaterial3D(
@@ -60,6 +75,10 @@ class PbrMaterial3D {
         emissive: (j['emissive'] as num?)?.toDouble() ?? 0.0,
         texturePattern: j['texturePattern'] as String? ?? 'none',
         albedoTexturePath: j['albedoTexturePath'] as String?,
+        normalMapPath: j['normalMapPath'] as String?,
+        normalStrength: (j['normalStrength'] as num?)?.toDouble() ?? 1.0,
+        normalPattern: j['normalPattern'] as String? ?? 'none',
+        normalFlipY: j['normalFlipY'] as bool? ?? false,
       );
 
   PbrMaterial3D clone() => PbrMaterial3D(
@@ -70,6 +89,10 @@ class PbrMaterial3D {
         emissive: emissive,
         texturePattern: texturePattern,
         albedoTexturePath: albedoTexturePath,
+        normalMapPath: normalMapPath,
+        normalStrength: normalStrength,
+        normalPattern: normalPattern,
+        normalFlipY: normalFlipY,
       );
 }
 
@@ -547,7 +570,19 @@ class Studio3DService {
         ..writeln('if bsdf:')
         ..writeln('    bsdf.inputs["Base Color"].default_value = ${_hexRgbTuple(o.material.albedoColor)}')
         ..writeln('    bsdf.inputs["Metallic"].default_value = ${o.material.metallic.toStringAsFixed(2)}')
-        ..writeln('    bsdf.inputs["Roughness"].default_value = ${o.material.roughness.toStringAsFixed(2)}')
+        ..writeln('    bsdf.inputs["Roughness"].default_value = ${o.material.roughness.toStringAsFixed(2)}');
+      if (o.material.normalMapPath != null && o.material.normalMapPath!.isNotEmpty) {
+        final safeNorm = o.material.normalMapPath!.replaceAll(r'\', '/');
+        buf
+          ..writeln('    norm_tex = mat.node_tree.nodes.new("ShaderNodeTexImage")')
+          ..writeln('    norm_tex.image = bpy.data.images.load(r"$safeNorm", check_existing=True)')
+          ..writeln('    norm_tex.image.colorspace_settings.name = "Non-Color"')
+          ..writeln('    norm_map = mat.node_tree.nodes.new("ShaderNodeNormalMap")')
+          ..writeln('    norm_map.inputs["Strength"].default_value = ${o.material.normalStrength.toStringAsFixed(2)}')
+          ..writeln('    mat.node_tree.links.new(norm_tex.outputs["Color"], norm_map.inputs["Color"])')
+          ..writeln('    mat.node_tree.links.new(norm_map.outputs["Normal"], bsdf.inputs["Normal"])');
+      }
+      buf
         ..writeln('obj.data.materials.append(mat)')
         ..writeln();
     }
@@ -599,7 +634,13 @@ class Studio3DService {
         ..writeln('            var mat = new Material(Shader.Find("Standard"));')
         ..writeln('            mat.color = new Color(${r}f, ${g}f, ${b}f);')
         ..writeln('            mat.SetFloat("_Metallic", ${o.material.metallic.toStringAsFixed(2)}f);')
-        ..writeln('            mat.SetFloat("_Glossiness", ${(1.0 - o.material.roughness).toStringAsFixed(2)}f);')
+        ..writeln('            mat.SetFloat("_Glossiness", ${(1.0 - o.material.roughness).toStringAsFixed(2)}f);');
+      if (o.material.hasNormalMap) {
+        buf
+          ..writeln('            mat.EnableKeyword("_NORMALMAP");')
+          ..writeln('            mat.SetFloat("_BumpScale", ${o.material.normalStrength.toStringAsFixed(2)}f);');
+      }
+      buf
         ..writeln('            go.GetComponent<Renderer>().sharedMaterial = mat;')
         ..writeln('        }');
     }
@@ -1501,6 +1542,16 @@ except Exception:
         final texName = o.material.albedoTexturePath!.replaceAll(r'\', '/').split('/').last;
         mtl.writeln('map_Kd Textures/$texName');
       }
+      if (o.material.normalMapPath != null && o.material.normalMapPath!.isNotEmpty) {
+        final normName = o.material.normalMapPath!.replaceAll(r'\', '/').split('/').last;
+        mtl
+          ..writeln('map_Bump -bm ${o.material.normalStrength.toStringAsFixed(2)} Textures/$normName')
+          ..writeln('norm Textures/$normName');
+      } else if (o.material.normalPattern != 'none') {
+        mtl
+          ..writeln('map_Bump -bm ${o.material.normalStrength.toStringAsFixed(2)} Textures/${safeName}_normal.png')
+          ..writeln('norm Textures/${safeName}_normal.png');
+      }
       mtl.writeln();
 
       obj
@@ -1622,6 +1673,206 @@ except Exception:
     return (obj: obj.toString(), mtl: mtl.toString());
   }
 
+  /// Generate a tangent-space RGB Normal Map PNG (`Uint8List`) from a procedural pattern
+  /// (`'brick'`, `'wood'`, `'noise'`, `'grid'`, `'waves'`, `'carbon'`).
+  /// Uses Sobel finite-difference derivatives on a heightmap; supports OpenGL (Y+) & DirectX (Y- / flipY).
+  static Uint8List generateProceduralNormalMapPng(
+    String pattern, {
+    int size = 128,
+    double strength = 1.0,
+    bool flipY = false,
+  }) {
+    final s = size.clamp(16, 512);
+    final height = List.generate(s, (_) => List<double>.filled(s, 0.5));
+
+    double hash2(int x, int y) {
+      int n = x * 374761393 + y * 668265263;
+      n = (n ^ (n >> 13)) * 1274126177;
+      return ((n ^ (n >> 16)) & 0x7FFFFFFF) / 0x7FFFFFFF;
+    }
+
+    for (int y = 0; y < s; y++) {
+      final v = y / s;
+      for (int x = 0; x < s; x++) {
+        final u = x / s;
+        double h = 0.5;
+        switch (pattern) {
+          case 'brick':
+            final row = (v * 6).floor();
+            final uShift = (u * 3 + (row.isOdd ? 0.5 : 0.0)) % 1.0;
+            final vFrac = (v * 6) % 1.0;
+            final inMortar = uShift < 0.07 || uShift > 0.93 || vFrac < 0.12 || vFrac > 0.88;
+            h = inMortar ? 0.15 : (0.82 + 0.08 * hash2(x ~/ 2, y ~/ 2));
+            break;
+          case 'wood':
+            final grain = math.sin((u * 14 + math.sin(v * 6.283) * 0.45) * math.pi);
+            h = 0.5 + 0.35 * grain + 0.08 * hash2(x, y ~/ 4);
+            break;
+          case 'grid':
+            final gx = (u * 8) % 1.0;
+            final gy = (v * 8) % 1.0;
+            final groove = gx < 0.08 || gx > 0.92 || gy < 0.08 || gy > 0.92;
+            h = groove ? 0.15 : 0.85;
+            break;
+          case 'waves':
+            h = 0.5 + 0.4 * math.sin(u * 4 * math.pi) * math.cos(v * 4 * math.pi);
+            break;
+          case 'carbon':
+            final cx = ((u * 12).floor() + (v * 12).floor()).isEven;
+            final fx = (u * 12) % 1.0;
+            final fy = (v * 12) % 1.0;
+            h = cx ? (0.3 + 0.6 * math.sin(fx * math.pi)) : (0.3 + 0.6 * math.sin(fy * math.pi));
+            break;
+          case 'noise':
+            final gx0 = x ~/ 4;
+            final gy0 = y ~/ 4;
+            final tx = (x % 4) / 4.0;
+            final ty = (y % 4) / 4.0;
+            final a = hash2(gx0, gy0);
+            final b = hash2(gx0 + 1, gy0);
+            final c = hash2(gx0, gy0 + 1);
+            final d = hash2(gx0 + 1, gy0 + 1);
+            h = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+            break;
+          default:
+            h = 0.5;
+        }
+        height[y][x] = h;
+      }
+    }
+
+    return generateNormalMapFromHeightGrid(height, strength: strength, flipY: flipY);
+  }
+
+  /// Convert any 2D heightmap grid (`0.0..1.0`) into a tangent-space RGB Normal Map PNG (`Uint8List`).
+  static Uint8List generateNormalMapFromHeightGrid(
+    List<List<double>> height, {
+    double strength = 1.0,
+    bool flipY = false,
+  }) {
+    final h = height.length;
+    final w = h > 0 ? height[0].length : 0;
+    if (w == 0 || h == 0) return Uint8List(0);
+
+    final rgb = Uint8List(w * h * 3);
+    final str = strength.clamp(0.0, 5.0) * 2.5;
+
+    double sample(int x, int y) {
+      final wx = ((x % w) + w) % w;
+      final wy = ((y % h) + h) % h;
+      return height[wy][wx];
+    }
+
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        // Sobel kernel
+        final tl = sample(x - 1, y - 1);
+        final t = sample(x, y - 1);
+        final tr = sample(x + 1, y - 1);
+        final l = sample(x - 1, y);
+        final r = sample(x + 1, y);
+        final bl = sample(x - 1, y + 1);
+        final b = sample(x, y + 1);
+        final br = sample(x + 1, y + 1);
+
+        final dX = (tr + 2 * r + br) - (tl + 2 * l + bl);
+        final dY = (bl + 2 * b + br) - (tl + 2 * t + tr);
+
+        double nx = -dX * str;
+        double ny = (flipY ? dY : -dY) * str;
+        double nz = 1.0;
+        final len = math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len > 1e-6) {
+          nx /= len;
+          ny /= len;
+          nz /= len;
+        }
+
+        final idx = (y * w + x) * 3;
+        rgb[idx] = ((nx * 0.5 + 0.5) * 255).round().clamp(0, 255);
+        rgb[idx + 1] = ((ny * 0.5 + 0.5) * 255).round().clamp(0, 255);
+        rgb[idx + 2] = ((nz * 0.5 + 0.5) * 255).round().clamp(0, 255);
+      }
+    }
+
+    return _encodeRgbPng(w, h, rgb);
+  }
+
+  /// Bake and save an object's current procedural normal map settings to a PNG file and bind `normalMapPath`.
+  static Future<String> bakeNormalMapToDisk(
+    Scene3DObject obj,
+    String outputDir, {
+    int size = 128,
+  }) async {
+    final dir = Directory(outputDir);
+    if (!dir.existsSync()) dir.createSync(recursive: true);
+    final pattern = obj.material.normalPattern == 'none' ? 'noise' : obj.material.normalPattern;
+    final png = generateProceduralNormalMapPng(
+      pattern,
+      size: size,
+      strength: obj.material.normalStrength,
+      flipY: obj.material.normalFlipY,
+    );
+    final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+    final outPath = '${dir.path}/${safe}_normal_${DateTime.now().millisecondsSinceEpoch}.png';
+    await File(outPath).writeAsBytes(png);
+    obj.material.normalMapPath = outPath;
+    return outPath;
+  }
+
+  /// Minimal pure-Dart RGB PNG encoder (colorType=2, bitDepth=8, ZLib compressed IDAT).
+  static Uint8List _encodeRgbPng(int width, int height, Uint8List rgb) {
+    final rawScanlines = BytesBuilder();
+    final rowLen = width * 3;
+    for (int y = 0; y < height; y++) {
+      rawScanlines.addByte(0); // filter type 0 (None)
+      rawScanlines.add(rgb.sublist(y * rowLen, (y + 1) * rowLen));
+    }
+    final compressed = Uint8List.fromList(ZLibEncoder().convert(rawScanlines.toBytes()));
+
+    int crc32(List<int> data) {
+      int crc = 0xFFFFFFFF;
+      for (final b in data) {
+        crc ^= b;
+        for (int k = 0; k < 8; k++) {
+          crc = (crc & 1) != 0 ? (crc >>> 1) ^ 0xEDB88320 : (crc >>> 1);
+        }
+      }
+      return (crc ^ 0xFFFFFFFF) & 0xFFFFFFFF;
+    }
+
+    Uint8List makeChunk(String type, Uint8List data) {
+      final typeBytes = ascii.encode(type);
+      final out = Uint8List(12 + data.length);
+      final bd = ByteData.sublistView(out);
+      bd.setUint32(0, data.length, Endian.big);
+      out.setRange(4, 8, typeBytes);
+      out.setRange(8, 8 + data.length, data);
+      final crcInput = Uint8List(4 + data.length)
+        ..setRange(0, 4, typeBytes)
+        ..setRange(4, 4 + data.length, data);
+      bd.setUint32(8 + data.length, crc32(crcInput), Endian.big);
+      return out;
+    }
+
+    final ihdr = Uint8List(13);
+    final ihdrBd = ByteData.sublistView(ihdr);
+    ihdrBd.setUint32(0, width, Endian.big);
+    ihdrBd.setUint32(4, height, Endian.big);
+    ihdr[8] = 8; // bit depth
+    ihdr[9] = 2; // RGB
+    ihdr[10] = 0;
+    ihdr[11] = 0;
+    ihdr[12] = 0;
+
+    final png = BytesBuilder()
+      ..add([137, 80, 78, 71, 13, 10, 26, 10])
+      ..add(makeChunk('IHDR', ihdr))
+      ..add(makeChunk('IDAT', compressed))
+      ..add(makeChunk('IEND', Uint8List(0)));
+    return png.toBytes();
+  }
+
   /// Generate a native Unity YAML Material (.mat) file for a 3D object
   static String generateUnityMaterialYaml(Scene3DObject o) {
     final r = (((o.material.albedoColor >> 16) & 0xFF) / 255.0).toStringAsFixed(4);
@@ -1638,6 +1889,7 @@ Material:
   m_Shader: {fileID: 46, guid: 0000000000000000f000000000000000, type: 0}
   m_SavedProperties:
     m_Floats:
+    - _BumpScale: ${o.material.normalStrength.toStringAsFixed(3)}
     - _Glossiness: $smoothness
     - _Metallic: ${o.material.metallic.toStringAsFixed(3)}
     m_Colors:
@@ -1706,6 +1958,13 @@ Material:
           'metallicFactor': o.material.metallic,
           'roughnessFactor': o.material.roughness,
         },
+        if (o.material.hasNormalMap)
+          'extras': {
+            'normalStrength': o.material.normalStrength,
+            'normalPattern': o.material.normalPattern,
+            'normalFlipY': o.material.normalFlipY,
+            'normalMapPath': ?o.material.normalMapPath,
+          },
       });
     }
 
@@ -1807,7 +2066,8 @@ Material:
       await writeF('Web3D_ThreeJS/index.html', generateThreeJsHtml(project));
     }
 
-    // Copy any external mapped texture images into Textures/ so .mtl map_Kd resolves immediately
+    // Copy any external mapped albedo & normal map texture images into Textures/ (or auto-bake procedural normal maps)
+    int normObjIdx = 0;
     for (final o in project.objects) {
       final tp = o.material.albedoTexturePath;
       if (tp != null && tp.isNotEmpty && File(tp).existsSync()) {
@@ -1816,6 +2076,29 @@ Material:
         if (!dest.parent.existsSync()) dest.parent.createSync(recursive: true);
         await File(tp).copy(dest.path);
         created.add(dest.path);
+      }
+
+      final np = o.material.normalMapPath;
+      if (np != null && np.isNotEmpty && File(np).existsSync()) {
+        final normName = np.replaceAll(r'\', '/').split('/').last;
+        final dest = File('${root.path}/Textures/$normName');
+        if (!dest.parent.existsSync()) dest.parent.createSync(recursive: true);
+        await File(np).copy(dest.path);
+        created.add(dest.path);
+      } else if (o.material.normalPattern != 'none' &&
+          o.meshType != Mesh3DType.light &&
+          o.meshType != Mesh3DType.camera) {
+        final safeObj = 'Obj_${normObjIdx}_${o.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_')}';
+        final png = generateProceduralNormalMapPng(
+          o.material.normalPattern,
+          size: 128,
+          strength: o.material.normalStrength,
+          flipY: o.material.normalFlipY,
+        );
+        await writeBin('Textures/${safeObj}_normal.png', png);
+      }
+      if (o.isVisible && o.meshType != Mesh3DType.light && o.meshType != Mesh3DType.camera) {
+        normObjIdx++;
       }
     }
 

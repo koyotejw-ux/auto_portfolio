@@ -175,6 +175,40 @@ class _Studio3DModalState extends State<Studio3DModal> {
     );
   }
 
+  Future<void> _pickNormalMap(Scene3DObject obj) async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: '노멀맵 이미지(.png / .jpg) 선택',
+      type: FileType.image,
+    );
+    if (picked.isEmpty || picked.first.path == null || !mounted) return;
+    _recordUndo();
+    setState(() => obj.material.normalMapPath = picked.first.path!);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('🟣 노멀맵 연결 완료: ${picked.first.name}'), backgroundColor: const Color(0xFF8B5CF6)),
+    );
+  }
+
+  Future<void> _bakeNormalMapPng(Scene3DObject obj) async {
+    try {
+      final texDir = '${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures';
+      _recordUndo();
+      final outPath = await Studio3DService.bakeNormalMapToDisk(obj, texDir, size: 256);
+      if (!mounted) return;
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ 노멀맵 PNG(256x256) 생성 및 연결 완료!\n$outPath'),
+          backgroundColor: const Color(0xFF8B5CF6),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('노멀맵 PNG 생성 오류: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
   Future<void> _bakeUvPaintToPng(Scene3DObject obj) async {
     try {
       final boundary = _uvCanvasCaptureKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
@@ -1555,6 +1589,162 @@ class _Studio3DModalState extends State<Studio3DModal> {
         _sliderRow('금속성', obj.material.metallic, 0, 1, (v) => setState(() => obj.material.metallic = v)),
         _sliderRow('거칠기', obj.material.roughness, 0, 1, (v) => setState(() => obj.material.roughness = v)),
         _sliderRow('발광', obj.material.emissive, 0, 1, (v) => setState(() => obj.material.emissive = v)),
+
+        const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: Color(0xFF3E3E3E))),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Expanded(
+              child: Text(
+                '노멀맵 (Normal Map)',
+                style: TextStyle(color: Color(0xFFC4B5FD), fontSize: 11, fontWeight: FontWeight.bold),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (obj.material.normalMapPath != null)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(5),
+                      onTap: () {
+                        _recordUndo();
+                        setState(() => obj.material.normalMapPath = null);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                        decoration: BoxDecoration(color: const Color(0xFF383838), borderRadius: BorderRadius.circular(5)),
+                        child: const Text('해제', style: TextStyle(color: Color(0xFFF87171), fontSize: 10)),
+                      ),
+                    ),
+                  ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(5),
+                  onTap: () => _pickNormalMap(obj),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    decoration: BoxDecoration(color: const Color(0xFF383838), borderRadius: BorderRadius.circular(5)),
+                    child: const Text('노멀맵 선택', style: TextStyle(color: Color(0xFFA78BFA), fontSize: 10.5)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        if (obj.material.normalMapPath != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '노멀맵 연결됨: ${obj.material.normalMapPath!.replaceAll(r"\", "/").split("/").last}',
+              style: const TextStyle(color: Color(0xFFA78BFA), fontSize: 10),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF8080FF),
+                  border: Border.all(color: const Color(0xFF6D28D9), width: 1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: obj.material.normalMapPath != null && File(obj.material.normalMapPath!).existsSync()
+                    ? Image.file(File(obj.material.normalMapPath!), fit: BoxFit.cover)
+                    : (obj.material.normalPattern != 'none'
+                        ? Image.memory(
+                            Studio3DService.generateProceduralNormalMapPng(
+                              obj.material.normalPattern,
+                              size: 48,
+                              strength: obj.material.normalStrength,
+                              flipY: obj.material.normalFlipY,
+                            ),
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                          )
+                        : const Center(
+                            child: Text('Flat\nNormal', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold)),
+                          )),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: const [
+                  ('none', '없음'),
+                  ('brick', '벽돌'),
+                  ('wood', '우드'),
+                  ('noise', '노이즈'),
+                  ('grid', '그리드'),
+                  ('waves', '웨이브'),
+                  ('carbon', '카본'),
+                ].map((entry) {
+                  final active = obj.material.normalPattern == entry.$1;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(5),
+                    onTap: () {
+                      _recordUndo();
+                      setState(() {
+                        obj.material.normalPattern = entry.$1;
+                        obj.material.normalMapPath = null;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: active ? const Color(0xFF7C3AED) : const Color(0xFF383838),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(entry.$2, style: const TextStyle(color: Colors.white, fontSize: 10)),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        _sliderRow('강도', obj.material.normalStrength, 0, 3, (v) => setState(() => obj.material.normalStrength = v)),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('DirectX Y반전 (G-)', style: TextStyle(color: Color(0xFFB3B3B3), fontSize: 10.5)),
+            Switch(
+              value: obj.material.normalFlipY,
+              activeThumbColor: const Color(0xFFA78BFA),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              onChanged: (v) {
+                _recordUndo();
+                setState(() => obj.material.normalFlipY = v);
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _bakeNormalMapPng(obj),
+            icon: const Icon(Icons.layers_rounded, size: 13),
+            label: const Text('노멀맵 PNG 베이크 & 적용', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFC4B5FD),
+              side: const BorderSide(color: Color(0xFF7C3AED)),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            ),
+          ),
+        ),
       ],
     );
   }

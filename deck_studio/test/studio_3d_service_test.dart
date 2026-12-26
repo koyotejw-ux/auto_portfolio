@@ -153,6 +153,12 @@ void main() {
       // Verify Undo & 3D Model Import buttons exist
       expect(find.text('실행취소'), findsOneWidget);
       expect(find.text('3D 모델 불러오기'), findsOneWidget);
+
+      // Scroll right-side PBR inspector down to verify Normal Map editor UI exists cleanly
+      await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      expect(find.text('노멀맵 (Normal Map)'), findsOneWidget);
+      expect(find.text('노멀맵 PNG 베이크 & 적용'), findsOneWidget);
     });
 
     test('imports & exports Binary/ASCII STL, Binary GLB, glTF, PLY and supports mesh editing ops', () async {
@@ -250,6 +256,56 @@ end_header
         expect(fromAsciiStl.customFaces.first, equals(origFirst.reversed.toList()));
         Studio3DService.subdivideMesh(fromAsciiStl);
         expect(fromAsciiStl.customFaces.length, equals(4));
+      } finally {
+        if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
+      }
+    });
+
+    test('generates, edits, bakes, and exports Tangent-Space Normal Maps across MTL/Blender/Unity/glTF', () async {
+      final tmpDir = Directory.systemTemp.createTempSync('deck3d_normalmap_');
+      try {
+        final proj = Studio3DService.createDefaultProject(name: 'NormalDemo');
+        final hero = proj.objects[1];
+        hero.material.normalPattern = 'brick';
+        hero.material.normalStrength = 1.8;
+        hero.material.normalFlipY = true;
+
+        // 1. Procedural Normal Map PNG magic bytes check (PNG signature: 137 80 78 71)
+        final pngBytes = Studio3DService.generateProceduralNormalMapPng('brick', size: 64, strength: 1.8, flipY: true);
+        expect(pngBytes.length, greaterThan(100));
+        expect(pngBytes.sublist(0, 4), equals([137, 80, 78, 71]));
+
+        // 2. Custom heightmap grid -> Normal Map PNG
+        final grid = List.generate(16, (y) => List.generate(16, (x) => (x + y) / 32.0));
+        final fromHeight = Studio3DService.generateNormalMapFromHeightGrid(grid, strength: 1.5);
+        expect(fromHeight.sublist(0, 4), equals([137, 80, 78, 71]));
+
+        // 3. Bake normal map to disk and bind path
+        final bakedPath = await Studio3DService.bakeNormalMapToDisk(hero, tmpDir.path, size: 64);
+        expect(File(bakedPath).existsSync(), isTrue);
+        expect(hero.material.normalMapPath, equals(bakedPath));
+        expect(hero.material.hasNormalMap, isTrue);
+
+        // 4. JSON serialization round-trip preserves normal map settings
+        final restored = Scene3DObject.fromJson(hero.toJson());
+        expect(restored.material.normalMapPath, equals(bakedPath));
+        expect(restored.material.normalStrength, closeTo(1.8, 0.001));
+        expect(restored.material.normalPattern, equals('brick'));
+        expect(restored.material.normalFlipY, isTrue);
+
+        // 5. Exporters include normal map references & strength
+        final mtl = Studio3DService.generateWavefrontObjAndMtl(proj).mtl;
+        expect(mtl, contains('map_Bump -bm 1.80 Textures/'));
+        expect(mtl, contains('norm Textures/'));
+        expect(Studio3DService.generateBlenderPythonScript(proj, tmpDir.path), contains('ShaderNodeNormalMap'));
+        expect(Studio3DService.generateUnityEditorSyncScript(proj), contains('_BumpScale'));
+        expect(Studio3DService.generateUnityMaterialYaml(hero), contains('_BumpScale: 1.800'));
+        expect(Studio3DService.generateGltfSceneJson(proj), contains('normalStrength'));
+
+        // 6. Resource bundle copies baked normal map into Textures/
+        final bundle = await Studio3DService.exportResourceBundle(project: proj, format: 'obj', outputDir: tmpDir.path);
+        final normFileName = bakedPath.replaceAll(r'\', '/').split('/').last;
+        expect(File('${bundle.exportDir}/Textures/$normFileName').existsSync(), isTrue);
       } finally {
         if (tmpDir.existsSync()) tmpDir.deleteSync(recursive: true);
       }
