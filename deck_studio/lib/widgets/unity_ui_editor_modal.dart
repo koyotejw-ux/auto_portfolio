@@ -14,11 +14,15 @@ import '../utils/unity_ui_editor_service.dart';
 class UnityUiEditorModal extends StatefulWidget {
   final String? workspaceRoot;
   final ValueChanged<DeckElement>? onInsertToCanvas;
+  final UnityUiDocument? initialDocument;
+  final DeckSlide? activeFigmaSlide;
 
   const UnityUiEditorModal({
     super.key,
     this.workspaceRoot,
     this.onInsertToCanvas,
+    this.initialDocument,
+    this.activeFigmaSlide,
   });
 
   @override
@@ -73,6 +77,12 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
   }
 
   void _loadInitialDocument() {
+    if (widget.initialDocument != null) {
+      _doc = widget.initialDocument!;
+      _hasUnsavedChanges = true;
+      _syncTextControllers();
+      return;
+    }
     final existingJson = UnityUiEditorService.detectLayoutJsonPath(
       widget.workspaceRoot,
     );
@@ -206,6 +216,27 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
       _syncTextControllers();
     });
     _showSnack('새 Unity uGUI Canvas (${w}x$h)를 생성했습니다!');
+  }
+
+  void _convertFromActiveFigmaSlide() {
+    final slide = widget.activeFigmaSlide;
+    if (slide == null) {
+      _showSnack('변환할 Figma 캔버스 슬라이드가 없습니다.', isError: true);
+      return;
+    }
+    _recordUndo();
+    final converted = UnityUiEditorService.convertDeckSlideToUnityUgui(
+      slide,
+      referenceWidth: _doc.referenceWidth,
+      referenceHeight: _doc.referenceHeight,
+      workspaceRoot: widget.workspaceRoot,
+    );
+    setState(() {
+      _doc = converted;
+      _selectedIdx = 0;
+      _syncTextControllers();
+    });
+    _showSnack('🎨 Figma [${slide.title}] → Unity uGUI ${converted.elements.length}개 요소로 변환 완료!');
   }
 
   void _addUguiWidget(String uguiType) {
@@ -550,6 +581,15 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                     accent: _purple,
                     onPressed: () => _saveLayoutJson(saveAs: false),
                   ),
+                  if (widget.activeFigmaSlide != null) ...[
+                    const SizedBox(width: 5),
+                    _headerBtn(
+                      icon: Icons.transform_rounded,
+                      label: 'Figma→uGUI',
+                      accent: const Color(0xFFA259FF),
+                      onPressed: _convertFromActiveFigmaSlide,
+                    ),
+                  ],
                   const SizedBox(width: 4),
                   IconButton(
                     tooltip: 'Undo',

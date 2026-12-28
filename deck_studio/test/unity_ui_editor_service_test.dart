@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:deck_studio/models/deck_model.dart';
 import 'package:deck_studio/utils/unity_ui_editor_service.dart';
 import 'package:deck_studio/widgets/unity_ui_editor_modal.dart';
 
@@ -103,6 +104,149 @@ void main() {
       await tester.tap(find.text('+Slider'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Slider_'), findsWidgets);
+    });
+
+    test('converts Figma DeckSlide (Constraints, AutoLayout, Text, Button, Image, Slider) into Unity uGUI + C#', () {
+      final figmaSlide = DeckSlide(
+        id: 'figma_1',
+        title: '[Figma] GameLobbyScreen',
+        pageNumber: 1,
+        backgroundColor: const Color(0xFF0F172A),
+        elements: [
+          DeckElement(
+            id: 'f_bg',
+            type: ElementType.shape,
+            name: 'LobbyCard',
+            x: 100,
+            y: 40,
+            width: 400,
+            height: 600,
+            autoLayoutDirection: AutoLayoutDirection.vertical,
+            autoLayoutSpacing: 14,
+            autoLayoutPadding: 20,
+            horizontalAnchor: HorizontalAnchor.center,
+            verticalAnchor: VerticalAnchor.center,
+            boxStyle: DeckBoxStyle(
+              backgroundColor: const Color(0xFF1E293B),
+              borderColor: const Color(0xFF38BDF8),
+              borderWidth: 2,
+              hasShadow: true,
+            ),
+            props: const {},
+          ),
+          DeckElement(
+            id: 'f_title',
+            type: ElementType.text,
+            name: 'LobbyTitle',
+            x: 130,
+            y: 80,
+            width: 340,
+            height: 44,
+            textStyle: DeckTextStyle(fontSize: 28, color: Colors.white, textAlign: TextAlignOption.center),
+            props: {'title': 'CLIFF EDGE DRIVE'},
+          ),
+          DeckElement(
+            id: 'f_btn',
+            type: ElementType.button,
+            name: 'PlayStartBtn',
+            x: 140,
+            y: 540,
+            width: 320,
+            height: 56,
+            horizontalAnchor: HorizontalAnchor.leftAndRight,
+            verticalAnchor: VerticalAnchor.bottom,
+            boxStyle: DeckBoxStyle(backgroundColor: const Color(0xFF0052FF), hasShadow: true),
+            props: {'title': 'RACE START', 'isButton': true},
+          ),
+          DeckElement(
+            id: 'f_hp',
+            type: ElementType.shape,
+            name: 'BoostSlider',
+            x: 140,
+            y: 480,
+            width: 320,
+            height: 24,
+            boxStyle: DeckBoxStyle(backgroundColor: const Color(0xFF10B981)),
+            props: const {},
+          ),
+          DeckElement(
+            id: 'f_img',
+            type: ElementType.image,
+            name: 'CarThumb',
+            x: 150,
+            y: 160,
+            width: 300,
+            height: 180,
+            props: {'imagePath': '/assets/car.png'},
+          ),
+        ],
+      );
+
+      final uguiDoc = UnityUiEditorService.convertDeckSlideToUnityUgui(figmaSlide);
+      expect(uguiDoc.canvasName, equals('GameLobbyScreen'));
+      expect(uguiDoc.elements.length, equals(5));
+
+      final card = uguiDoc.elements.firstWhere((e) => e.id == 'LobbyCard');
+      expect(card.layoutGroup, equals('Vertical'));
+      expect(card.layoutSpacing, equals(14.0));
+      expect(card.outlineThickness, equals(2.0));
+      expect(card.hasShadow, isTrue);
+
+      final btn = uguiDoc.elements.firstWhere((e) => e.id == 'PlayStartBtn');
+      expect(btn.category, equals('button'));
+      expect(btn.isStretchedX, isTrue);
+      expect(btn.anchorY, equals(0.0));
+      expect(btn.onClickAction, equals('OnClick_PlayStartBtn'));
+
+      final slider = uguiDoc.elements.firstWhere((e) => e.id == 'BoostSlider');
+      expect(slider.category, equals('slider'));
+
+      final img = uguiDoc.elements.firstWhere((e) => e.id == 'CarThumb');
+      expect(img.category, equals('image'));
+      expect(img.spritePath, equals('/assets/car.png'));
+
+      final cs = UnityUiEditorService.generateUnityUguiCSharpScript(uguiDoc);
+      expect(cs, contains('public void OnClick_PlayStartBtn()'));
+      expect(cs, contains('AddComponent<VerticalLayoutGroup>()'));
+      expect(cs, contains('AddComponent<Slider>()'));
+    });
+
+    testWidgets('UnityUiEditorModal supports 1-click Figma->uGUI conversion button', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final slide = DeckSlide(
+        id: 's_fig',
+        title: '[Figma] HudMock',
+        pageNumber: 1,
+        backgroundColor: const Color(0xFF0F172A),
+        elements: [
+          DeckElement(
+            id: 'b1',
+            type: ElementType.button,
+            name: 'NitroBtn',
+            x: 40,
+            y: 40,
+            width: 180,
+            height: 54,
+            props: {'title': 'NITRO'},
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData.dark(),
+          home: Scaffold(body: UnityUiEditorModal(activeFigmaSlide: slide)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Figma→uGUI'), findsOneWidget);
+      await tester.tap(find.text('Figma→uGUI'));
+      await tester.pumpAndSettle();
+      expect(find.text('NitroBtn'), findsWidgets);
     });
   });
 }

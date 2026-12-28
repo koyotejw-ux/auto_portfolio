@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../models/deck_model.dart';
 
 /// Single editable Unity uGUI element synced via `unity_ui_layout.json`,
 /// C# uGUI Builder scripts, and Unity `.prefab` YAML.
@@ -297,6 +300,196 @@ class UnityUiEditorService {
       return '$workspaceRoot${Platform.pathSeparator}assets${Platform.pathSeparator}maps${Platform.pathSeparator}unity_ui_layout.json';
     }
     return 'unity_ui_layout.json';
+  }
+
+  /// Convert any Figma-style DeckSlide (imported from Figma URL/.svg/.json or edited on DeckStudio canvas)
+  /// into an editable Unity uGUI Canvas document (preserving Constraints -> RectTransform anchors/stretch,
+  /// Auto Layout -> Horizontal/VerticalLayoutGroup, Text/Button/Image/Slider/Outline/Shadow styles).
+  static UnityUiDocument convertDeckSlideToUnityUgui(
+    DeckSlide slide, {
+    int referenceWidth = 1280,
+    int referenceHeight = 720,
+    String? workspaceRoot,
+  }) {
+    final visibleEls = slide.elements.where((e) => e.isVisible).toList();
+    final safeCanvasName = slide.title
+        .replaceAll(RegExp(r'^\[Figma\]\s*'), '')
+        .replaceAll(RegExp(r'[^a-zA-Z0-9_가-힣]'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .replaceAll(RegExp(r'^_|_$'), '');
+    final canvasName = safeCanvasName.isEmpty ? 'FigmaToUguiCanvas' : safeCanvasName;
+
+    if (visibleEls.isEmpty) {
+      return createNewUguiCanvas(
+        canvasName: canvasName,
+        referenceWidth: referenceWidth,
+        referenceHeight: referenceHeight,
+        workspaceRoot: workspaceRoot,
+      );
+    }
+
+    // Compute source bounding box so mobile frames or full slides fit cleanly inside referenceWidth x referenceHeight
+    double minX = visibleEls.first.x;
+    double minY = visibleEls.first.y;
+    double maxX = visibleEls.first.x + visibleEls.first.width;
+    double maxY = visibleEls.first.y + visibleEls.first.height;
+    for (final e in visibleEls) {
+      if (e.x < minX) minX = e.x;
+      if (e.y < minY) minY = e.y;
+      if (e.x + e.width > maxX) maxX = e.x + e.width;
+      if (e.y + e.height > maxY) maxY = e.y + e.height;
+    }
+    final srcW = math.max(1.0, maxX - minX);
+    final srcH = math.max(1.0, maxY - minY);
+    final scale = math.min(
+      (referenceWidth * 0.92) / srcW,
+      (referenceHeight * 0.92) / srcH,
+    ).clamp(0.25, 2.5);
+    final padX = (referenceWidth - srcW * scale) * 0.5;
+    final padY = (referenceHeight - srcH * scale) * 0.5;
+
+    final usedIds = <String>{};
+    final uguiElements = <UnityUiElement>[];
+
+    for (int i = 0; i < visibleEls.length; i++) {
+      final el = visibleEls[i];
+      String baseId = el.name
+          .replaceAll(RegExp(r'[^a-zA-Z0-9_가-힣]'), '_')
+          .replaceAll(RegExp(r'_+'), '_')
+          .replaceAll(RegExp(r'^_|_$'), '');
+      if (baseId.isEmpty) baseId = 'UguiNode_$i';
+      String uniqueId = baseId;
+      int dup = 2;
+      while (usedIds.contains(uniqueId)) {
+        uniqueId = '${baseId}_${dup++}';
+      }
+      usedIds.add(uniqueId);
+
+      // Map Figma Constraints -> Unity RectTransform anchorMin / anchorMax
+      final (double ax, double axMax) = switch (el.horizontalAnchor) {
+        HorizontalAnchor.right => (1.0, 1.0),
+        HorizontalAnchor.center => (0.5, 0.5),
+        HorizontalAnchor.leftAndRight => (0.0, 1.0),
+        HorizontalAnchor.scale => (0.0, 1.0),
+        HorizontalAnchor.left => (0.0, 0.0),
+      };
+      final (double ay, double ayMax) = switch (el.verticalAnchor) {
+        VerticalAnchor.bottom => (0.0, 0.0),
+        VerticalAnchor.center => (0.5, 0.5),
+        VerticalAnchor.topAndBottom => (0.0, 1.0),
+        VerticalAnchor.scale => (0.0, 1.0),
+        VerticalAnchor.top => (1.0, 1.0),
+      };
+
+      // Convert top-left canvas coordinates -> Unity bottom-up RectTransform anchoredPosition
+      final scaledW = (el.width * scale).clamp(24.0, referenceWidth.toDouble());
+      final scaledH = (el.height * scale).clamp(18.0, referenceHeight.toDouble());
+      final centerX = padX + (el.x - minX + el.width * 0.5) * scale;
+      final centerYTopDown = padY + (el.y - minY + el.height * 0.5) * scale;
+      final centerYUnity = referenceHeight - centerYTopDown;
+
+      final anchorRefX = ((ax + axMax) * 0.5) * referenceWidth;
+      final anchorRefY = ((ay + ayMax) * 0.5) * referenceHeight;
+      final offsetX = centerX - anchorRefX;
+      final offsetY = centerYUnity - anchorRefY;
+
+      // Determine Unity uGUI component type
+      final lowerName = el.name.toLowerCase();
+      final isBtn = el.type == ElementType.button ||
+          el.props['isButton'] == true ||
+          lowerName.contains('btn') ||
+          lowerName.contains('button');
+      final String category;
+      if (el.type == ElementType.text || el.type == ElementType.header) {
+        category = 'text';
+      } else if (isBtn) {
+        category = 'button';
+      } else if (el.type == ElementType.image) {
+        category = 'image';
+      } else if (el.type == ElementType.badge) {
+        category = 'badge';
+      } else if (lowerName.contains('slider') || lowerName.contains('progress') || lowerName.contains('hp')) {
+        category = 'slider';
+      } else if (lowerName.contains('toggle') || lowerName.contains('switch')) {
+        category = 'toggle';
+      } else if (lowerName.contains('input') || lowerName.contains('search') || lowerName.contains('field')) {
+        category = 'inputField';
+      } else {
+        category = 'panel';
+      }
+
+      // Map Figma Auto Layout -> Unity LayoutGroup
+      final layoutGroup = switch (el.autoLayoutDirection) {
+        AutoLayoutDirection.horizontal => 'Horizontal',
+        AutoLayoutDirection.vertical => 'Vertical',
+        AutoLayoutDirection.none => 'None',
+      };
+
+      final textAlign = switch (el.textStyle.textAlign) {
+        TextAlignOption.left => 'Left',
+        TextAlignOption.right => 'Right',
+        TextAlignOption.center => 'Center',
+      };
+
+      final labelText = (el.props['title']?.toString().trim().isNotEmpty == true)
+          ? el.props['title'].toString().trim()
+          : (category == 'text' || category == 'button' || category == 'badge' ? el.name : '');
+
+      final bgColor = el.boxStyle.backgroundColor;
+      final bgHex = _colorToHex6(bgColor);
+      final bgAlpha = category == 'text' ? 0.0 : bgColor.a;
+      final textHex = _colorToHex6(el.textStyle.color);
+      final outlineHex = _colorToHex6(el.boxStyle.borderColor);
+
+      uguiElements.add(
+        UnityUiElement(
+          id: uniqueId,
+          label: labelText,
+          category: category,
+          anchorX: ax,
+          anchorY: ay,
+          anchorMaxX: axMax,
+          anchorMaxY: ayMax,
+          pivotX: 0.5,
+          pivotY: 0.5,
+          offsetX: offsetX,
+          offsetY: offsetY,
+          width: scaledW,
+          height: scaledH,
+          visible: el.isVisible,
+          backgroundHex: bgHex,
+          textHex: textHex,
+          fontSize: (el.textStyle.fontSize * scale).round().clamp(10, 64),
+          textAlign: textAlign,
+          opacity: bgAlpha.clamp(0.0, 1.0),
+          spritePath: el.props['imagePath'] as String?,
+          raycastTarget: category != 'text',
+          interactable: category == 'button' || category == 'slider' || category == 'toggle' || category == 'inputField',
+          outlineHex: outlineHex,
+          outlineThickness: el.boxStyle.borderWidth.clamp(0.0, 8.0),
+          hasShadow: el.boxStyle.hasShadow,
+          layoutGroup: layoutGroup,
+          layoutSpacing: el.autoLayoutSpacing,
+          layoutPadding: el.autoLayoutPadding.round().clamp(0, 64),
+          onClickAction: category == 'button' ? 'OnClick_$uniqueId' : '',
+          sourceFile: 'FigmaConverted_$canvasName.cs',
+        ),
+      );
+    }
+
+    return UnityUiDocument(
+      canvasName: canvasName,
+      referenceWidth: referenceWidth,
+      referenceHeight: referenceHeight,
+      updatedAt: UnityUiDocument._todayIso(),
+      elements: uguiElements,
+      sourceFilePath: workspaceRoot != null ? defaultSavePath(workspaceRoot) : null,
+    );
+  }
+
+  static String _colorToHex6(Color c) {
+    final rgb = (c.toARGB32() & 0x00FFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
+    return '#$rgb';
   }
 
   /// Create a brand-new blank Unity uGUI Canvas document at any target resolution (e.g. 1920x1080, 1080x1920).
