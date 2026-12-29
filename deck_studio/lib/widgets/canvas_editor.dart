@@ -55,8 +55,14 @@ class _CanvasEditorState extends State<CanvasEditor> {
   Offset? _selectionEnd;
 
   // Figma Smart Guides (red snap alignment lines)
+  // Authentic Figma Smart Guides (red snap lines) & Precision Drag/Resize state
   final List<double> _smartGuideX = [];
   final List<double> _smartGuideY = [];
+  DeckElement? _activeDragTarget;
+  Offset _dragAccumDelta = Offset.zero;
+  final Map<String, Offset> _dragStartPositions = {};
+  double _resizeAspectRatio = 1.0;
+  double? _lastCursorZoomScale;
 
   void _applySmartGuidesSnap(DeckElement dragged) {
     _smartGuideX.clear();
@@ -149,14 +155,24 @@ class _CanvasEditorState extends State<CanvasEditor> {
     if (oldWidget.viewportResetToken != widget.viewportResetToken) {
       _applyZoomMatrix(widget.zoomScale, recenter: true);
     } else if ((oldWidget.zoomScale - widget.zoomScale).abs() > 0.005) {
-      _applyZoomMatrix(widget.zoomScale);
+      if (_lastCursorZoomScale != null && (_lastCursorZoomScale! - widget.zoomScale).abs() < 0.005) {
+        _lastCursorZoomScale = null;
+      } else {
+        _applyZoomMatrix(widget.zoomScale);
+      }
     }
   }
 
-  void _applyZoomMatrix(double scale, {bool recenter = false}) {
+  void _applyZoomMatrix(double scale, {bool recenter = false, Offset? focalPoint}) {
     final current = _transformController.value;
-    final tx = recenter ? 140.0 : (current.storage[12] == 0 ? 140.0 : current.storage[12]);
-    final ty = recenter ? 40.0 : (current.storage[13] == 0 ? 40.0 : current.storage[13]);
+    final oldScale = current.getMaxScaleOnAxis().clamp(0.05, 10.0);
+    double tx = recenter ? 140.0 : (current.storage[12] == 0 ? 140.0 : current.storage[12]);
+    double ty = recenter ? 40.0 : (current.storage[13] == 0 ? 40.0 : current.storage[13]);
+    if (!recenter && focalPoint != null) {
+      final ratio = scale / oldScale;
+      tx = focalPoint.dx - (focalPoint.dx - tx) * ratio;
+      ty = focalPoint.dy - (focalPoint.dy - ty) * ratio;
+    }
     _transformController.value = Matrix4.identity()
       ..setTranslationRaw(tx, ty, 0.0)
       ..scaleByDouble(scale, scale, 1.0, 1.0);
@@ -351,6 +367,8 @@ class _CanvasEditorState extends State<CanvasEditor> {
                   (HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed)) {
                 final delta = signal.scrollDelta.dy > 0 ? -0.08 : 0.08;
                 final next = (widget.zoomScale + delta).clamp(0.15, 3.0);
+                _lastCursorZoomScale = next;
+                _applyZoomMatrix(next, focalPoint: signal.localPosition);
                 widget.onZoomScaleChanged?.call(next);
               }
             },
@@ -580,27 +598,71 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                   }
                                 },
                                 onDoubleTap: () => _startEditing(elem),
-                                onPanUpdate: elem.isLocked || _editingElementId == elem.id
+                                onPanStart: elem.isLocked || _editingElementId == elem.id
                                     ? null
-                                    : (details) {
-                                        setState(() {
+                                    : (_) {
+                                        _dragAccumDelta = Offset.zero;
+                                        _dragStartPositions.clear();
+                                        // Figma Alt+Drag: duplicate element immediately and drag the clone
+                                        if (HardwareKeyboard.instance.isAltPressed) {
+                                          final clone = elem.deepClone(deltaX: 0, deltaY: 0);
+                                          setState(() {
+                                            widget.slide.elements.add(clone);
+                                            _activeDragTarget = clone;
+                                            _dragStartPositions[clone.id] = Offset(clone.x, clone.y);
+                                          });
+                                          widget.onMultiSelectChanged({clone.id});
+                                          widget.onElementSelected(clone);
+                                          widget.onSlideModified();
+                                        } else {
+                                          _activeDragTarget = elem;
                                           if (widget.selectedElementIds.contains(elem.id) &&
                                               widget.selectedElementIds.length > 1) {
                                             for (final other in widget.slide.elements) {
                                               if (widget.selectedElementIds.contains(other.id) && !other.isLocked) {
-                                                other.x += details.delta.dx;
-                                                other.y += details.delta.dy;
+                                                _dragStartPositions[other.id] = Offset(other.x, other.y);
                                               }
                                             }
                                           } else {
-                                            elem.x += details.delta.dx;
-                                            elem.y += details.delta.dy;
-                                            _applySmartGuidesSnap(elem);
+                                            _dragStartPositions[elem.id] = Offset(elem.x, elem.y);
+                                          }
+                                        }
+                                      },
+                                onPanUpdate: elem.isLocked || _editingElementId == elem.id
+                                    ? null
+                                    : (details) {
+                                        final target = _activeDragTarget ?? elem;
+                                        _dragAccumDelta += details.delta;
+                                        final isShift = HardwareKeyboard.instance.isShiftPressed;
+                                        final dx = isShift
+                                            ? (_dragAccumDelta.dx.abs() >= _dragAccumDelta.dy.abs() ? _dragAccumDelta.dx : 0.0)
+                                            : _dragAccumDelta.dx;
+                                        final dy = isShift
+                                            ? (_dragAccumDelta.dy.abs() > _dragAccumDelta.dx.abs() ? _dragAccumDelta.dy : 0.0)
+                                            : _dragAccumDelta.dy;
+
+                                        setState(() {
+                                          if (_dragStartPositions.length > 1) {
+                                            for (final other in widget.slide.elements) {
+                                              final start = _dragStartPositions[other.id];
+                                              if (start != null && !other.isLocked) {
+                                                other.x = start.dx + dx;
+                                                other.y = start.dy + dy;
+                                              }
+                                            }
+                                          } else {
+                                            final start = _dragStartPositions[target.id] ?? Offset(target.x, target.y);
+                                            target.x = start.dx + dx;
+                                            target.y = start.dy + dy;
+                                            _applySmartGuidesSnap(target);
                                           }
                                         });
                                         widget.onSlideModified();
                                       },
                                 onPanEnd: (_) {
+                                  _activeDragTarget = null;
+                                  _dragStartPositions.clear();
+                                  _dragAccumDelta = Offset.zero;
                                   if (_smartGuideX.isNotEmpty || _smartGuideY.isNotEmpty) {
                                     setState(() {
                                       _smartGuideX.clear();
@@ -654,17 +716,66 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                           ),
                                         ),
                                       if (isSelected && !elem.isLocked) ...[
-                                        // Top-Left Handle
+                                        // Authentic Figma On-Canvas Corner Radius Drag Handle
+                                        if (elem.width >= 48 &&
+                                            elem.height >= 48 &&
+                                            elem.type != ElementType.text &&
+                                            elem.type != ElementType.vectorIcon)
+                                          Positioned(
+                                            left: (elem.boxStyle.borderRadius * 0.4 + 6).clamp(6.0, elem.width * 0.35),
+                                            top: (elem.boxStyle.borderRadius * 0.4 + 6).clamp(6.0, elem.height * 0.35),
+                                            child: Tooltip(
+                                              message: '드래그하여 모서리 라운딩 조절 (${elem.boxStyle.borderRadius.round()}px)',
+                                              child: MouseRegion(
+                                                cursor: SystemMouseCursors.resizeUpLeftDownRight,
+                                                child: GestureDetector(
+                                                  behavior: HitTestBehavior.opaque,
+                                                  onPanStart: (_) {},
+                                                  onPanUpdate: (details) {
+                                                    final maxR = (elem.width < elem.height ? elem.width : elem.height) * 0.5;
+                                                    setState(() {
+                                                      elem.boxStyle.borderRadius = (elem.boxStyle.borderRadius +
+                                                              (details.delta.dx + details.delta.dy) * 0.65)
+                                                          .clamp(0.0, maxR);
+                                                    });
+                                                    widget.onSlideModified();
+                                                  },
+                                                  child: SizedBox(
+                                                    width: 18,
+                                                    height: 18,
+                                                    child: Center(
+                                                      child: Container(
+                                                        width: 9,
+                                                        height: 9,
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.white,
+                                                          shape: BoxShape.circle,
+                                                          border: Border.all(color: accentColor, width: 1.5),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        // Top-Left Handle (Shift = lock aspect ratio)
                                         Positioned(
                                           left: -5,
                                           top: -5,
                                           child: MouseRegion(
                                             cursor: SystemMouseCursors.resizeUpLeftDownRight,
                                             child: GestureDetector(
+                                              onPanStart: (_) {
+                                                _resizeAspectRatio = elem.height > 0 ? elem.width / elem.height : 1.0;
+                                              },
                                               onPanUpdate: (details) {
                                                 setState(() {
                                                   final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
-                                                  final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                  final rawH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                  final newH = HardwareKeyboard.instance.isShiftPressed
+                                                      ? (newW / _resizeAspectRatio).clamp(16.0, 1080.0)
+                                                      : rawH;
                                                   elem.x += (elem.width - newW);
                                                   elem.y += (elem.height - newH);
                                                   elem.width = newW;
@@ -677,19 +788,26 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                             ),
                                           ),
                                         ),
-                                        // Top-Right Handle
+                                        // Top-Right Handle (Shift = lock aspect ratio)
                                         Positioned(
                                           right: -5,
                                           top: -5,
                                           child: MouseRegion(
                                             cursor: SystemMouseCursors.resizeUpRightDownLeft,
                                             child: GestureDetector(
+                                              onPanStart: (_) {
+                                                _resizeAspectRatio = elem.height > 0 ? elem.width / elem.height : 1.0;
+                                              },
                                               onPanUpdate: (details) {
                                                 setState(() {
-                                                  final newH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                  final newW = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
+                                                  final rawH = (elem.height - details.delta.dy).clamp(16.0, 1080.0);
+                                                  final newH = HardwareKeyboard.instance.isShiftPressed
+                                                      ? (newW / _resizeAspectRatio).clamp(16.0, 1080.0)
+                                                      : rawH;
                                                   elem.y += (elem.height - newH);
                                                   elem.height = newH;
-                                                  elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
+                                                  elem.width = newW;
                                                   elem.applyAutoLayout();
                                                 });
                                                 widget.onSlideModified();
@@ -698,19 +816,26 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                             ),
                                           ),
                                         ),
-                                        // Bottom-Left Handle
+                                        // Bottom-Left Handle (Shift = lock aspect ratio)
                                         Positioned(
                                           left: -5,
                                           bottom: -5,
                                           child: MouseRegion(
                                             cursor: SystemMouseCursors.resizeUpRightDownLeft,
                                             child: GestureDetector(
+                                              onPanStart: (_) {
+                                                _resizeAspectRatio = elem.height > 0 ? elem.width / elem.height : 1.0;
+                                              },
                                               onPanUpdate: (details) {
                                                 setState(() {
                                                   final newW = (elem.width - details.delta.dx).clamp(20.0, 1920.0);
+                                                  final rawH = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                  final newH = HardwareKeyboard.instance.isShiftPressed
+                                                      ? (newW / _resizeAspectRatio).clamp(16.0, 1080.0)
+                                                      : rawH;
                                                   elem.x += (elem.width - newW);
                                                   elem.width = newW;
-                                                  elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                  elem.height = newH;
                                                   elem.applyAutoLayout();
                                                 });
                                                 widget.onSlideModified();
@@ -719,17 +844,25 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                             ),
                                           ),
                                         ),
-                                        // Bottom-Right Handle
+                                        // Bottom-Right Handle (Shift = lock aspect ratio)
                                         Positioned(
                                           right: -5,
                                           bottom: -5,
                                           child: MouseRegion(
                                             cursor: SystemMouseCursors.resizeUpLeftDownRight,
                                             child: GestureDetector(
+                                              onPanStart: (_) {
+                                                _resizeAspectRatio = elem.height > 0 ? elem.width / elem.height : 1.0;
+                                              },
                                               onPanUpdate: (details) {
                                                 setState(() {
-                                                  elem.width = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
-                                                  elem.height = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                  final newW = (elem.width + details.delta.dx).clamp(20.0, 1920.0);
+                                                  final rawH = (elem.height + details.delta.dy).clamp(16.0, 1080.0);
+                                                  final newH = HardwareKeyboard.instance.isShiftPressed
+                                                      ? (newW / _resizeAspectRatio).clamp(16.0, 1080.0)
+                                                      : rawH;
+                                                  elem.width = newW;
+                                                  elem.height = newH;
                                                   elem.applyAutoLayout();
                                                 });
                                                 widget.onSlideModified();
