@@ -33,6 +33,7 @@ import 'utils/all_in_one_exporter.dart';
 import 'utils/flutter_live_capture_service.dart';
 import 'utils/auto_recovery_service.dart';
 import 'utils/design_system_sync_service.dart';
+import 'utils/flutter_hot_reload_service.dart';
 import 'utils/unity_ui_editor_service.dart';
 
 void main() {
@@ -240,6 +241,7 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
     final updatedReact = ReactProjectParser.saveChangesToReactFiles(_project);
     final totalUpdated = updatedDart + updatedReact;
     if (totalUpdated > 0) {
+      FlutterHotReloadService.instance.hotReload();
       final label = updatedReact > 0 && updatedDart == 0
           ? '총 $updatedReact개의 React (TSX/JSX) 소스 항목이 원본 파일에 실시간 저장되었습니다!'
           : '총 $totalUpdated개의 소스 파일(Flutter/React)에 수정사항이 실시간 반영 저장되었습니다!';
@@ -446,6 +448,9 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
       CommandPaletteAction(id: 'map_3d', title: '3D 맵 에디터 (chapters.json 웨이포인트 · 나무/지형지물 · 기믹 편집)', category: 'Studio', icon: Icons.terrain_rounded, onExecute: _open3DMapEditorModal),
       CommandPaletteAction(id: 'unity_ui', title: 'Unity 인게임 UI / HUD 비주얼 편집기 (unity_ui_layout.json)', category: 'Studio', icon: Icons.gamepad_rounded, onExecute: _openUnityUiEditorModal),
       CommandPaletteAction(id: 'figma_to_ugui', title: '현재 Figma 캔버스 → Unity uGUI로 즉시 변환', category: 'Export', icon: Icons.transform_rounded, onExecute: _convertActiveSlideToUnityUgui),
+      CommandPaletteAction(id: 'hot_reload_toggle', title: 'Flutter 실시간 Hot Reload 실행/전송', category: 'Build', icon: Icons.bolt_rounded, onExecute: _triggerOrStartHotReload),
+      CommandPaletteAction(id: 'distribute_h', title: '선택 요소 수평 간격 균등 분배 (3개 이상)', category: 'Arrange', icon: Icons.view_column_rounded, onExecute: () => _distributeSelected(horizontal: true)),
+      CommandPaletteAction(id: 'distribute_v', title: '선택 요소 수직 간격 균등 분배 (3개 이상)', category: 'Arrange', icon: Icons.view_stream_rounded, onExecute: () => _distributeSelected(horizontal: false)),
       CommandPaletteAction(id: 'motion', title: '모션 / 애니메이션 스튜디오 (GIF · Lottie · Flutter)', category: 'Studio', icon: Icons.animation_rounded, onExecute: _openMotionStudioModal),
       CommandPaletteAction(id: 'play_console', title: 'Google Play 콘솔 올인원 스튜디오', category: 'Store', icon: Icons.storefront_outlined, onExecute: _openPlayConsoleStudioModal),
       CommandPaletteAction(id: 'mockup', title: '기기별 목업 스크린샷 추출', category: 'Store', icon: Icons.devices_outlined, onExecute: _openStoreMockupModal),
@@ -542,6 +547,53 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
         },
       ),
     );
+  }
+
+  Future<void> _triggerOrStartHotReload() async {
+    final hr = FlutterHotReloadService.instance;
+    if (hr.isRunning) {
+      hr.hotReload();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('⚡ 실행 중인 Flutter 앱에 Hot Reload(r) 전송 완료!'), backgroundColor: Color(0xFF10B981)),
+      );
+      return;
+    }
+    final root = _loadedFlutterProjectPath;
+    if (root == null || root.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('먼저 Flutter 프로젝트를 불러온 뒤 Hot Reload를 시작해주세요.'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    final ok = await hr.start(projectRoot: root, device: 'windows');
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok ? '🚀 Flutter 실시간 Hot Reload 세션 시작! ($root)' : '❌ Hot Reload 시작 실패 (pubspec.yaml 확인)'),
+        backgroundColor: ok ? const Color(0xFF0C8CE9) : Colors.redAccent,
+      ),
+    );
+  }
+
+  void _distributeSelected({required bool horizontal}) {
+    if (_selectedElementIds.length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('간격 균등 분배는 3개 이상의 요소를 선택해야 합니다.'), duration: Duration(seconds: 2)),
+      );
+      return;
+    }
+    _recordUndoState();
+    final ok = _currentSlide.distributeElements(_selectedElementIds, horizontal: horizontal);
+    if (ok) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(horizontal ? '📐 선택 요소 수평 간격을 균등 분배했습니다.' : '📐 선택 요소 수직 간격을 균등 분배했습니다.'),
+          backgroundColor: const Color(0xFF0C8CE9),
+        ),
+      );
+    }
   }
 
   void _convertActiveSlideToUnityUgui() {
@@ -2609,10 +2661,31 @@ class DeckStudioHomeScreenState extends State<DeckStudioHomeScreen> {
                   overflow: TextOverflow.ellipsis,
                 ),
                 const Text(
-                  'Drafts',
-                  style: TextStyle(color: Color(0xFF8C8C8C), fontSize: 10),
+                  '①프로젝트 → ②편집 → ③AI → ④빌드',
+                  style: TextStyle(color: Color(0xFF8C8C8C), fontSize: 9.5),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
+            ),
+          ),
+          Tooltip(
+            message: FlutterHotReloadService.instance.isRunning
+                ? 'Hot Reload 전송 (r)'
+                : 'Flutter 실시간 Hot Reload 시작',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: _triggerOrStartHotReload,
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.bolt_rounded,
+                  size: 15,
+                  color: FlutterHotReloadService.instance.isRunning
+                      ? const Color(0xFF34D399)
+                      : const Color(0xFFFBBF24),
+                ),
+              ),
             ),
           ),
           Tooltip(

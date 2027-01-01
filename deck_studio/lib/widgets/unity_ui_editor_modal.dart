@@ -288,6 +288,21 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
     }
   }
 
+  Future<void> _installUnityLiveBridge() async {
+    final dirUri = await FilePicker.pickDirectory(
+      dialogTitle: 'Unity 프로젝트 루트 폴더 선택 (Assets 폴더 포함)',
+    );
+    if (dirUri == null) return;
+    final dirPath = dirUri.scheme == 'file' ? dirUri.toFilePath() : dirUri.toString();
+    if (dirPath.isEmpty) return;
+    try {
+      final outPath = UnityUiEditorService.installUnityAutoReloadBridge(dirPath);
+      _showSnack('✅ Unity 에디터 실시간 리로드 브릿지 설치 완료!\n$outPath');
+    } catch (e) {
+      _showSnack('Unity 라이브 브릿지 설치 실패: $e', isError: true);
+    }
+  }
+
   Future<void> _exportUguiPrefab() async {
     try {
       final yaml = UnityUiEditorService.generateUnityUguiPrefabYaml(_doc);
@@ -573,6 +588,12 @@ class _UnityUiEditorModalState extends State<UnityUiEditorModal> {
                     icon: Icons.inventory_2_outlined,
                     label: 'Prefab 저장',
                     onPressed: _exportUguiPrefab,
+                  ),
+                  const SizedBox(width: 5),
+                  _headerBtn(
+                    icon: Icons.sync_rounded,
+                    label: '라이브 브릿지',
+                    onPressed: _installUnityLiveBridge,
                   ),
                   const SizedBox(width: 5),
                   _headerBtn(

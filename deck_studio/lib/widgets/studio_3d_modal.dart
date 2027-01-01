@@ -226,6 +226,58 @@ class _Studio3DModalState extends State<Studio3DModal> {
     return (width: img.width, height: img.height, rgba: bd.buffer.asUint8List());
   }
 
+  Future<void> _bakePbrOrmSuite(Scene3DObject obj) async {
+    final picked = await FilePicker.pickFiles(
+      dialogTitle: 'PBR 4종 + ORM 맵을 추출할 사진/알베도(.png / .jpg) 선택',
+      type: FileType.image,
+    );
+    if (picked.isEmpty || picked.first.path == null) return;
+    try {
+      final decoded = await _decodeImageFileToRgba(picked.first.path!, maxDim: 256);
+      if (decoded == null || !mounted) return;
+      final suite = Studio3DService.generatePbrMapSuiteFromRgba(
+        width: decoded.width,
+        height: decoded.height,
+        rgba: decoded.rgba,
+        normalStrength: obj.material.normalStrength,
+        flipY: obj.material.normalFlipY,
+        baseRoughness: obj.material.roughness,
+        baseMetallic: obj.material.metallic,
+      );
+      final texDir = Directory('${Studio3DService.getProjectsRoot(widget.workspaceRoot).path}/Textures');
+      if (!texDir.existsSync()) texDir.createSync(recursive: true);
+      final safe = obj.name.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '_');
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final normPath = '${texDir.path}/${safe}_normal_$ts.png';
+      final aoPath = '${texDir.path}/${safe}_ao_$ts.png';
+      final roughPath = '${texDir.path}/${safe}_roughness_$ts.png';
+      final metalPath = '${texDir.path}/${safe}_metallic_$ts.png';
+      final ormPath = '${texDir.path}/${safe}_orm_$ts.png';
+      await File(normPath).writeAsBytes(suite.normalPng);
+      await File(aoPath).writeAsBytes(suite.aoPng);
+      await File(roughPath).writeAsBytes(suite.roughnessPng);
+      await File(metalPath).writeAsBytes(suite.metallicPng);
+      await File(ormPath).writeAsBytes(suite.ormPng);
+      if (!mounted) return;
+      _recordUndo();
+      setState(() {
+        obj.material.normalMapPath = normPath;
+        obj.material.ormMapPath = ormPath;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✅ PBR 4종(Normal/AO/Roughness/Metallic) + ORM 패킹 PNG 생성 완료!\n$ormPath'),
+          backgroundColor: const Color(0xFF10B981),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('PBR ORM 베이크 오류: $e'), backgroundColor: Colors.redAccent),
+      );
+    }
+  }
+
   Future<void> _convertImageToNormalMap(Scene3DObject obj) async {
     final picked = await FilePicker.pickFiles(
       dialogTitle: '노멀맵으로 변환할 사진/알베도/하이트맵(.png / .jpg) 선택',
@@ -2209,6 +2261,21 @@ class _Studio3DModalState extends State<Studio3DModal> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 5),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () => _bakePbrOrmSuite(obj),
+            icon: const Icon(Icons.auto_awesome_mosaic_rounded, size: 13),
+            label: const Text('PBR 4종 + ORM 베이크 (AO·R·M)', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFF34D399),
+              side: const BorderSide(color: Color(0xFF059669)),
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+            ),
+          ),
         ),
       ],
     );

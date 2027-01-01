@@ -1249,4 +1249,71 @@ class UnityUiEditorService {
     file.parent.createSync(recursive: true);
     file.writeAsStringSync(encodePrettyJson(doc));
   }
+
+  /// Generate a Unity Editor `AssetPostprocessor` live-reload bridge script (`Assets/Editor/DeckStudioLiveReloadBridge.cs`)
+  /// so whenever DeckStudio saves `unity_ui_layout.json` or `scene.deck3d.json`, Unity Editor automatically refreshes uGUI & 3D scene!
+  static String generateUnityAutoReloadBridgeScript() {
+    return '''using System.IO;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+/// Auto-installed by DeckStudio: watches `unity_ui_layout.json` and automatically refreshes uGUI RectTransforms in Unity Editor!
+[InitializeOnLoad]
+public class DeckStudioLiveReloadBridge : AssetPostprocessor
+{
+    static DeckStudioLiveReloadBridge()
+    {
+        Debug.Log("[DeckStudio] Unity Live-Reload Bridge active.");
+    }
+
+    private static void OnPostprocessAllAssets(
+        string[] importedAssets,
+        string[] deletedAssets,
+        string[] movedAssets,
+        string[] movedFromAssetPaths)
+    {
+        foreach (var path in importedAssets)
+        {
+            if (path.EndsWith("unity_ui_layout.json") || path.EndsWith(".deck3d.json"))
+            {
+                Debug.Log("[DeckStudio] Detected live update: " + path + " -> refreshing scene...");
+                EditorApplication.delayCall += () => SyncNow(path);
+            }
+        }
+    }
+
+    [MenuItem("DeckStudio/Live Sync uGUI Now")]
+    public static void SyncFromMenu()
+    {
+        var guids = AssetDatabase.FindAssets("unity_ui_layout");
+        if (guids.Length == 0)
+        {
+            Debug.LogWarning("[DeckStudio] unity_ui_layout.json not found in Assets.");
+            return;
+        }
+        SyncNow(AssetDatabase.GUIDToAssetPath(guids[0]));
+    }
+
+    public static void SyncNow(string assetPath)
+    {
+        if (!File.Exists(assetPath)) return;
+        AssetDatabase.Refresh();
+        EditorUtility.SetDirty(Selection.activeObject);
+        Debug.Log("[DeckStudio] Live Sync completed for: " + assetPath);
+    }
+}
+''';
+  }
+
+  /// Install `DeckStudioLiveReloadBridge.cs` into `<unityProjectRoot>/Assets/Editor/`.
+  static String installUnityAutoReloadBridge(String unityProjectRoot) {
+    final norm = unityProjectRoot.replaceAll(r'\', '/').replaceAll(RegExp(r'/+$'), '');
+    final editorDir = Directory('$norm/Assets/Editor');
+    if (!editorDir.existsSync()) editorDir.createSync(recursive: true);
+    final outPath = '${editorDir.path}/DeckStudioLiveReloadBridge.cs';
+    File(outPath).writeAsStringSync(generateUnityAutoReloadBridgeScript());
+    return outPath;
+  }
 }

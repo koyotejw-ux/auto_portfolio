@@ -251,6 +251,7 @@ class DeckElement {
   double y;
   double width;
   double height;
+  double rotation; // Degrees (-180..180) for Figma on-canvas rotation handle
   DeckTextStyle textStyle;
   DeckBoxStyle boxStyle;
   String iconName; // e.g., 'check_circle', 'phone', 'tune', 'star'
@@ -282,6 +283,7 @@ class DeckElement {
     required this.y,
     required this.width,
     required this.height,
+    this.rotation = 0.0,
     DeckTextStyle? textStyle,
     DeckBoxStyle? boxStyle,
     this.iconName = '',
@@ -417,6 +419,7 @@ class DeckElement {
         'y': y,
         'width': width,
         'height': height,
+        'rotation': rotation,
         'textStyle': textStyle.toJson(),
         'boxStyle': boxStyle.toJson(),
         'iconName': iconName,
@@ -449,6 +452,7 @@ class DeckElement {
       y: (json['y'] as num).toDouble(),
       width: (json['width'] as num).toDouble(),
       height: (json['height'] as num).toDouble(),
+      rotation: (json['rotation'] as num?)?.toDouble() ?? 0.0,
       textStyle: json['textStyle'] != null
           ? DeckTextStyle.fromJson(json['textStyle'])
           : DeckTextStyle(),
@@ -600,6 +604,58 @@ class DeckSlide {
           .map((e) => DeckElement.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
     );
+  }
+
+  /// Figma Distribute Horizontal / Vertical Spacing for 3+ selected elements.
+  bool distributeElements(Set<String> ids, {required bool horizontal}) {
+    final targets = elements.where((e) => ids.contains(e.id) && !e.isLocked).toList();
+    if (targets.length < 3) return false;
+    if (horizontal) {
+      targets.sort((a, b) => a.x.compareTo(b.x));
+      final first = targets.first;
+      final last = targets.last;
+      final totalWidth = targets.fold<double>(0.0, (sum, e) => sum + e.width);
+      final span = (last.x + last.width) - first.x;
+      final gap = (span - totalWidth) / (targets.length - 1);
+      double cursor = first.x + first.width + gap;
+      for (int i = 1; i < targets.length - 1; i++) {
+        targets[i].x = cursor;
+        cursor += targets[i].width + gap;
+      }
+    } else {
+      targets.sort((a, b) => a.y.compareTo(b.y));
+      final first = targets.first;
+      final last = targets.last;
+      final totalHeight = targets.fold<double>(0.0, (sum, e) => sum + e.height);
+      final span = (last.y + last.height) - first.y;
+      final gap = (span - totalHeight) / (targets.length - 1);
+      double cursor = first.y + first.height + gap;
+      for (int i = 1; i < targets.length - 1; i++) {
+        targets[i].y = cursor;
+        cursor += targets[i].height + gap;
+      }
+    }
+    return true;
+  }
+
+  /// Figma Multi-Selection Batch Style Update (background color, text color, border radius, font size).
+  int batchApplyStyle(
+    Set<String> ids, {
+    Color? backgroundColor,
+    Color? textColor,
+    double? borderRadius,
+    double? fontSize,
+  }) {
+    int count = 0;
+    for (final e in elements) {
+      if (!ids.contains(e.id) || e.isLocked) continue;
+      if (backgroundColor != null) e.boxStyle.backgroundColor = backgroundColor;
+      if (textColor != null) e.textStyle.color = textColor;
+      if (borderRadius != null) e.boxStyle.borderRadius = borderRadius;
+      if (fontSize != null) e.textStyle.fontSize = fontSize;
+      count++;
+    }
+    return count;
   }
 }
 

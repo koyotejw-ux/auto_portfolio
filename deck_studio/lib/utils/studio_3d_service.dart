@@ -32,6 +32,7 @@ class PbrMaterial3D {
   String texturePattern; // 'none', 'checker', 'grid', 'wood', 'brick', 'noise'
   String? albedoTexturePath; // Optional external PNG/JPG texture file path
   String? normalMapPath; // Optional external or generated tangent-space Normal Map PNG/JPG path
+  String? ormMapPath; // Optional Unity/Unreal ORM packed map (R=AO, G=Roughness, B=Metallic)
   double normalStrength; // Normal map intensity (0.0 ~ 3.0)
   String normalPattern; // 'none', 'brick', 'wood', 'noise', 'grid', 'waves', 'carbon'
   bool normalFlipY; // false = OpenGL (Y+), true = DirectX / Unreal (Y-)
@@ -45,6 +46,7 @@ class PbrMaterial3D {
     this.texturePattern = 'none',
     this.albedoTexturePath,
     this.normalMapPath,
+    this.ormMapPath,
     this.normalStrength = 1.0,
     this.normalPattern = 'none',
     this.normalFlipY = false,
@@ -62,6 +64,7 @@ class PbrMaterial3D {
         'texturePattern': texturePattern,
         'albedoTexturePath': ?albedoTexturePath,
         'normalMapPath': ?normalMapPath,
+        'ormMapPath': ?ormMapPath,
         'normalStrength': normalStrength,
         'normalPattern': normalPattern,
         'normalFlipY': normalFlipY,
@@ -76,6 +79,7 @@ class PbrMaterial3D {
         texturePattern: j['texturePattern'] as String? ?? 'none',
         albedoTexturePath: j['albedoTexturePath'] as String?,
         normalMapPath: j['normalMapPath'] as String?,
+        ormMapPath: j['ormMapPath'] as String?,
         normalStrength: (j['normalStrength'] as num?)?.toDouble() ?? 1.0,
         normalPattern: j['normalPattern'] as String? ?? 'none',
         normalFlipY: j['normalFlipY'] as bool? ?? false,
@@ -90,6 +94,7 @@ class PbrMaterial3D {
         texturePattern: texturePattern,
         albedoTexturePath: albedoTexturePath,
         normalMapPath: normalMapPath,
+        ormMapPath: ormMapPath,
         normalStrength: normalStrength,
         normalPattern: normalPattern,
         normalFlipY: normalFlipY,
@@ -2158,6 +2163,111 @@ except Exception:
     }
 
     return generateNormalMapFromHeightGrid(grid, strength: strength, flipY: flipY);
+  }
+
+  /// Generate a full 4-map PBR Texture Suite + Unity/Unreal ORM Channel-Packed Map from a single RGBA texture:
+  /// - `normalPng`: Tangent-Space RGB Normal Map
+  /// - `aoPng`: Ambient Occlusion cavity map (grayscale)
+  /// - `roughnessPng`: Roughness map derived from local luminance variance (grayscale)
+  /// - `metallicPng`: Metallic map derived from chroma/luminance contrast (grayscale)
+  /// - `ormPng`: Industry-standard ORM packed RGB PNG (`R = AO`, `G = Roughness`, `B = Metallic`)
+  static ({
+    Uint8List normalPng,
+    Uint8List aoPng,
+    Uint8List roughnessPng,
+    Uint8List metallicPng,
+    Uint8List ormPng,
+  }) generatePbrMapSuiteFromRgba({
+    required int width,
+    required int height,
+    required Uint8List rgba,
+    double normalStrength = 1.5,
+    bool flipY = false,
+    double baseRoughness = 0.5,
+    double baseMetallic = 0.15,
+  }) {
+    final normalPng = convertImageRgbaToNormalMapPng(
+      width: width,
+      height: height,
+      rgba: rgba,
+      strength: normalStrength,
+      flipY: flipY,
+      smoothPasses: 1,
+    );
+
+    final lum = Float64List(width * height);
+    final sat = Float64List(width * height);
+    for (int i = 0; i < width * height; i++) {
+      final r = rgba[i * 4] / 255.0;
+      final g = rgba[i * 4 + 1] / 255.0;
+      final b = rgba[i * 4 + 2] / 255.0;
+      lum[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+      final maxC = math.max(r, math.max(g, b));
+      final minC = math.min(r, math.min(g, b));
+      sat[i] = maxC > 1e-5 ? (maxC - minC) / maxC : 0.0;
+    }
+
+    final aoRgb = Uint8List(width * height * 3);
+    final roughRgb = Uint8List(width * height * 3);
+    final metalRgb = Uint8List(width * height * 3);
+    final ormRgb = Uint8List(width * height * 3);
+
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        final idx = y * width + x;
+        double sum = 0;
+        double sqSum = 0;
+        for (int dy = -1; dy <= 1; dy++) {
+          final wy = ((y + dy) % height + height) % height;
+          for (int dx = -1; dx <= 1; dx++) {
+            final wx = ((x + dx) % width + width) % width;
+            final l = lum[wy * width + wx];
+            sum += l;
+            sqSum += l * l;
+          }
+        }
+        final mean = sum / 9.0;
+        final variance = (sqSum / 9.0 - mean * mean).clamp(0.0, 1.0);
+        final stdDev = math.sqrt(variance);
+
+        // AO: cavities darker than neighborhood get stronger occlusion
+        final cavity = (mean - lum[idx]).clamp(0.0, 0.6);
+        final aoVal = (1.0 - cavity * 1.4 - (1.0 - lum[idx]) * 0.2).clamp(0.15, 1.0);
+        // Roughness: high local variance -> rougher surface
+        final roughVal = (baseRoughness * 0.7 + stdDev * 1.8 + (1.0 - lum[idx]) * 0.15).clamp(0.05, 1.0);
+        // Metallic: low saturation + higher luminance highlights -> more metallic
+        final metalVal = (baseMetallic * 0.6 + (1.0 - sat[idx]) * lum[idx] * 0.5).clamp(0.0, 1.0);
+
+        final aoByte = (aoVal * 255).round().clamp(0, 255);
+        final roughByte = (roughVal * 255).round().clamp(0, 255);
+        final metalByte = (metalVal * 255).round().clamp(0, 255);
+
+        aoRgb[idx * 3] = aoByte;
+        aoRgb[idx * 3 + 1] = aoByte;
+        aoRgb[idx * 3 + 2] = aoByte;
+
+        roughRgb[idx * 3] = roughByte;
+        roughRgb[idx * 3 + 1] = roughByte;
+        roughRgb[idx * 3 + 2] = roughByte;
+
+        metalRgb[idx * 3] = metalByte;
+        metalRgb[idx * 3 + 1] = metalByte;
+        metalRgb[idx * 3 + 2] = metalByte;
+
+        // ORM packed: R=AO, G=Roughness, B=Metallic
+        ormRgb[idx * 3] = aoByte;
+        ormRgb[idx * 3 + 1] = roughByte;
+        ormRgb[idx * 3 + 2] = metalByte;
+      }
+    }
+
+    return (
+      normalPng: normalPng,
+      aoPng: _encodeRgbPng(width, height, aoRgb),
+      roughnessPng: _encodeRgbPng(width, height, roughRgb),
+      metallicPng: _encodeRgbPng(width, height, metalRgb),
+      ormPng: _encodeRgbPng(width, height, ormRgb),
+    );
   }
 
   /// Precision pixel-level Normal Map editor for an existing Normal Map RGBA buffer:

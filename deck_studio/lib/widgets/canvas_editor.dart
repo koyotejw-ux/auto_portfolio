@@ -62,6 +62,8 @@ class _CanvasEditorState extends State<CanvasEditor> {
   Offset _dragAccumDelta = Offset.zero;
   final Map<String, Offset> _dragStartPositions = {};
   double _resizeAspectRatio = 1.0;
+  double _rotationStartAngle = 0.0;
+  double _rotationAccumDx = 0.0;
   double? _lastCursorZoomScale;
 
   void _applySmartGuidesSnap(DeckElement dragged) {
@@ -670,7 +672,9 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                     });
                                   }
                                 },
-                                child: Container(
+                                child: Transform.rotate(
+                                  angle: elem.rotation * 3.141592653589793 / 180.0,
+                                  child: Container(
                                   decoration: BoxDecoration(
                                     border: isSelected
                                         ? Border.all(color: accentColor, width: 1.5)
@@ -716,6 +720,54 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                           ),
                                         ),
                                       if (isSelected && !elem.isLocked) ...[
+                                        // Authentic Figma On-Canvas Rotation Handle (Shift = 15° snap)
+                                        Positioned(
+                                          top: -6,
+                                          left: 0,
+                                          right: 0,
+                                          child: Center(
+                                            child: Tooltip(
+                                              message: '드래그하여 회전 (${elem.rotation.round()}° · Shift 15° 스냅)',
+                                              child: MouseRegion(
+                                                cursor: SystemMouseCursors.grab,
+                                                child: GestureDetector(
+                                                  behavior: HitTestBehavior.opaque,
+                                                  onPanStart: (_) {
+                                                    _rotationStartAngle = elem.rotation;
+                                                    _rotationAccumDx = 0.0;
+                                                  },
+                                                  onPanUpdate: (details) {
+                                                    _rotationAccumDx += details.delta.dx;
+                                                    setState(() {
+                                                      final raw = (_rotationStartAngle + _rotationAccumDx * 0.9) % 360.0;
+                                                      final normalized = raw > 180 ? raw - 360 : (raw < -180 ? raw + 360 : raw);
+                                                      elem.rotation = HardwareKeyboard.instance.isShiftPressed
+                                                          ? (normalized / 15.0).round() * 15.0
+                                                          : normalized;
+                                                    });
+                                                    widget.onSlideModified();
+                                                  },
+                                                  child: SizedBox(
+                                                    width: 24,
+                                                    height: 20,
+                                                    child: Center(
+                                                      child: Container(
+                                                        width: 14,
+                                                        height: 14,
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.white,
+                                                          shape: BoxShape.circle,
+                                                          border: Border.all(color: accentColor, width: 1.6),
+                                                        ),
+                                                        child: Icon(Icons.rotate_right, size: 9, color: accentColor),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
                                         // Authentic Figma On-Canvas Corner Radius Drag Handle
                                         if (elem.width >= 48 &&
                                             elem.height >= 48 &&
@@ -874,6 +926,7 @@ class _CanvasEditorState extends State<CanvasEditor> {
                                       ],
                                     ],
                                   ),
+                                ),
                                 ),
                               ),
                             ),

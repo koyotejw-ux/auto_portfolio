@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/deck_model.dart';
 import '../utils/ai_agent_service.dart';
+import '../utils/flutter_hot_reload_service.dart';
 import '../utils/flutter_project_parser.dart';
 import '../utils/version_history_service.dart';
 
@@ -201,6 +202,7 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
     );
 
     if (res.hasChanges) {
+      FlutterHotReloadService.instance.hotReload();
       await widget.onRefreshLiveScreen();
     }
 
@@ -250,7 +252,8 @@ class _AiAgentPanelState extends State<AiAgentPanel> {
       ),
     );
 
-    // 4. Trigger live screen re-capture so user immediately sees the real updated UI!
+    // 4. Trigger live Hot Reload (if running) + screen re-capture so user immediately sees the real updated UI!
+    FlutterHotReloadService.instance.hotReload();
     await widget.onRefreshLiveScreen();
 
     if (!verify.passed && autoSelfHeal && mounted) {
